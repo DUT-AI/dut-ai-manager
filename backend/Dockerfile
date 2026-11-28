@@ -11,19 +11,20 @@ COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/
 # Disable uv bytecode compilation during build to avoid 60s timeout under parallel builds
 ENV UV_COMPILE_BYTECODE=0
 
-# uv Cache
+# uv Cache & HTTP timeout
 ENV UV_LINK_MODE=copy
+ENV UV_HTTP_TIMEOUT=300
 
-# Install dependencies
+# Install dependencies (production only, skip dev group like ty/jupyterlab/selenium)
 COPY pyproject.toml uv.lock* ./
-RUN uv sync --no-install-project
+RUN uv sync --no-install-project --no-dev
 
 # Copy source code
 COPY ./app /app/app
 COPY ./alembic.ini /app/
 
 # Sync the project
-RUN uv sync
+RUN uv sync --no-dev
 
 # -------------------------------------------
 # Stage 2: Final slim image
