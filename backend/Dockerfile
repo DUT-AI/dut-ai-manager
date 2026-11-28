@@ -8,8 +8,8 @@ WORKDIR /app/
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/
 
-# Compile bytecode
-ENV UV_COMPILE_BYTECODE=1
+# Disable uv bytecode compilation during build to avoid 60s timeout under parallel builds
+ENV UV_COMPILE_BYTECODE=0
 
 # uv Cache
 ENV UV_LINK_MODE=copy
