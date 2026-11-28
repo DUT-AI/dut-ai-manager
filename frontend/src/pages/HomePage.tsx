@@ -1,276 +1,145 @@
-import {
-    CheckCircleOutlined,
-    ClockCircleOutlined,
-    ExclamationCircleOutlined,
-    FileTextOutlined,
-    FireOutlined,
-    StarOutlined,
-    TeamOutlined
-} from "@ant-design/icons";
+import { ClockCircleOutlined, ExclamationCircleOutlined, FileTextOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Card, Col, DatePicker, Empty, List, Row, Space, Spin, Tag, Typography } from "antd";
+import { Alert, Button } from "antd";
 import dayjs from "dayjs";
-import { motion, type Variants } from "motion/react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import {
+    AttentionSection,
+    MonthSummaryCard,
+    MonthSwitcher,
+    ParticipationCard,
+    type AttentionItem,
+} from "../features/dashboard/components";
 import { reportService } from "../features/academic-report/services/report.service";
+import type { DashboardOverviewResponse } from "../features/academic-report/types/report.types";
 import { useAuth } from "../features/auth/context/AuthContext";
+import { CATEGORY_LABELS } from "../features/rbac/components/permissions/constants";
 
-const { Title, Text } = Typography;
+const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] => {
+    const items: AttentionItem[] = [];
 
-const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.1,
-            delayChildren: 0.2
-        }
+    if (data.violations.length > 0) {
+        const latest = [...data.violations].sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf())[0];
+        items.push({
+            key: "violations",
+            icon: <ExclamationCircleOutlined />,
+            title: `${data.violations.length} vi phạm trong tháng`,
+            description: `Mới nhất: ${latest.reason} · ${dayjs(latest.date).format("DD/MM")}`,
+            tone: "danger",
+            to: "/dashboard/violations",
+        });
     }
-};
 
-const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: {
-            duration: 0.5,
-            ease: "easeOut"
-        }
+    if (data.unsubmitted_homeworks.length > 0) {
+        const overdue = data.unsubmitted_homeworks.filter((hw) => hw.timeliness_status === "OVERDUE").length;
+        items.push({
+            key: "homeworks",
+            icon: <ClockCircleOutlined />,
+            title: `${data.unsubmitted_homeworks.length} bài tập chưa nộp`,
+            description: overdue > 0 ? `${overdue} bài đã quá hạn` : "Chưa có bài nào quá hạn",
+            tone: "warning",
+            to: "/dashboard/my-homeworks",
+        });
     }
-};
 
-const listVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.05
-        }
+    if (data.permission_requests.length > 0) {
+        const latest = [...data.permission_requests].sort(
+            (a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf()
+        )[0];
+        const category = CATEGORY_LABELS[latest.category.toLowerCase()] ?? latest.category;
+        items.push({
+            key: "permissions",
+            icon: <FileTextOutlined />,
+            title: `${data.permission_requests.length} đơn phép`,
+            description: `Mới nhất: ${category} · ${dayjs(latest.start_time ?? latest.created_at).format("DD/MM")}`,
+            tone: "info",
+            to: "/dashboard/permissions",
+        });
     }
-};
 
-const listItemVariants: Variants = {
-    hidden: { opacity: 0, x: -10 },
-    visible: { opacity: 1, x: 0 }
+    return items;
 };
 
 const HomePage = () => {
-    const navigate = useNavigate();
     const { user } = useAuth();
-    const [date, setDate] = useState(() => dayjs());
+    const [month, setMonth] = useState(() => dayjs().startOf("month"));
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['dashboard-overview', date.month(), date.year()],
-        queryFn: () => reportService.getDashboardOverview(date.month() + 1, date.year()),
+    const overviewQuery = useQuery({
+        queryKey: ["dashboard-overview", month.month(), month.year()],
+        queryFn: () => reportService.getDashboardOverview(month.month() + 1, month.year()),
     });
 
-    const { data: participationData, isLoading: isPartLoading } = useQuery({
-        queryKey: ['participation-analysis', user?.id, date.month(), date.year()],
-        queryFn: () => reportService.getParticipationAnalysis(user!.id, date.month() + 1, date.year()),
+    const participationQuery = useQuery({
+        queryKey: ["participation-analysis", user?.id, month.month(), month.year()],
+        queryFn: () => reportService.getParticipationAnalysis(user!.id, month.month() + 1, month.year()),
         enabled: !!user?.id,
     });
 
+    const data = overviewQuery.data;
+    const attentionItems = useMemo(() => (data ? buildAttentionItems(data) : []), [data]);
+    const activeDates = useMemo(
+        () => new Set((data?.meetings ?? []).map((meeting) => dayjs(meeting.start_time).format("YYYY-MM-DD"))),
+        [data]
+    );
 
-    const stats = [
-        {
-            title: "Điểm cộng",
-            value: data?.bonus_points.length || 0,
-            icon: <StarOutlined className="text-yellow-500 text-2xl" />,
-            color: "bg-yellow-50",
-        },
-        {
-            title: "Vi phạm",
-            value: data?.violations.length || 0,
-            icon: <ExclamationCircleOutlined className="text-red-500 text-2xl" />,
-            color: "bg-red-50",
-        },
-        {
-            title: "Đơn phép",
-            value: data?.permission_requests.length || 0,
-            icon: <FileTextOutlined className="text-blue-500 text-2xl" />,
-            color: "bg-blue-50",
-        },
-        {
-            title: "Bài tập chưa nộp",
-            value: data?.unsubmitted_homeworks.length || 0,
-            icon: <ClockCircleOutlined className="text-orange-500 text-2xl" />,
-            color: "bg-orange-50",
-        },
-    ];
-
-    const partStats = [
-        {
-            title: "Giờ hoạt động",
-            value: participationData ? `${participationData.total_hours}h` : '0h',
-            icon: <ClockCircleOutlined className="text-indigo-500 text-2xl" />,
-            color: "bg-indigo-50",
-        },
-        {
-            title: "Chuỗi kỷ lục",
-            value: participationData ? `🔥 ${participationData.longest_streak}` : '0',
-            icon: <FireOutlined className="text-orange-500 text-2xl" />,
-            color: "bg-orange-50",
-        },
-        {
-            title: "Tỉ lệ đúng giờ",
-            value: participationData ? `${(participationData.on_time_rate * 100).toFixed(0)}%` : '0%',
-            icon: <CheckCircleOutlined className="text-green-500 text-2xl" />,
-            color: "bg-green-50",
-        },
-        {
-            title: "Số buổi tham gia",
-            value: participationData ? `${participationData.total_sessions}` : '0',
-            icon: <TeamOutlined className="text-blue-500 text-2xl" />,
-            color: "bg-blue-50",
-        },
-    ];
+    const monthLabel = `Tháng ${month.format("MM/YYYY")}`;
+    const subtitle = overviewQuery.isSuccess
+        ? attentionItems.length > 0
+            ? `${monthLabel} · bạn có ${attentionItems.length} mục cần xem`
+            : `${monthLabel} · không có mục nào cần xem`
+        : monthLabel;
 
     return (
-        <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="max-w-7xl mx-auto py-6 px-4 md:px-6 md:py-8"
-        >
-            <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-8 gap-4">
-                <div>
-                    <Title level={3} className="!mb-1">
-                        Xin chào, <span className="text-indigo-600">{user?.name}</span> 👋
-                    </Title>
-                    <Text type="secondary">Tổng quan hoạt động của bạn trong tháng này</Text>
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
+            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+                <div className="flex flex-col gap-1">
+                    <h1 className="m-0 text-2xl font-bold text-gray-900">
+                        Xin chào, <span className="text-indigo-700">{user?.name}</span>
+                    </h1>
+                    <p className="m-0 text-sm text-gray-500">{subtitle}</p>
                 </div>
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <DatePicker
-                        picker="month"
-                        value={date}
-                        onChange={(d) => d && setDate(d)}
-                        format="MM/YYYY"
-                        allowClear={false}
-                        className="shadow-sm border-gray-100 rounded-lg h-10 px-4"
+                <MonthSwitcher value={month} onChange={setMonth} />
+            </div>
+
+            {(overviewQuery.isError || participationQuery.isError) && (
+                <Alert
+                    type="error"
+                    showIcon
+                    message="Không tải được dữ liệu tổng quan."
+                    action={
+                        <Button
+                            size="small"
+                            onClick={() => {
+                                overviewQuery.refetch();
+                                participationQuery.refetch();
+                            }}
+                        >
+                            Thử lại
+                        </Button>
+                    }
+                />
+            )}
+
+            <AttentionSection items={attentionItems} isLoading={!overviewQuery.isSuccess} />
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2">
+                    <ParticipationCard
+                        month={month}
+                        stats={participationQuery.data}
+                        isLoading={!participationQuery.isSuccess}
+                        activeDates={activeDates}
                     />
-                </motion.div>
-            </motion.div>
-
-            <Row gutter={[20, 20]} className="mb-10">
-                {stats.map((stat, index) => (
-                    <Col xs={24} sm={12} lg={6} key={index}>
-                        <motion.div
-                            variants={itemVariants}
-                            whileHover={{ y: -5, transition: { duration: 0.2 } }}
-                        >
-                            <Card bordered={false} className={`${stat.color} shadow-xs rounded-xl overflow-hidden`}>
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <Text type="secondary" className="text-xs uppercase font-bold tracking-wider">{stat.title}</Text>
-                                        <div className="mt-1">
-                                            <Title level={2} className="!m-0 !text-gray-800">{stat.value}</Title>
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-white/60 rounded-xl shadow-xs">
-                                        {stat.icon}
-                                    </div>
-                                </div>
-                            </Card>
-                        </motion.div>
-                    </Col>
-                ))}
-            </Row>
-
-            <Title level={5} className="!mb-4 text-gray-500">Tiến độ tham gia tháng này</Title>
-            <Row gutter={[20, 20]} className="mb-10">
-                {partStats.map((stat, index) => (
-                    <Col xs={24} sm={12} lg={6} key={index}>
-                        <motion.div
-                            variants={itemVariants}
-                            whileHover={{ y: -5, transition: { duration: 0.2 } }}
-                        >
-                            <Card bordered={false} className={`${stat.color} shadow-xs rounded-xl overflow-hidden`}>
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <Text type="secondary" className="text-xs uppercase font-bold tracking-wider">{stat.title}</Text>
-                                        <div className="mt-1">
-                                            {isPartLoading ? <Spin size="small" /> : <Title level={2} className="!m-0 !text-gray-800">{stat.value}</Title>}
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-white/60 rounded-xl shadow-xs">
-                                        {stat.icon}
-                                    </div>
-                                </div>
-                            </Card>
-                        </motion.div>
-                    </Col>
-                ))}
-            </Row>
-
-            <Row gutter={[24, 24]}>
-                <Col xs={24} lg={16}>
-                    <motion.div variants={itemVariants}>
-                        <Card
-                            title={
-                                <Space>
-                                    <ClockCircleOutlined className="text-indigo-500" />
-                                    <span>Bài tập chưa nộp</span>
-                                </Space>
-                            }
-                            bordered={false}
-                            className="shadow-sm border-gray-100 rounded-xl overflow-hidden h-full"
-                        >
-                            {isLoading ? (
-                                <div className="py-12 flex justify-center"><Spin /></div>
-                            ) : data?.unsubmitted_homeworks.length === 0 ? (
-                                <Empty description="Chúc mừng! Bạn đã hoàn thành tất cả bài tập." className="py-10" />
-                            ) : (
-                                <motion.div variants={listVariants}>
-                                    <List
-                                        dataSource={data?.unsubmitted_homeworks}
-                                        renderItem={(hw) => {
-                                            const isInProgress = hw.completion_status === 'IN_PROGRESS';
-                                            const isOverdue = hw.timeliness_status === 'OVERDUE';
-                                            const tagColor = isOverdue ? 'error' : isInProgress ? 'warning' : 'default';
-                                            const tagLabel = isOverdue
-                                                ? isInProgress
-                                                    ? 'Quá hạn (Làm dở)'
-                                                    : 'Quá hạn'
-                                                : isInProgress
-                                                    ? 'Đang làm dở'
-                                                    : 'Chưa nộp';
-
-                                            return (
-                                                <motion.div variants={listItemVariants}>
-                                                    <List.Item
-                                                        onClick={() => navigate(`/dashboard/my-homeworks/${hw.id}`)}
-                                                        className="px-0 py-4 hover:bg-gray-50/50 transition-colors rounded-lg cursor-pointer"
-                                                    >
-                                                        <div className="w-full flex justify-between items-center px-2 gap-3">
-                                                            <Space direction="vertical" size={0}>
-                                                                <Text strong className="text-gray-800">{hw.title}</Text>
-                                                                <Text type="secondary" className="text-xs">
-                                                                    Hết hạn: {hw.deadline ? dayjs(hw.deadline).format('DD/MM/YYYY HH:mm') : 'Chưa thiết lập'}
-                                                                    {hw.uncompleted_items && hw.uncompleted_items.length > 0
-                                                                        ? ` • ${hw.uncompleted_items.join(', ')}`
-                                                                        : ''}
-                                                                </Text>
-                                                            </Space>
-                                                            <Tag color={tagColor} className="rounded-full px-3 shrink-0">
-                                                                {tagLabel}
-                                                            </Tag>
-                                                        </div>
-                                                    </List.Item>
-                                                </motion.div>
-                                            );
-                                        }}
-                                    />
-                                </motion.div>
-                            )}
-                        </Card>
-                    </motion.div>
-                </Col>
-
-
-            </Row>
-        </motion.div>
+                </div>
+                <MonthSummaryCard
+                    bonusPoints={data?.bonus_points.length ?? 0}
+                    violations={data?.violations.length ?? 0}
+                    permissionRequests={data?.permission_requests.length ?? 0}
+                    unsubmittedHomeworks={data?.unsubmitted_homeworks.length ?? 0}
+                    isLoading={!overviewQuery.isSuccess}
+                />
+            </div>
+        </div>
     );
 };
 
