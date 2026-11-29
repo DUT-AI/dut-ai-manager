@@ -7,12 +7,12 @@ interface AuthContextType {
     user: UserResponse | null;
     loading: boolean;
     isAuthenticated: boolean;
-    login: () => Promise<void>;
+    login: () => Promise<UserResponse>;
     logout: () => Promise<void>;
     hasPermission: (permission: string) => boolean;
     isAdminOrLeader: () => boolean;
     isOnlyMember: () => boolean;
-    refreshUser: () => Promise<void>;
+    refreshUser: () => Promise<UserResponse | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -21,17 +21,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [user, setUser] = useState<UserResponse | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const fetchUser = async () => {
+    const fetchUser = async (): Promise<UserResponse | null> => {
         try {
             const response = await authService.getMe();
             if (response.is_success && response.data) {
                 setUser(response.data);
-            } else {
-                setUser(null);
+                return response.data;
             }
+            setUser(null);
+            return null;
         } catch (error) {
             console.error('Failed to fetch user:', error);
             setUser(null);
+            return null;
         } finally {
             setLoading(false);
         }
@@ -41,9 +43,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchUser();
     }, []);
 
-    const login = async () => {
+    const login = async (): Promise<UserResponse> => {
         resetSessionExpiredState();
-        await fetchUser();
+        const authenticatedUser = await fetchUser();
+        if (!authenticatedUser) {
+            throw new Error(
+                'Đăng nhập thành công nhưng không thể xác minh phiên làm việc. Vui lòng thử lại hoặc kiểm tra cài đặt cookie của trình duyệt.'
+            );
+        }
+        return authenticatedUser;
     };
 
     const logout = async () => {

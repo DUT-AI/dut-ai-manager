@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import axiosInstance from '@/services/axiosInstance';
+import { useAuth } from '@/features/auth/context/AuthContext';
 
 export interface CapacityStatus {
   current_count: number;
@@ -27,12 +28,13 @@ export const useCapacity = () => useContext(CapacityContext);
 const REFRESH_INTERVAL = 30 * 1000; // 30 seconds
 
 export const CapacityProvider = ({ children }: { children: ReactNode }) => {
+  const { isAuthenticated } = useAuth();
   const [capacity, setCapacity] = useState<CapacityStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const fetchRef = useRef(false);
 
   const fetchCapacity = useCallback(async () => {
-    if (fetchRef.current) return; // prevent concurrent fetches
+    if (!isAuthenticated || fetchRef.current) return; // skip when unauthenticated or concurrent
     fetchRef.current = true;
     setLoading(true);
     try {
@@ -60,14 +62,19 @@ export const CapacityProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
       fetchRef.current = false;
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setCapacity(null);
+      return;
+    }
+
     fetchCapacity();
     const timer = setInterval(fetchCapacity, REFRESH_INTERVAL);
 
     return () => clearInterval(timer);
-  }, [fetchCapacity]);
+  }, [isAuthenticated, fetchCapacity]);
 
   const capacityStatus = (capacity?.status?.toLowerCase() as 'safe' | 'warning' | 'overload') ?? null;
 

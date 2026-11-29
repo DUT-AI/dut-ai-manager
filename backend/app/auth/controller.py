@@ -2,6 +2,8 @@
 Auth Web Controller — API routes for authentication.
 """
 
+from typing import Any
+
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Cookie, Response
 
@@ -33,14 +35,20 @@ def _set_auth_cookies(
     refresh_token: str,
 ) -> None:
     """Set unified auth cookies scoped to parent domain for True SSO."""
+    cookie_domain = settings.effective_cookie_domain
+    if cookie_domain:
+        # Expire any legacy host-only cookies so the browser never sends duplicate tokens.
+        response.delete_cookie(key="access_token", path="/")
+        response.delete_cookie(key="refresh_token", path="/")
+
     kwargs: dict[str, Any] = {
         "httponly": True,
         "secure": settings.is_cookie_secure,
         "samesite": "lax",
         "path": "/",
     }
-    if settings.COOKIE_DOMAIN:
-        kwargs["domain"] = settings.COOKIE_DOMAIN
+    if cookie_domain:
+        kwargs["domain"] = cookie_domain
 
     response.set_cookie(
         key="access_token",
@@ -57,12 +65,13 @@ def _set_auth_cookies(
 
 
 def _clear_auth_cookies(response: Response) -> None:
-    """Clear unified auth cookies across parent domain."""
-    kwargs: dict[str, Any] = {"path": "/"}
-    if settings.COOKIE_DOMAIN:
-        kwargs["domain"] = settings.COOKIE_DOMAIN
-    response.delete_cookie(key="access_token", **kwargs)
-    response.delete_cookie(key="refresh_token", **kwargs)
+    """Clear auth cookies across both host-only and configured parent domain."""
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="refresh_token", path="/")
+    cookie_domain = settings.effective_cookie_domain
+    if cookie_domain:
+        response.delete_cookie(key="access_token", path="/", domain=cookie_domain)
+        response.delete_cookie(key="refresh_token", path="/", domain=cookie_domain)
 
 
 @router.post("/login", response_model=ApiResponse[TokenResponse])
