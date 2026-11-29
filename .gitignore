@@ -9,6 +9,9 @@ build/
 # Environment files
 .env
 .env.local
+.env.dev
+.env.prod
+.env.test
 .env.*.local
 checkin-esp32/main/secrets.h
 **/secrets.h

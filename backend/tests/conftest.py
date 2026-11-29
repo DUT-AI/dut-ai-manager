@@ -20,6 +20,16 @@ pytest_plugins = ["tests.fixtures.homework_fixtures"]
 @pytest.fixture(scope="session")
 def db_engine():
     """Engine kết nối tới cơ sở dữ liệu được cấu hình trong settings."""
+    if settings.ENVIRONMENT == "production":
+        raise RuntimeError(
+            "Refusing to run database tests with ENVIRONMENT=production. "
+            "Set ENVIRONMENT=local and point POSTGRES_DEV_DB to a test database."
+        )
+    if "prod" in (settings.POSTGRES_DEV_DB or "").lower():
+        raise RuntimeError(
+            f"Refusing to run database tests against '{settings.POSTGRES_DEV_DB}'. "
+            "Use a dedicated dev/test database."
+        )
     engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
     return engine
 
