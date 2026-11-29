@@ -6,11 +6,13 @@ and evaluation endpoints for both success and error branches (401, 403, 404, 422
 
 import io
 import uuid
+from collections.abc import Callable, Generator
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 # ---------------------------------------------------------------------------
 # FIXTURES
@@ -64,6 +66,49 @@ def active_meeting_for_checkin(admin_client, mock_current_user, db_session):
     yield meeting_data
 
     admin_client.delete(f"/api/v1/meetings/{meeting_id}")
+
+
+@pytest.fixture
+def temp_user_factory(
+    db_session: Session,
+) -> Generator[Callable[[str, str, str | None], int], None, None]:
+    """Create temporary users and delete them after the test finishes."""
+    created_user_ids: list[int] = []
+
+    def _create_user(
+        name: str,
+        email_prefix: str,
+        check_in_card_code: str | None = None,
+    ) -> int:
+        result = db_session.execute(
+            text(
+                "INSERT INTO users "
+                "(name, email, check_in_card_code, status, is_deleted, created_at, updated_at) "
+                "VALUES (:name, :email, :card, 'ACTIVE', false, NOW(), NOW()) "
+                "RETURNING id"
+            ),
+            {
+                "name": name,
+                "email": f"{email_prefix}_{uuid.uuid4().hex[:6]}@example.com",
+                "card": check_in_card_code,
+            },
+        )
+        db_session.commit()
+        user_id = result.fetchone()[0]
+        created_user_ids.append(user_id)
+        return user_id
+
+    try:
+        yield _create_user
+    finally:
+        if created_user_ids:
+            # Roll back any pending error state before cleaning up test users.
+            db_session.rollback()
+            db_session.execute(
+                text("DELETE FROM users WHERE id = ANY(:ids)"),
+                {"ids": created_user_ids},
+            )
+            db_session.commit()
 
 
 # ---------------------------------------------------------------------------
@@ -290,18 +335,10 @@ def test_check_in_with_card_unregistered(admin_client):
     assert res.headers["X-Message"] == "NON_EXISTENT_CARD_999999"
 
 
-def test_check_in_with_card_no_meeting(admin_client, db_session):
+def test_check_in_with_card_no_meeting(admin_client, temp_user_factory):
     """User có thẻ nhưng không có cuộc họp nào trong vòng 30 phút."""
     card_code = f"CARD_NOMEET_{uuid.uuid4().hex[:6]}"
-    db_session.execute(
-        text(
-            "INSERT INTO users (name, email, check_in_card_code, status, is_deleted, created_at, updated_at) "
-            "VALUES ('User No Meeting', :email, :card, 'ACTIVE', false, NOW(), NOW()) "
-            "RETURNING id"
-        ),
-        {"email": f"no_meeting_{uuid.uuid4().hex[:6]}@example.com", "card": card_code},
-    )
-    db_session.commit()
+    temp_user_factory("User No Meeting", "no_meeting", card_code)
 
     res = admin_client.post(
         "/api/v1/meetings/check-in-with-card",
@@ -372,18 +409,9 @@ def test_check_in_form_success(
     assert isinstance(res_data["data"], list)
 
 
-def test_check_out_not_checked_in_returns_400(admin_client, db_session):
+def test_check_out_not_checked_in_returns_400(admin_client, temp_user_factory):
     """Chưa check-in mà thực hiện check-out trả về lỗi 400 Bad Request."""
-    res_user = db_session.execute(
-        text(
-            "INSERT INTO users (name, email, status, is_deleted, created_at, updated_at) "
-            "VALUES ('User No Checkin', :email, 'ACTIVE', false, NOW(), NOW()) "
-            "RETURNING id"
-        ),
-        {"email": f"no_checkin_{uuid.uuid4().hex[:6]}@example.com"},
-    )
-    db_session.commit()
-    target_uid = res_user.fetchone()[0]
+    target_uid = temp_user_factory("User No Checkin", "no_checkin", None)
 
     payload = {
         "user_id": target_uid,
