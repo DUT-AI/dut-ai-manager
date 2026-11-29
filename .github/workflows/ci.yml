@@ -3,6 +3,7 @@ name: Continuous Integration
 on:
   pull_request:
     branches: [dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,20 +26,51 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend Unit Tests (Homework and Meeting)
+    name: Backend Migrations & Unit Tests
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ci_test
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d ci_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     env:
       ENVIRONMENT: local
-      POSTGRES_DEV_DB: ci
-      POSTGRES_USER_DEV: ci
-      POSTGRES_PASSWORD_DEV: ci
+      POSTGRES_SERVER: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DEV_DB: ci_test
+      POSTGRES_USER_DEV: ci_user
+      POSTGRES_PASSWORD_DEV: ci_password
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      SECRET_KEY: ci-test-secret-key-not-for-production
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: '3.12'
       - run: uv sync --locked
-      - run: uv run --no-sync pytest -q tests/unit/homework tests/unit/meeting
+      - name: Verify database migrations on ephemeral Postgres
+        run: uv run --no-sync alembic upgrade head
+      - name: Run unit tests
+        run: uv run --no-sync pytest -q tests/unit/homework tests/unit/meeting
