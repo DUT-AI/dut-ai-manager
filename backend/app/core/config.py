@@ -1,3 +1,4 @@
+import os
 import secrets
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -8,7 +9,37 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # .env ở thư mục gốc repo, không phụ thuộc cwd.
 # .../backend/app/core/config.py -> .parent x4 = <repo_root> (core → app → backend → repo)
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-_ENV_FILE = _REPO_ROOT / ".env"
+
+
+def resolve_env_file(repo_root: Path = _REPO_ROOT) -> Path | None:
+    """Resolve active env file from ENV_FILE / APP_ENV, falling back to .env or .env.dev."""
+    explicit_env_file = os.getenv("ENV_FILE", "").strip()
+    if explicit_env_file:
+        candidate = Path(explicit_env_file)
+        if not candidate.is_absolute():
+            candidate = repo_root / candidate
+        return candidate if candidate.is_file() else None
+
+    app_env = (os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "").strip().lower()
+    if app_env in ("prod", "production"):
+        prod_file = repo_root / ".env.prod"
+        if prod_file.is_file():
+            return prod_file
+    elif app_env in ("dev", "development", "local"):
+        dev_file = repo_root / ".env.dev"
+        if dev_file.is_file():
+            return dev_file
+
+    default_env = repo_root / ".env"
+    if default_env.is_file():
+        return default_env
+    dev_fallback = repo_root / ".env.dev"
+    if dev_fallback.is_file():
+        return dev_fallback
+    return None
+
+
+_ENV_FILE = resolve_env_file()
 
 
 def parse_cors(v: Any) -> list[str] | str:
@@ -22,7 +53,7 @@ def parse_cors(v: Any) -> list[str] | str:
 class Settings(BaseSettings):
     # Biến môi trường của process (shell, IDE, Docker) ghi đè giá trị trong .env.
     model_config = SettingsConfigDict(
-        env_file=str(_ENV_FILE) if _ENV_FILE.is_file() else None,
+        env_file=str(_ENV_FILE) if _ENV_FILE else None,
         env_ignore_empty=True,
         extra="ignore",
     )
@@ -41,6 +72,14 @@ class Settings(BaseSettings):
         if self.COOKIE_SECURE is not None:
             return self.COOKIE_SECURE
         return self.ENVIRONMENT == "production"
+
+    @property
+    def effective_cookie_domain(self) -> str | None:
+        """Apply parent-domain cookie scoping only in staging/production."""
+        if self.ENVIRONMENT not in ("staging", "production"):
+            return None
+        domain = (self.COOKIE_DOMAIN or "").strip()
+        return domain or None
 
     @property
     def FRONTEND_URL(self) -> str:
