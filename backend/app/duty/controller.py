@@ -22,8 +22,6 @@ from app.duty.application.dtos import (
     WeeklyDutyClassDto,
 )
 from app.duty.application.get_duties_use_case import GetDutiesUseCase
-from app.duty.infrastructure.repository import DutyRepository
-from app.team.infrastructure.repository import TeamRepository
 from app.duty.application.manage_duty_use_case import (
     DeleteDutyUseCase,
     RestoreDutyUseCase,
@@ -40,8 +38,10 @@ from app.duty.application.toggle_duty_schedule_use_case import (
     BatchCreateDutyUseCase,
     ToggleDutyScheduleUseCase,
 )
+from app.duty.infrastructure.repository import DutyRepository
 from app.shared.application.pagination import PaginationParams
 from app.shared.application.response import ApiResponse, PaginationMeta
+from app.team.infrastructure.repository import TeamRepository
 
 router = APIRouter(prefix="/duties", tags=["Duties"])
 
@@ -113,14 +113,16 @@ async def get_duty_candidates(
 @inject
 async def get_weekly_schedule(
     uc: FromDishka[GetDutiesUseCase],
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
     target_date: date | None = None,
 ):
     """
     Lấy lịch trực nhật 4 ngày trong tuần của 4 lớp Gen 2 (Thứ 3, 4, 5, 7).
     Tất cả thành viên đều có quyền xem.
     """
-    schedule = uc.get_weekly_schedule(target_date)
+    schedule = uc.get_weekly_schedule(
+        target_date, user_timezone=current_user.timezone
+    )
     return ApiResponse.success(
         data=schedule,
         message="Lấy lịch trực nhật tuần thành công",

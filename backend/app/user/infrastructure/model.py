@@ -58,6 +58,9 @@ class UserModel(SQLAlchemyTimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(255))
     phone_number: Mapped[str | None] = mapped_column(String(20), default=None)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    timezone: Mapped[str] = mapped_column(
+        String(64), nullable=False, server_default="Asia/Ho_Chi_Minh"
+    )
     status: Mapped[UserStatus] = mapped_column(
         SQLEnum(UserStatus, native_enum=False, length=50), default=UserStatus.ACTIVE
     )
@@ -132,6 +135,7 @@ class UserModel(SQLAlchemyTimestampMixin, Base):
             name=self.name,
             phone_number=self.phone_number,
             email=self.email,
+            timezone=self.timezone,
             status=self.status,
             discord_id=self.discord_id,
             check_in_card_code=self.check_in_card_code,
@@ -157,6 +161,7 @@ class UserModel(SQLAlchemyTimestampMixin, Base):
             name=entity.name,
             phone_number=entity.phone_number,
             email=entity.email,
+            timezone=entity.timezone,
             status=entity.status,
             discord_id=entity.discord_id,
             check_in_card_code=entity.check_in_card_code,

@@ -19,6 +19,7 @@ class UserEntity(BaseEntity):
 
     name: str
     email: str
+    timezone: str
     phone_number: str | None = None
     status: UserStatus = UserStatus.ACTIVE
     avatar_url: str | None = None

@@ -121,6 +121,7 @@ class UserRepository(BaseRepository[UserModel, UserEntity]):
                 UserModel.name,
                 UserModel.check_in_card_code,
                 UserModel.email,
+                UserModel.timezone,
                 UserModel.status,
             )
             .where(
@@ -135,6 +136,7 @@ class UserRepository(BaseRepository[UserModel, UserEntity]):
             id=row.id,
             name=row.name,
             email=row.email,
+            timezone=row.timezone,
             check_in_card_code=row.check_in_card_code,
             status=row.status,
         )

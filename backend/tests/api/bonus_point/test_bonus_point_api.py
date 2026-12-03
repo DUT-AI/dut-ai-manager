@@ -160,6 +160,7 @@ def test_create_and_update_bonus_point_as_trainer_success(
         id=mock_current_user.id,
         name="Trainer User",
         email="trainer@dutai.site",
+        timezone="Asia/Ho_Chi_Minh",
         status=UserStatus.ACTIVE,
         role_names=["Trainer"],
         permissions={

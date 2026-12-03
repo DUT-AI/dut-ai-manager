@@ -11,6 +11,7 @@ from app.duty.application.dtos import DutyResponse, WeeklyDutyClassDto
 from app.duty.domain.entity import CleaningDuty, DutyStatus
 from app.duty.infrastructure.repository import DutyRepository
 from app.meeting.infrastructure.repository import MeetingRepository
+from app.shared.domain.datetime_types import DEFAULT_TIMEZONE, validate_iana_timezone
 from app.team.infrastructure.repository import TeamRepository
 
 
@@ -65,7 +66,7 @@ class GetDutiesUseCase:
         return [DutyResponse.model_validate(e) for e in entities], total
 
     def get_weekly_schedule(
-        self, target_date: date | None = None
+        self, target_date: date | None = None, user_timezone: str = DEFAULT_TIMEZONE
     ) -> list[WeeklyDutyClassDto]:
         """
         Lấy lịch trực nhật động trong tuần:
@@ -73,7 +74,9 @@ class GetDutiesUseCase:
         - Bao gồm các ca trực nhật tự do do Admin/HR tạo (không ràng buộc bởi meeting).
         """
         if not target_date:
-            target_date = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+            target_date = datetime.now(
+                ZoneInfo(validate_iana_timezone(user_timezone))
+            ).date()
 
         # Tìm thứ 2 và chủ nhật trong tuần
         monday = target_date - timedelta(days=target_date.weekday())

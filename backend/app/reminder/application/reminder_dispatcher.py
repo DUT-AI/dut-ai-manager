@@ -18,6 +18,7 @@ from app.reminder.domain.entity import (
     TaskType,
 )
 from app.reminder.infrastructure.repository import NotificationRepository
+from app.shared.domain.datetime_types import to_user_time
 from app.shared.infrastructure.notification_payload import (
     NotificationCategory as PayloadCategory,
 )
@@ -63,7 +64,8 @@ class ReminderDispatcher:
             return ReminderStatus.FAILED
 
         hours_left = max(0.1, (deadline - now).total_seconds() / 3600.0)
-        deadline_str = deadline.strftime("%d/%m/%Y %H:%M")
+        local_deadline = to_user_time(deadline, user.timezone)
+        deadline_str = local_deadline.strftime("%d/%m/%Y %H:%M")
         time_left_str = format_remaining_time(hours_left)
 
         category_map = {

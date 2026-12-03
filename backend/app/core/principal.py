@@ -28,6 +28,7 @@ class AuthPrincipal(BaseModel):
     actor_type: PrincipalType
     name: str
     email: str | None = None
+    timezone: str = "Asia/Ho_Chi_Minh"
     role_names: list[str] = Field(default_factory=list)
     permissions: set[str] = Field(default_factory=set)
 

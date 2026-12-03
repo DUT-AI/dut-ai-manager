@@ -212,7 +212,7 @@ async def update_me(
     current_user: CurrentUser,
     uc: FromDishka[UpdateUserUseCase],
 ):
-    """Cập nhật cài đặt cá nhân (avatar_url, discord_id, check_in_card_code)."""
+    """Cập nhật cài đặt cá nhân (avatar_url, discord_id, check_in_card_code, timezone)."""
     assert current_user.id is not None
     updated = uc.execute(
         current_user.id, **settings_data.model_dump(exclude_unset=True)

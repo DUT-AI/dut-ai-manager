@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 
 from app.shared.application.query_support_utils import build_query_support
+from app.shared.domain.datetime_types import DEFAULT_TIMEZONE, validate_iana_timezone
 from app.shared.domain.query_support import FilterCriterion, FilterOperator
 from app.violation.domain.entity import Violation
 from app.violation.infrastructure.repository import ViolationRepository
@@ -83,11 +84,12 @@ class GetViolationsUseCase:
         user_id: int | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
+        user_timezone: str = DEFAULT_TIMEZONE,
     ) -> list[Violation]:
         if not month and not year and not start_date and not end_date and not user_id:
-            now_vn = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
-            month = now_vn.month
-            year = now_vn.year
+            now_local = datetime.now(ZoneInfo(validate_iana_timezone(user_timezone)))
+            month = now_local.month
+            year = now_local.year
 
         return self.repo.get_by_month(
             month=month,

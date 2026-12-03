@@ -2,6 +2,7 @@ from typing import Any
 
 from pydantic import BaseModel, EmailStr, model_validator
 
+from app.shared.domain.datetime_types import DEFAULT_TIMEZONE, IanaTimezone
 from app.user.domain.entity import UserEntity, UserStatus
 
 
@@ -12,6 +13,7 @@ class UserBase(BaseModel):
     status: UserStatus = UserStatus.ACTIVE
     role_ids: list[int] = []
     discord_id: str | None = None
+    timezone: IanaTimezone = DEFAULT_TIMEZONE
 
 
 class UserCreate(UserBase):
@@ -26,6 +28,7 @@ class UserUpdate(BaseModel):
     status: UserStatus | None = None
     discord_id: str | None = None
     check_in_card_code: str | None = None
+    timezone: IanaTimezone | None = None
 
 
 class UserResponse(UserBase):
@@ -67,6 +70,7 @@ class UserSettingsUpdate(BaseModel):
     avatar_url: str | None = None
     discord_id: str | None = None
     check_in_card_code: str | None = None
+    timezone: IanaTimezone | None = None
 
 
 class UserImportResult(BaseModel):

@@ -253,6 +253,7 @@ async def main():
         dummy_user = UserEntity(
             id=1,
             email="test@dut.vn",
+            timezone="Asia/Ho_Chi_Minh",
             name="Tester",
             role="USER",
             discord_id=args.discord_id,

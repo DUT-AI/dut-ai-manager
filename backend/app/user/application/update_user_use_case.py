@@ -28,6 +28,12 @@ class UpdateUserUseCase:
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
+        if "timezone" in update_data and update_data["timezone"] is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Múi giờ không được để trống",
+            )
+
         if "check_in_card_code" in update_data:
             raw = update_data["check_in_card_code"]
             if raw is None or (isinstance(raw, str) and not raw.strip()):

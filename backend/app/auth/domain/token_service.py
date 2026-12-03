@@ -24,6 +24,7 @@ class TokenService:
             sub=user.id,
             name=user.name,
             email=user.email,
+            timezone=user.timezone,
             roles=user.role_names,
             avatar=user.avatar_url or "",
             permissions=sorted(user.permissions),

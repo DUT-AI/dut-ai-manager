@@ -112,6 +112,7 @@ def get_current_principal(
         actor_type=PrincipalType.USER,
         name=payload.name,
         email=payload.email,
+        timezone=payload.timezone,
         role_names=payload.roles,
         permissions=set(payload.permissions),
     )

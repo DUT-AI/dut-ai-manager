@@ -36,6 +36,7 @@ class CreateUserUseCase:
         new_user = UserEntity(
             name=user_data.name,
             email=user_data.email,
+            timezone=user_data.timezone,
             phone_number=user_data.phone_number,
             status=(
                 UserStatus(user_data.status) if user_data.status else UserStatus.ACTIVE

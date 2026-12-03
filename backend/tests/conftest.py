@@ -88,6 +88,7 @@ def mock_current_user(db_engine) -> UserEntity:
         id=user_id,
         name=user_name,
         email=user_email,
+        timezone="Asia/Ho_Chi_Minh",
         status=UserStatus.ACTIVE,
         role_names=["admin"],
     )
@@ -100,6 +101,7 @@ def member_user(mock_current_user) -> UserEntity:
         id=mock_current_user.id,
         name=mock_current_user.name,
         email=mock_current_user.email,
+        timezone="Asia/Ho_Chi_Minh",
         status=UserStatus.ACTIVE,
         role_names=["member"],
         permissions=set(),

@@ -8,6 +8,7 @@ from app.meeting.domain.events import (
     ParticipantCheckedIn,
 )
 from app.shared.application.event_handler import EventHandler
+from app.shared.domain.datetime_types import DEFAULT_TIMEZONE, to_user_time
 from app.shared.infrastructure.notification.dispatcher import (
     UnifiedNotificationDispatcher,
 )
@@ -52,7 +53,10 @@ class MeetingNotificationHandler(EventHandler):
     ) -> None:
         """Hàm chạy ngầm gửi thông báo check-in."""
         try:
-            check_in_time = event.check_in_at.strftime("%H:%M:%S ngày %d/%m/%Y")
+            user = self.user_repo.get_by_id(event.user_id)
+            user_tz = user.timezone if user else DEFAULT_TIMEZONE
+            local_check_in = to_user_time(event.check_in_at, user_tz)
+            check_in_time = local_check_in.strftime("%H:%M:%S ngày %d/%m/%Y")
             status_text = "🔴 Trễ" if event.is_late else "🟢 Đúng giờ"
 
             fields = [
@@ -102,18 +106,23 @@ class MeetingNotificationHandler(EventHandler):
             try:
                 start_dt = datetime.fromisoformat(event.start_time)
                 end_dt = datetime.fromisoformat(event.end_time)
-                time_range = f"{start_dt.strftime('%H:%M')} - {end_dt.strftime('%H:%M')} ngày {start_dt.strftime('%d/%m/%Y')}"
             except Exception:
-                time_range = f"{event.start_time} - {event.end_time}"
+                start_dt = None
+                end_dt = None
 
             title_prefix = "📅 LỊCH SINH HOẠT MỚI"
             description = f"Bạn có lịch sinh hoạt mới: {event.title}"
-
-            fields = [{"name": "⏰ Thời gian", "value": time_range, "inline": False}]
             image_asset = "anh-nhac-em-meme-9.webp"
 
             for user in users:
                 assert user.id is not None
+                if start_dt and end_dt:
+                    local_start = to_user_time(start_dt, user.timezone)
+                    local_end = to_user_time(end_dt, user.timezone)
+                    time_range = f"{local_start.strftime('%H:%M')} - {local_end.strftime('%H:%M')} ngày {local_start.strftime('%d/%m/%Y')}"
+                else:
+                    time_range = f"{event.start_time} - {event.end_time}"
+                fields = [{"name": "⏰ Thời gian", "value": time_range, "inline": False}]
                 payload = NotificationPayload(
                     user_id=user.id,
                     title=title_prefix,

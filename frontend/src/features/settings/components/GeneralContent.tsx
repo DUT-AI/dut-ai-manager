@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Card, Form, Input, Button, Avatar, Upload, Typography, Tag, message } from 'antd';
-import { UserOutlined, DiscordOutlined, UploadOutlined, IdcardOutlined } from '@ant-design/icons';
+import { Card, Form, Input, Button, Avatar, Upload, Typography, Tag, Select, message } from 'antd';
+import { UserOutlined, DiscordOutlined, UploadOutlined, IdcardOutlined, GlobalOutlined } from '@ant-design/icons';
 import { motion, type Variants } from 'motion/react';
 import { useAuth } from '@/features/auth';
 import { userService } from '@/features/users/services/user.service';
 import { zaloService } from '@/features/robot/services/zalo.service';
 import ZaloBotModal from './ZaloBotModal';
+import { getTimezoneOptions } from './timezoneOptions';
 
 const { Title, Text } = Typography;
 
@@ -70,6 +71,7 @@ export const GeneralContent: React.FC = () => {
         try {
             const payload: import('@/features/users/types/user.types').UserSettingsUpdate = {
                 discord_id: values.discord_id as string | undefined,
+                timezone: values.timezone as string | undefined,
             };
             const card = typeof values.check_in_card_code === 'string' ? values.check_in_card_code.trim() : '';
             if (card) {
@@ -157,12 +159,31 @@ export const GeneralContent: React.FC = () => {
 
                     {/* Use key to reinitialize form when user data changes after refresh */}
                     <Form
-                        key={`${user?.discord_id ?? 'nd'}-${user?.check_in_card_code_configured ? 'card-y' : 'card-n'}`}
+                        key={`${user?.discord_id ?? 'nd'}-${user?.timezone ?? 'Asia/Ho_Chi_Minh'}-${user?.check_in_card_code_configured ? 'card-y' : 'card-n'}`}
                         form={form}
                         layout="vertical"
                         onFinish={onUpdateSettings}
-                        initialValues={{ discord_id: user?.discord_id, check_in_card_code: '' }}
+                        initialValues={{
+                            discord_id: user?.discord_id,
+                            timezone: user?.timezone ?? 'Asia/Ho_Chi_Minh',
+                            check_in_card_code: '',
+                        }}
                     >
+                        <Form.Item
+                            name="timezone"
+                            label={<><GlobalOutlined className="mr-1.5 text-gray-500" />Múi giờ cá nhân</>}
+                            tooltip="Mặc định là giờ Việt Nam (Asia/Ho_Chi_Minh, UTC+7). Dùng để hiển thị thời gian trong thông báo và nhắc việc."
+                            rules={[{ required: true, message: 'Vui lòng chọn múi giờ' }]}
+                        >
+                            <Select
+                                showSearch
+                                size="large"
+                                placeholder="Chọn múi giờ của bạn"
+                                optionFilterProp="label"
+                                options={getTimezoneOptions(user?.timezone)}
+                            />
+                        </Form.Item>
+
                         <Form.Item
                             name="discord_id"
                             label="Discord ID"

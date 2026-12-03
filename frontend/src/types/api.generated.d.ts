@@ -6250,6 +6250,11 @@ export interface components {
              * @default false
              */
             check_in_card_code_configured: boolean;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
         };
         /** UserSettingsUpdate */
         UserSettingsUpdate: {
@@ -6259,6 +6264,8 @@ export interface components {
             discord_id?: string | null;
             /** Check In Card Code */
             check_in_card_code?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /**
          * UserStatus
