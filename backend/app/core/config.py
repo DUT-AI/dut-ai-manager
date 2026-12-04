@@ -86,12 +86,53 @@ class Settings(BaseSettings):
         """Alias cho FRONTEND_HOST để thống nhất quy ước đặt tên."""
         return self.FRONTEND_HOST
 
-    # MinIO Configuration
+    # S3 Object Storage Configuration (Primary)
+    S3_ENDPOINT_URL: str = ""
+    S3_REGION: str = "us-east-1"
+    S3_BUCKET_NAME: str = ""
+    S3_ACCESS_KEY: str = ""
+    S3_SECRET_KEY: str = ""
+    S3_ADDRESSING_STYLE: Literal["path", "virtual", "auto"] = "path"
+    S3_SIGNATURE_VERSION: str = "s3v4"
+    S3_PUBLIC_READ: bool = True
+    S3_PRESIGNED_EXPIRES_SECONDS: int = 3600
+
+    # Legacy MinIO Configuration (Fallback for backward compatibility)
     MINIO_ENDPOINT: str = "localhost:9000"
     MINIO_ACCESS_KEY: str = ""
     MINIO_SECRET_KEY: str = ""
-    MINIO_BUCKET_NAME: str = "homework-submissions"
+    MINIO_BUCKET_NAME: str = "manage-dev"
     MINIO_SECURE: bool = False
+
+    @property
+    def effective_s3_endpoint_url(self) -> str:
+        """Resolve normalized S3 endpoint URL with protocol, falling back to legacy MinIO config."""
+        raw_s3 = self.S3_ENDPOINT_URL.strip()
+        if raw_s3:
+            if raw_s3.startswith(("http://", "https://")):
+                return raw_s3.rstrip("/")
+            return f"https://{raw_s3.rstrip('/')}"
+
+        raw_minio = self.MINIO_ENDPOINT.strip()
+        if raw_minio.startswith(("http://", "https://")):
+            return raw_minio.rstrip("/")
+        protocol = "https" if self.MINIO_SECURE else "http"
+        return f"{protocol}://{raw_minio.rstrip('/')}"
+
+    @property
+    def effective_s3_bucket_name(self) -> str:
+        """Resolve active S3 bucket name, falling back to MINIO_BUCKET_NAME."""
+        return self.S3_BUCKET_NAME.strip() or self.MINIO_BUCKET_NAME.strip()
+
+    @property
+    def effective_s3_access_key(self) -> str:
+        """Resolve active S3 access key, falling back to MINIO_ACCESS_KEY."""
+        return self.S3_ACCESS_KEY.strip() or self.MINIO_ACCESS_KEY
+
+    @property
+    def effective_s3_secret_key(self) -> str:
+        """Resolve active S3 secret key, falling back to MINIO_SECRET_KEY."""
+        return self.S3_SECRET_KEY.strip() or self.MINIO_SECRET_KEY
 
     # Meeting Configuration
     MAX_SEATS: int = 31

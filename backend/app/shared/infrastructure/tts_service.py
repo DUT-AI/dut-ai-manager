@@ -259,12 +259,15 @@ class TTSService:
 
         # 3. Save to MinIO cache asynchronously
         try:
+            from app.shared.infrastructure.minio_service import StorageTier
+
             response_format = kwargs.get("response_format", DEFAULT_RESPONSE_FORMAT)
             content_type = self.get_mime_type(response_format)
             await minio_service.upload_file(
                 file_data=audio_bytes,
                 filename=cache_key,
                 content_type=content_type,
+                tier=StorageTier.SSD,
             )
             logger.info(f"Saved TTS audio to MinIO cache: {cache_key}")
         except Exception as exc:

@@ -81,7 +81,6 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(255), index=True)
     link: Mapped[str | None] = mapped_column(String(500), default=None, nullable=True)
     slug: Mapped[str | None] = mapped_column(String(255), default=None, nullable=True)
-    file_url: Mapped[str | None] = mapped_column(String, default=None, nullable=True)
     requires_coding: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )

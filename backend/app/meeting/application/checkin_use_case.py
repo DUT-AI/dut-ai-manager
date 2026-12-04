@@ -12,7 +12,7 @@ from app.meeting.infrastructure.repository import (
 from app.shared.application.response import BadRequestException
 from app.shared.domain.datetime_types import parse_datetime_to_utc
 from app.shared.domain.event_bus import DomainEvent, EventBus
-from app.shared.infrastructure.minio_service import MinioService
+from app.shared.infrastructure.minio_service import MinioService, StorageTier
 
 
 def parse_client_time_to_utc(client_time: str) -> datetime:
@@ -59,6 +59,7 @@ class CheckInUseCase:
             file_data=file_content,
             filename=filename,
             content_type=image.content_type or "image/jpeg",
+            tier=StorageTier.HDD,
         )
 
         half_hour = timedelta(minutes=30)

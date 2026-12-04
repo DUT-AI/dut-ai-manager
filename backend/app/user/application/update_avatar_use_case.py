@@ -4,7 +4,7 @@ from fastapi import HTTPException, UploadFile
 
 from app.shared.application.query_support_utils import build_query_support
 from app.shared.domain.query_support import FilterCriterion, FilterOperator
-from app.shared.infrastructure.minio_service import MinioService
+from app.shared.infrastructure.minio_service import MinioService, StorageTier
 from app.user.domain.entity import UserEntity
 from app.user.infrastructure.repository import UserRepository
 
@@ -44,6 +44,7 @@ class UpdateAvatarUseCase:
             file_data=file_content,
             filename=filename,
             content_type=file.content_type or "image/jpeg",
+            tier=StorageTier.SSD,
         )
 
         # Update entity field
