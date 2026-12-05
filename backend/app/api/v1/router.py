@@ -14,6 +14,7 @@ from app.permission_request.controller import router as permission_request_route
 from app.rbac.controller import router as rbac_router
 from app.reminder.controller import router as notification_router
 from app.report.controller import router as report_router
+from app.shared.storage_controller import router as storage_router
 from app.team.controller import router as team_router
 from app.user.controller import router as user_router
 from app.violation.controller import router as violation_router
@@ -45,6 +46,7 @@ routers = [
     expense_router,
     notification_router,
     chatbot_router,
+    storage_router,
 ]
 
 # Include all routers in a single loop
