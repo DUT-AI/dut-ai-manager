@@ -3,49 +3,66 @@ export interface TimezoneOption {
     label: string;
 }
 
-const COMMON_TIMEZONES: ReadonlyArray<{ value: string; city: string }> = [
-    { value: 'Asia/Ho_Chi_Minh', city: 'Hồ Chí Minh / Hà Nội (Việt Nam)' },
-    { value: 'Asia/Bangkok', city: 'Bangkok (Thái Lan)' },
-    { value: 'Asia/Singapore', city: 'Singapore' },
-    { value: 'Asia/Tokyo', city: 'Tokyo (Nhật Bản)' },
-    { value: 'Asia/Seoul', city: 'Seoul (Hàn Quốc)' },
-    { value: 'Asia/Shanghai', city: 'Bắc Kinh / Thượng Hải (Trung Quốc)' },
-    { value: 'Asia/Taipei', city: 'Đài Bắc (Đài Loan)' },
-    { value: 'Australia/Sydney', city: 'Sydney (Úc)' },
-    { value: 'Europe/London', city: 'London (Anh)' },
-    { value: 'Europe/Paris', city: 'Paris (Pháp)' },
-    { value: 'Europe/Berlin', city: 'Berlin (Đức)' },
-    { value: 'America/New_York', city: 'New York (Mỹ - ET)' },
-    { value: 'America/Chicago', city: 'Chicago (Mỹ - CT)' },
-    { value: 'America/Los_Angeles', city: 'Los Angeles (Mỹ - PT)' },
-    { value: 'UTC', city: 'UTC (Giờ phối hợp quốc tế)' },
-];
+const DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
-function getUtcOffsetLabel(timeZone: string): string {
-    try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone,
-            timeZoneName: 'shortOffset',
-        }).formatToParts(new Date());
-        const offsetPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
-        return offsetPart.replace('GMT', 'UTC');
-    } catch {
-        return 'UTC';
+function getUtcOffsetInfo(timeZone: string): { label: string; minutes: number } {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        timeZoneName: 'shortOffset',
+    }).formatToParts(new Date());
+    const raw = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT';
+    const label = raw.replace('GMT', 'UTC');
+    const match = raw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (!match) {
+        return { label: 'UTC', minutes: 0 };
     }
+    const sign = match[1] === '-' ? -1 : 1;
+    const hours = Number(match[2]);
+    const mins = Number(match[3] ?? '0');
+    return { label, minutes: sign * (hours * 60 + mins) };
 }
 
-export function getTimezoneOptions(currentTimezone?: string): TimezoneOption[] {
-    const options: TimezoneOption[] = COMMON_TIMEZONES.map(({ value, city }) => ({
-        value,
-        label: `(${getUtcOffsetLabel(value)}) ${city} — ${value}`,
-    }));
+function buildAllTimezoneOptions(): TimezoneOption[] {
+    const allZones = Array.from(
+        new Set([DEFAULT_TIMEZONE, ...Intl.supportedValuesOf('timeZone'), 'UTC'])
+    );
 
-    if (currentTimezone && !options.some((opt) => opt.value === currentTimezone)) {
-        options.unshift({
-            value: currentTimezone,
-            label: `(${getUtcOffsetLabel(currentTimezone)}) ${currentTimezone}`,
-        });
+    return allZones
+        .map((value) => {
+            const offset = getUtcOffsetInfo(value);
+            return {
+                value,
+                offsetMinutes: offset.minutes,
+                label: `(${offset.label}) ${value}`,
+            };
+        })
+        .sort((a, b) => {
+            if (a.value === DEFAULT_TIMEZONE) return -1;
+            if (b.value === DEFAULT_TIMEZONE) return 1;
+            if (a.offsetMinutes !== b.offsetMinutes) {
+                return a.offsetMinutes - b.offsetMinutes;
+            }
+            return a.value.localeCompare(b.value);
+        })
+        .map(({ value, label }) => ({ value, label }));
+}
+
+const CACHED_TIMEZONE_OPTIONS: TimezoneOption[] = buildAllTimezoneOptions();
+
+export function getTimezoneOptions(currentTimezone?: string): TimezoneOption[] {
+    if (
+        currentTimezone &&
+        !CACHED_TIMEZONE_OPTIONS.some((opt) => opt.value === currentTimezone)
+    ) {
+        const offset = getUtcOffsetInfo(currentTimezone);
+        return [
+            {
+                value: currentTimezone,
+                label: `(${offset.label}) ${currentTimezone}`,
+            },
+            ...CACHED_TIMEZONE_OPTIONS,
+        ];
     }
 
-    return options;
+    return CACHED_TIMEZONE_OPTIONS;
 }
