@@ -12,6 +12,7 @@ from app.permission_request.domain.events import (
 )
 from app.permission_request.domain.value_objects import RequestCategory
 from app.shared.application.event_handler import EventHandler
+from app.shared.domain.datetime_types import to_user_time, to_vietnam_time
 from app.shared.infrastructure.notification.dispatcher import (
     UnifiedNotificationDispatcher,
 )
@@ -79,7 +80,7 @@ class PermissionRequestNotificationHandler(EventHandler[PermissionRequestCreated
             ]
 
             if event.start_time:
-                time_str = event.start_time.strftime("%d/%m/%Y %H:%M")
+                time_str = to_vietnam_time(event.start_time).strftime("%d/%m/%Y %H:%M")
                 fields.append(
                     {"name": "⏰ Thời gian/Hạn", "value": time_str, "inline": True}
                 )
@@ -175,9 +176,10 @@ class MeetingParticipantTransferredNotificationHandler(
     ) -> None:
         try:
             time_format = "%d/%m/%Y %H:%M"
-            new_time_str = new_meeting.start_time.strftime(time_format)
+            local_new_start = to_user_time(new_meeting.start_time, user.timezone)
+            new_time_str = local_new_start.strftime(time_format)
             old_title = (
-                f"{old_meeting.title} ({old_meeting.start_time.strftime(time_format)})"
+                f"{old_meeting.title} ({to_user_time(old_meeting.start_time, user.timezone).strftime(time_format)})"
                 if old_meeting
                 else "Chưa có buổi học (Đăng ký mới)"
             )
@@ -230,7 +232,7 @@ class MeetingParticipantTransferredNotificationHandler(
 
             # 1b. Nếu có ca trực nhật, gửi thêm thông báo phân công trực nhật cho học viên
             if active_duties:
-                duty_date_str = new_meeting.start_time.strftime("%d/%m/%Y")
+                duty_date_str = local_new_start.strftime("%d/%m/%Y")
                 duty_payload = NotificationPayload(
                     user_id=event.user_id,
                     title="🧹 [TRỰC NHẬT] PHÂN CÔNG TRỰC NHẬT PHÒNG LAB",

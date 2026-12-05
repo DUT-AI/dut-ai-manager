@@ -263,6 +263,7 @@ async def test_reminder_dispatcher_dispatch_success():
     mock_user = MagicMock()
     mock_user.id = 10
     mock_user.discord_id = "123456789012345678"
+    mock_user.timezone = "Asia/Ho_Chi_Minh"
     user_repo.get_by_id.return_value = mock_user
 
     dispatcher = ReminderDispatcher(
@@ -593,6 +594,7 @@ async def test_reminder_dispatcher_dispatch_failure():
     mock_user = MagicMock()
     mock_user.id = 10
     mock_user.discord_id = None
+    mock_user.timezone = "Asia/Ho_Chi_Minh"
     user_repo.get_by_id.return_value = mock_user
 
     dispatcher = ReminderDispatcher(

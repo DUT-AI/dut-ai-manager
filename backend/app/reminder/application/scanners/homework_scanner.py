@@ -3,8 +3,7 @@ Homework Task Scanner.
 Scans upcoming homeworks and filters out completed submissions via SSOT.
 """
 
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime
 
 from app.homework.domain.entity import Homework, HomeworkExercise
 from app.homework.domain.ports import (
@@ -67,14 +66,6 @@ class HomeworkTaskScanner(BaseTaskScanner):
 
         return candidates
 
-    def _normalize_deadline(self, deadline: datetime) -> datetime:
-        """Chuẩn hóa deadline về UTC, nếu là mốc 00:00:00 thì quy về cuối ngày 23:59:59 (Asia/Ho_Chi_Minh)."""
-        vn_tz = ZoneInfo("Asia/Ho_Chi_Minh")
-        dt = ensure_utc(deadline)
-        local_dt = dt.astimezone(vn_tz)
-        if local_dt.hour == 0 and local_dt.minute == 0 and local_dt.second == 0:
-            return local_dt.replace(hour=23, minute=59, second=59).astimezone(UTC)
-        return dt
 
     def _evaluate_assignee_candidate(
         self,
@@ -87,7 +78,7 @@ class HomeworkTaskScanner(BaseTaskScanner):
         if not dl or not hw.id:
             return None
 
-        hw_deadline_dt = self._normalize_deadline(dl)
+        hw_deadline_dt = ensure_utc(dl)
 
         time_diff = (hw_deadline_dt - now_utc).total_seconds()
         if hw_deadline_dt < now_utc or time_diff > 3 * 86400:

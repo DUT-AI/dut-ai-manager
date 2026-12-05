@@ -102,3 +102,33 @@ async def test_reminder_dispatcher_formats_deadline_in_user_timezone():
     assert status == ReminderStatus.SENT
     dispatched_payload = unified_dispatcher.dispatch.call_args[0][0]
     assert "03/12/2026 17:00" in dispatched_payload.content
+    assert "UTC" not in dispatched_payload.content
+    assert "Asia/Tokyo" not in dispatched_payload.content
+
+
+def test_homework_scanner_preserves_exact_midnight_deadline():
+    from app.homework.domain.entity import Homework
+    from app.reminder.application.scanners.homework_scanner import HomeworkTaskScanner
+
+    submission_repo = MagicMock()
+    submission_repo.get_submissions_by_user.return_value = []
+    scanner = HomeworkTaskScanner(
+        homework_repo=MagicMock(),
+        homework_assignee_repo=MagicMock(),
+        homework_submission_repo=submission_repo,
+        homework_exercise_repo=MagicMock(),
+    )
+    # 2026-12-05 00:00:00+07:00 == 2026-12-04 17:00:00+00:00
+    midnight_vn_in_utc = datetime(2026, 12, 4, 17, 0, tzinfo=UTC)
+    now_utc = datetime(2026, 12, 4, 16, 15, tzinfo=UTC)  # 45 min before deadline
+    hw = MagicMock(spec=Homework)
+    hw.id = 1
+    hw.title = "Test HW"
+    hw.evaluate_submissions.return_value = MagicMock(is_submitted=False)
+    assignee = MagicMock(user_id=42, deadline=midnight_vn_in_utc)
+
+    candidate = scanner._evaluate_assignee_candidate(
+        hw=hw, assignee=assignee, now_utc=now_utc, hw_exercises=[]
+    )
+    assert candidate is not None
+    assert candidate.deadline == midnight_vn_in_utc

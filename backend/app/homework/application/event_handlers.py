@@ -8,6 +8,7 @@ from app.homework.infrastructure.homework_assignee_repository import (
 )
 from app.homework.infrastructure.homework_repository import HomeworkRepository
 from app.shared.application.event_handler import EventHandler
+from app.shared.domain.datetime_types import to_user_time
 from app.shared.infrastructure.notification.dispatcher import (
     UnifiedNotificationDispatcher,
 )
@@ -67,7 +68,9 @@ class HomeworkNotificationHandler(EventHandler):
                     else None
                 )
                 deadline_str = (
-                    user_deadline.strftime("%H:%M ngày %d/%m/%Y")
+                    to_user_time(user_deadline, user.timezone).strftime(
+                        "%H:%M ngày %d/%m/%Y"
+                    )
                     if user_deadline
                     else "Theo quy định"
                 )
