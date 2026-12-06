@@ -4,13 +4,13 @@ excluding deprecated legacy homework files, and rewrite stored file URLs in Post
 
 Usage examples:
   # 1. Dry-run preview (no writes to S3 or DB)
-  uv run python -m app.scripts.migrate_minio_to_s3 --dry-run
+  uv run python scripts/migrate_minio_to_s3.py --dry-run
 
   # 2. Purge legacy homework from target S3, copy all remaining objects, and update DB URLs
-  uv run python -m app.scripts.migrate_minio_to_s3 --url-mode direct
+  uv run python scripts/migrate_minio_to_s3.py --url-mode direct
 
   # 3. Only rewrite PostgreSQL URLs (after objects are already migrated)
-  uv run python -m app.scripts.migrate_minio_to_s3 --db-only --url-mode direct
+  uv run python scripts/migrate_minio_to_s3.py --db-only --url-mode direct
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from botocore.exceptions import ClientError
 from loguru import logger
 from sqlalchemy import Connection, create_engine, inspect, text
 
-_BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
+_BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(_BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(_BACKEND_ROOT))
 
@@ -640,12 +640,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--source-access-key",
-        default=os.getenv("SOURCE_MINIO_ACCESS_KEY", settings.MINIO_ACCESS_KEY),
+        default=os.getenv("SOURCE_MINIO_ACCESS_KEY", ""),
         help="Legacy MinIO access key.",
     )
     parser.add_argument(
         "--source-secret-key",
-        default=os.getenv("SOURCE_MINIO_SECRET_KEY", settings.MINIO_SECRET_KEY),
+        default=os.getenv("SOURCE_MINIO_SECRET_KEY", ""),
         help="Legacy MinIO secret key.",
     )
     parser.add_argument(
@@ -680,17 +680,17 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--target-bucket",
-        default=settings.effective_s3_bucket_name,
+        default=settings.S3_BUCKET_NAME,
         help="Target S3 bucket name (default: S3_BUCKET_NAME).",
     )
     parser.add_argument(
         "--target-access-key",
-        default=settings.effective_s3_access_key,
+        default=settings.S3_ACCESS_KEY,
         help="Target S3 access key.",
     )
     parser.add_argument(
         "--target-secret-key",
-        default=settings.effective_s3_secret_key,
+        default=settings.S3_SECRET_KEY,
         help="Target S3 secret key.",
     )
     parser.add_argument(
@@ -798,10 +798,8 @@ def _run_s3_migration(
 
 def main() -> int:
     args = parse_args()
-    raw_src_ep = args.source_endpoint or (
-        f"{'https' if settings.MINIO_SECURE else 'http'}://{settings.MINIO_ENDPOINT}"
-    )
-    source_endpoint = normalize_endpoint(raw_src_ep)
+    raw_src_ep = args.source_endpoint
+    source_endpoint = normalize_endpoint(raw_src_ep) if raw_src_ep else ""
     target_endpoint = normalize_endpoint(args.target_endpoint)
     effective_url_mode = (
         ("direct" if settings.S3_PUBLIC_READ else "proxy")

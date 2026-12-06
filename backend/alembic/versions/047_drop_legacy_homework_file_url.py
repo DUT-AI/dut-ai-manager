@@ -1,6 +1,6 @@
 """Drop legacy file_url column from homeworks table.
 
-Revision ID: 047_drop_legacy_homework_file_url
+Revision ID: 047_drop_legacy_hw_file_url
 Revises: 046_add_timezone_to_users
 Create Date: 2026-12-05
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "047_drop_legacy_homework_file_url"
+revision: str = "047_drop_legacy_hw_file_url"
 down_revision: str | Sequence[str] | None = "046_add_timezone_to_users"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

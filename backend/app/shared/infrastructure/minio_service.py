@@ -155,11 +155,11 @@ class MinioService:
 
     def __init__(self):
         self.session = aioboto3.Session()
-        self.bucket_name = settings.effective_s3_bucket_name
+        self.bucket_name = settings.S3_BUCKET_NAME.strip()
         self.endpoint_url = settings.effective_s3_endpoint_url
         self.region_name = settings.S3_REGION
-        self.aws_access_key_id = settings.effective_s3_access_key
-        self.aws_secret_access_key = settings.effective_s3_secret_key
+        self.aws_access_key_id = settings.S3_ACCESS_KEY.strip()
+        self.aws_secret_access_key = settings.S3_SECRET_KEY.strip()
         self.boto_config = Config(
             region_name=self.region_name,
             signature_version=settings.S3_SIGNATURE_VERSION,

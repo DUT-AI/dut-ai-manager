@@ -1,4 +1,4 @@
-from app.scripts.migrate_minio_to_s3 import (
+from scripts.migrate_minio_to_s3 import (
     extract_minio_bucket_and_key,
     is_excluded_key,
     rewrite_url_if_minio,
