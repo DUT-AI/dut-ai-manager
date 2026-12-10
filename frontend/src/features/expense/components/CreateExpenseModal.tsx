@@ -37,6 +37,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({ open, on
         amount: values.amount,
         description: values.description,
         spender_id: values.spender_id,
+        fund_code: values.fund_code || 'DUT_AI',
         team_id: values.team_id,
         status: values.status,
         note: values.note,
