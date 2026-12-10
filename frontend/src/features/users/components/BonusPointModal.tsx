@@ -7,16 +7,34 @@ import { useUserOptions } from '@/features/users';
 const { Option } = Select;
 const { TextArea } = Input;
 
+export interface BonusPointSubmitValues {
+    user_id?: number;
+    user_ids?: number[];
+    type: BonusPointType;
+    points: number;
+    reason: string;
+    date: string;
+}
+
+interface BonusPointFormValues {
+    user_id?: number;
+    user_ids?: number[];
+    type: BonusPointType;
+    points: number;
+    reason: string;
+    date: Dayjs;
+}
+
 interface Props {
     open: boolean;
     editingItem: BonusPointResponse | null;
     initialDate: Dayjs;
-    onSubmit: (values: any) => void;
+    onSubmit: (values: BonusPointSubmitValues) => void;
     onCancel: () => void;
 }
 
 export const BonusPointModal = ({ open, editingItem, initialDate, onSubmit, onCancel }: Props) => {
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<BonusPointFormValues>();
     const { data: users = [] } = useUserOptions();
 
     const initialValues = editingItem ? {
@@ -30,20 +48,23 @@ export const BonusPointModal = ({ open, editingItem, initialDate, onSubmit, onCa
         date: initialDate,
     };
 
-    const handleFinish = (values: any) => {
+    const handleFinish = (values: BonusPointFormValues) => {
         if (editingItem) {
-            const formattedValues = {
-                ...values,
-                date: values.date.toISOString()
+            const formattedValues: BonusPointSubmitValues = {
+                user_id: values.user_id,
+                type: values.type,
+                points: values.points,
+                reason: values.reason,
+                date: values.date.toISOString(),
             };
             onSubmit(formattedValues);
         } else {
-            const formattedValues = {
+            const formattedValues: BonusPointSubmitValues = {
                 user_ids: values.user_ids,
                 type: values.type,
                 points: values.points,
                 reason: values.reason,
-                date: values.date.toISOString()
+                date: values.date.toISOString(),
             };
             onSubmit(formattedValues);
         }

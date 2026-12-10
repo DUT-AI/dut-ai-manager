@@ -12,7 +12,7 @@ import {
 } from "../features/dashboard/components";
 import { reportService } from "../features/academic-report/services/report.service";
 import type { DashboardOverviewResponse } from "../features/academic-report/types/report.types";
-import { useAuth } from "../features/auth/context/AuthContext";
+import { useAuth } from "../features/auth/context/authContextState";
 import { CATEGORY_LABELS } from "../features/rbac/components/permissions/constants";
 
 const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] => {

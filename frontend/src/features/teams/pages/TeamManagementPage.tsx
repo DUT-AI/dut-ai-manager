@@ -51,7 +51,7 @@ const TeamManagementPage = () => {
 
     // TanStack Query hooks
     const { data, isLoading } = useTeams();
-    const teams = data || [];
+    const teams = useMemo(() => data || [], [data]);
     const createTeam = useCreateTeam();
     const updateTeam = useUpdateTeam();
     const deleteTeam = useDeleteTeam();

@@ -15,8 +15,8 @@ import isoWeek from 'dayjs/plugin/isoWeek';
 import { useMeetingsByWeek, useCreateMeeting, useUpdateMeeting } from '@/features/meeting/hooks/useMeetings';
 import { MeetingModal } from '@/features/meeting/components/MeetingModal';
 import { motion, type Variants } from 'motion/react';
-import type { MeetingResponse } from '@/features/meeting/types/meeting.types';
-import { useCapacity } from '@/context/CapacityContext';
+import type { MeetingCreate, MeetingResponse } from '@/features/meeting/types/meeting.types';
+import { useCapacity } from '@/context/capacityContextState';
 
 dayjs.extend(isoWeek);
 
@@ -214,7 +214,7 @@ const MeetingCalendarPage = () => {
     };
 
     // Handle submit (create or edit)
-    const handleSubmit = (values: any) => {
+    const handleSubmit = (values: MeetingCreate) => {
         if (editingMeeting) {
             updateMutation.mutate(
                 { id: editingMeeting.id, data: values },
@@ -223,10 +223,12 @@ const MeetingCalendarPage = () => {
                         message.success('Đã cập nhật buổi sinh hoạt');
                         dispatch({ type: 'CLOSE_MODAL' });
                     },
-                    onError: (err: any) => {
+                    onError: (err: unknown) => {
+                        const errObj = err as { response?: { data?: { message?: string; detail?: string } }; message?: string };
                         const msg =
-                            err?.response?.data?.message ||
-                            err?.response?.data?.detail ||
+                            errObj?.response?.data?.message ||
+                            errObj?.response?.data?.detail ||
+                            errObj?.message ||
                             'Không thể cập nhật buổi sinh hoạt';
                         message.error(msg);
                     },
@@ -238,10 +240,12 @@ const MeetingCalendarPage = () => {
                     message.success('Đã tạo buổi sinh hoạt thành công');
                     dispatch({ type: 'CLOSE_MODAL' });
                 },
-                onError: (err: any) => {
+                onError: (err: unknown) => {
+                    const errObj = err as { response?: { data?: { message?: string; detail?: string } }; message?: string };
                     const msg =
-                        err?.response?.data?.message ||
-                        err?.response?.data?.detail ||
+                        errObj?.response?.data?.message ||
+                        errObj?.response?.data?.detail ||
+                        errObj?.message ||
                         'Không thể tạo buổi sinh hoạt';
                     message.error(msg);
                 },

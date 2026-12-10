@@ -6,7 +6,7 @@ import { motion, type Variants } from 'motion/react';
 
 import { useAuth } from '@/features/auth';
 import { PermissionRequestPermission } from '@/features/rbac/types/rbac.types';
-import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
+import type { PermissionRequestCreate, PermissionRequestResponse } from '@/features/activity/types/activity.types';
 
 import {
     usePermissionRequests,
@@ -74,7 +74,7 @@ const PermissionManagementPage: React.FC = () => {
         page,
         pageSize,
     });
-    const totalCount = (permissions as any)?.pagination?.total ?? permissions.length;
+    const totalCount = permissions.pagination?.total ?? permissions.length;
 
     const createPermission = useCreatePermissionRequest();
     const updatePermission = useUpdatePermissionRequest();
@@ -85,7 +85,15 @@ const PermissionManagementPage: React.FC = () => {
     const canUpdate = hasPermission(PermissionRequestPermission.UPDATE);
     const canDelete = hasPermission(PermissionRequestPermission.DELETE);
 
-    const handleCreateOrUpdate = async (formattedValues: any) => {
+    const getErrorMessage = (error: unknown, fallback: string): string => {
+        if (typeof error === 'object' && error !== null && 'response' in error) {
+            const response = (error as { response?: { data?: { message?: string } } }).response;
+            if (response?.data?.message) return response.data.message;
+        }
+        return fallback;
+    };
+
+    const handleCreateOrUpdate = async (formattedValues: PermissionRequestCreate) => {
         try {
             if (editingItem) {
                 await updatePermission.mutateAsync({ id: editingItem.id, data: formattedValues });
@@ -96,8 +104,8 @@ const PermissionManagementPage: React.FC = () => {
             }
             setIsModalOpen(false);
             setEditingItem(null);
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Thao tác thất bại');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Thao tác thất bại'));
             throw error;
         }
     };
@@ -107,8 +115,8 @@ const PermissionManagementPage: React.FC = () => {
             await deletePermission.mutateAsync(id);
             message.success('Xóa đơn xin phép thành công');
             setIsDetailOpen(false);
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Xóa thất bại');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Xóa thất bại'));
         }
     };
 

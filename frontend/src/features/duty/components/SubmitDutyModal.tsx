@@ -25,7 +25,7 @@ import {
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload/interface';
 import dayjs from 'dayjs';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import { dutyService } from '../services/duty.service';
 import type { DutyResponse, DutyChecklistItem } from '../types/duty.types';
 
@@ -54,7 +54,7 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
   // Phát hiện giao diện mobile (màn hình < 768px)
   const isMobile = screens.md === false || (typeof window !== 'undefined' && window.innerWidth < 768);
 
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<{ note?: string }>();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [loadingDuty, setLoadingDuty] = useState(false);
@@ -146,7 +146,7 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
     setCurrentStep(1);
   };
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { note?: string }) => {
     if (!dutyId) return;
 
     if (fileList.length === 0) {
@@ -194,11 +194,15 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
       setFileList([]);
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errorObj = err as {
+        response?: { data?: { message?: string; detail?: string } };
+        message?: string;
+      };
       const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
+        errorObj.response?.data?.message ||
+        errorObj.response?.data?.detail ||
+        errorObj.message ||
         'Nộp minh chứng thất bại';
       message.error(errMsg);
     } finally {

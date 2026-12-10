@@ -1,29 +1,7 @@
-import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import axiosInstance from '@/services/axiosInstance';
-import { useAuth } from '@/features/auth/context/AuthContext';
-
-export interface CapacityStatus {
-  current_count: number;
-  incoming_count: number;
-  outgoing_count: number;
-  future_count: number;
-  status: 'safe' | 'warning' | 'overload';
-  max_capacity: number;
-}
-
-interface CapacityContextType {
-  capacity: CapacityStatus | null;
-  capacityStatus: 'safe' | 'warning' | 'overload' | null;
-  loading: boolean;
-}
-
-const CapacityContext = createContext<CapacityContextType>({
-  capacity: null,
-  capacityStatus: null,
-  loading: false,
-});
-
-export const useCapacity = () => useContext(CapacityContext);
+import { useAuth } from '@/features/auth/context/authContextState';
+import { CapacityContext, type CapacityStatus } from './capacityContextState';
 
 const REFRESH_INTERVAL = 30 * 1000; // 30 seconds
 

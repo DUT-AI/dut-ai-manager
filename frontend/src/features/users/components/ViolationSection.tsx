@@ -38,7 +38,7 @@ export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
             await violationService.deleteViolation(id);
             message.success('Đã xóa vi phạm');
             onRefresh();
-        } catch (error) {
+        } catch {
             message.error('Xóa thất bại');
         }
     };

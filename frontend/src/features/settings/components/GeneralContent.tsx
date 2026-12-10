@@ -38,8 +38,9 @@ export const GeneralContent: React.FC = () => {
             } else {
                 message.error('Không thể tạo mã liên kết Zalo Bot');
             }
-        } catch (error: any) {
-            message.error(error.message || 'Có lỗi xảy ra khi gọi Zalo Bot API');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            message.error(err?.response?.data?.message || err?.message || 'Có lỗi xảy ra khi gọi Zalo Bot API');
         } finally {
             setLoadingBotCode(false);
         }

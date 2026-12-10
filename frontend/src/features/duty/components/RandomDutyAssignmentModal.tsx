@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Modal,
   Button,
@@ -26,7 +26,7 @@ import type {
   DutyCandidatesResponse,
 } from '../types/duty.types';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 interface TaskAssignmentItem {
   id: string;
@@ -92,6 +92,70 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
     return null;
   }, [teamId]);
 
+  // 2. Thuật toán Random: Có bao nhiêu việc thì quay bấy nhiêu người
+  const executeRandomAssignment = useCallback(
+    (currentTasks: TaskAssignmentItem[], data: DutyCandidatesResponse | null) => {
+      if (!data || !data.all_members || data.all_members.length === 0) {
+        message.warning('Lớp học này chưa có thành viên để phân công');
+        return;
+      }
+
+      const taskCount = currentTasks.length;
+      if (taskCount === 0) {
+        message.warning('Chưa có đầu việc nào để phân công');
+        return;
+      }
+
+      setIsSpinning(true);
+
+      // Lấy danh sách bạn chưa trực vòng này
+      let pool = [...(data.available_members || [])];
+      const all = [...(data.all_members || [])];
+
+      // Trộn ngẫu nhiên (Fisher-Yates shuffle)
+      const shuffle = (array: TeamCandidateMember[]) => {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+
+      let selected: TeamCandidateMember[] = [];
+      pool = shuffle(pool);
+
+      if (pool.length >= taskCount) {
+        // Đủ người trong vòng hiện tại
+        selected = pool.slice(0, taskCount);
+      } else {
+        // Nếu số bạn chưa trực ít hơn số việc cần phân công -> lấy hết số bạn còn lại và sang vòng mới lấy thêm
+        selected = [...pool];
+        const remainingNeeded = taskCount - selected.length;
+        const selectedIds = new Set(selected.map((s) => s.id));
+        const restPool = shuffle(all.filter((m) => !selectedIds.has(m.id)));
+        selected = [...selected, ...restPool.slice(0, remainingNeeded)];
+      }
+
+      // Gán 1 người cho 1 việc
+      const updatedTasks = currentTasks.map((task, idx) => {
+        const person = selected[idx];
+        return {
+          ...task,
+          assignee_id: person ? person.id : null,
+          assignee_name: person ? person.name : null,
+        };
+      });
+
+      setTimeout(() => {
+        setTasks(updatedTasks);
+        setIsSpinning(false);
+        message.success(`Đã quay ngẫu nhiên ${selected.length} bạn cho ${taskCount} công việc!`);
+      }, 300);
+    },
+    []
+  );
+
   // 1. Khi mở Modal: Nạp danh sách ứng viên và chuẩn bị 5 việc mặc định
   useEffect(() => {
     if (isOpen && primaryTeamId) {
@@ -113,10 +177,11 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
             // Tự động quay ngẫu nhiên lần đầu cho tiện lợi
             executeRandomAssignment(initialTasks, res.data);
           }
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Lỗi lấy danh sách ứng viên:', error);
+          const errorObj = error as { response?: { data?: { detail?: string; message?: string } } };
           const errDetail =
-            error.response?.data?.detail || error.response?.data?.message || '';
+            errorObj.response?.data?.detail || errorObj.response?.data?.message || '';
           message.error(
             `Không thể lấy danh sách thành viên của lớp này ${errDetail ? `(${errDetail})` : ''}`
           );
@@ -127,71 +192,7 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
 
       fetchCandidates();
     }
-  }, [isOpen, primaryTeamId]);
-
-  // 2. Thuật toán Random: Có bao nhiêu việc thì quay bấy nhiêu người
-  const executeRandomAssignment = (
-    currentTasks: TaskAssignmentItem[],
-    data: DutyCandidatesResponse | null = candidateData
-  ) => {
-    if (!data || !data.all_members || data.all_members.length === 0) {
-      message.warning('Lớp học này chưa có thành viên để phân công');
-      return;
-    }
-
-    const taskCount = currentTasks.length;
-    if (taskCount === 0) {
-      message.warning('Chưa có đầu việc nào để phân công');
-      return;
-    }
-
-    setIsSpinning(true);
-
-    // Lấy danh sách bạn chưa trực vòng này
-    let pool = [...(data.available_members || [])];
-    const all = [...(data.all_members || [])];
-
-    // Trộn ngẫu nhiên (Fisher-Yates shuffle)
-    const shuffle = (array: TeamCandidateMember[]) => {
-      const arr = [...array];
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
-    };
-
-    let selected: TeamCandidateMember[] = [];
-    pool = shuffle(pool);
-
-    if (pool.length >= taskCount) {
-      // Đủ người trong vòng hiện tại
-      selected = pool.slice(0, taskCount);
-    } else {
-      // Nếu số bạn chưa trực ít hơn số việc cần phân công -> lấy hết số bạn còn lại và sang vòng mới lấy thêm
-      selected = [...pool];
-      const remainingNeeded = taskCount - selected.length;
-      const selectedIds = new Set(selected.map((s) => s.id));
-      const restPool = shuffle(all.filter((m) => !selectedIds.has(m.id)));
-      selected = [...selected, ...restPool.slice(0, remainingNeeded)];
-    }
-
-    // Gán 1 người cho 1 việc
-    const updatedTasks = currentTasks.map((task, idx) => {
-      const person = selected[idx];
-      return {
-        ...task,
-        assignee_id: person ? person.id : null,
-        assignee_name: person ? person.name : null,
-      };
-    });
-
-    setTimeout(() => {
-      setTasks(updatedTasks);
-      setIsSpinning(false);
-      message.success(`Đã quay ngẫu nhiên ${selected.length} bạn cho ${taskCount} công việc!`);
-    }, 300);
-  };
+  }, [isOpen, primaryTeamId, executeRandomAssignment]);
 
   // 3. Đổi người thủ công cho một công việc
   const handleAssigneeChange = (taskId: string, userId: number) => {
@@ -278,7 +279,7 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
       });
       message.success('Đã chốt lịch trực và gửi thông báo thành công!');
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
     } finally {
       setSubmitting(false);
@@ -332,7 +333,7 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
               type="primary"
               size="middle"
               icon={<ReloadOutlined spin={isSpinning} />}
-              onClick={() => executeRandomAssignment(tasks)}
+              onClick={() => executeRandomAssignment(tasks, candidateData)}
               disabled={isSpinning || allMembers.length === 0}
               className="bg-emerald-600 hover:bg-emerald-500 font-medium rounded-lg text-xs"
             >

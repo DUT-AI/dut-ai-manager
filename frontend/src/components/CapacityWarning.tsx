@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Alert, Modal, Button, Typography } from 'antd';
 import { UserOutlined, WarningOutlined, SafetyOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
-import { useCapacity } from '@/context/CapacityContext';
+import { useCapacity } from '@/context/capacityContextState';
 
 const { Text } = Typography;
 

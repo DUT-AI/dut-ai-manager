@@ -3,6 +3,29 @@ import { message } from 'antd';
 import { dutyService } from '../services/duty.service';
 import type { DutyResponse, WeeklyDutyClassDto, DutyChecklistItem } from '../types/duty.types';
 
+const getDutyErrorMessage = (err: unknown, fallback: string, includeDetail = false): string => {
+  if (typeof err === 'object' && err !== null) {
+    const errorObj = err as {
+      response?: { data?: { message?: unknown; detail?: unknown } };
+      message?: unknown;
+    };
+    const apiMessage = errorObj.response?.data?.message;
+    if (typeof apiMessage === 'string' && apiMessage) {
+      return apiMessage;
+    }
+    if (includeDetail) {
+      const apiDetail = errorObj.response?.data?.detail;
+      if (typeof apiDetail === 'string' && apiDetail) {
+        return apiDetail;
+      }
+      if (typeof errorObj.message === 'string' && errorObj.message) {
+        return errorObj.message;
+      }
+    }
+  }
+  return fallback;
+};
+
 export const useDutyManagement = () => {
   const [weeklySchedule, setWeeklySchedule] = useState<WeeklyDutyClassDto[]>([]);
   const [loadingWeekly, setLoadingWeekly] = useState(false);
@@ -25,8 +48,8 @@ export const useDutyManagement = () => {
       if (res.data) {
         setWeeklySchedule(res.data);
       }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Không thể tải lịch trực tuần');
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Không thể tải lịch trực tuần'));
     } finally {
       setLoadingWeekly(false);
     }
@@ -47,8 +70,8 @@ export const useDutyManagement = () => {
           setDuties(res.data);
           setTotalDuties(res.pagination?.total || 0);
         }
-      } catch (err: any) {
-        message.error(err.response?.data?.message || 'Không thể tải danh sách ca trực');
+      } catch (err: unknown) {
+        message.error(getDutyErrorMessage(err, 'Không thể tải danh sách ca trực'));
       } finally {
         setLoadingDuties(false);
       }
@@ -80,13 +103,8 @@ export const useDutyManagement = () => {
       message.success(enabled ? 'Đã lên lịch trực nhật thành công' : 'Đã hủy ca trực nhật');
       fetchWeeklySchedule();
       fetchDuties();
-    } catch (err: any) {
-      const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        'Thao tác thất bại';
-      message.error(errMsg);
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Thao tác thất bại', true));
       throw err;
     }
   };
@@ -98,13 +116,8 @@ export const useDutyManagement = () => {
       fetchWeeklySchedule();
       fetchDuties();
       return res.data;
-    } catch (err: any) {
-      const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        'Thao tác thất bại';
-      message.error(errMsg);
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Thao tác thất bại', true));
       throw err;
     }
   };
@@ -118,13 +131,8 @@ export const useDutyManagement = () => {
       message.success('Cập nhật ca trực nhật thành công');
       fetchWeeklySchedule();
       fetchDuties();
-    } catch (err: any) {
-      const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        'Cập nhật ca trực thất bại';
-      message.error(errMsg);
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Cập nhật ca trực thất bại', true));
       throw err;
     }
   };
@@ -135,13 +143,8 @@ export const useDutyManagement = () => {
       message.success('Đã hủy/xóa ca trực nhật thành công');
       fetchWeeklySchedule();
       fetchDuties();
-    } catch (err: any) {
-      const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        'Xóa ca trực thất bại';
-      message.error(errMsg);
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Xóa ca trực thất bại', true));
       throw err;
     }
   };
@@ -152,13 +155,8 @@ export const useDutyManagement = () => {
       message.success('Đã hồi phục ca trực nhật thành công');
       fetchWeeklySchedule();
       fetchDuties();
-    } catch (err: any) {
-      const errMsg =
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        err.message ||
-        'Hồi phục ca trực thất bại';
-      message.error(errMsg);
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Hồi phục ca trực thất bại', true));
       throw err;
     }
   };
@@ -175,7 +173,7 @@ export const useDutyManagement = () => {
         setSelectedDuty(res.data);
         setIsDetailModalOpen(true);
       }
-    } catch (err: any) {
+    } catch {
       message.error('Không thể tải chi tiết ca trực');
     }
   };
@@ -189,8 +187,8 @@ export const useDutyManagement = () => {
       if (selectedDuty?.id === dutyId) {
         setIsDetailModalOpen(false);
       }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Không thể duyệt ca trực');
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Không thể duyệt ca trực'));
     }
   };
 
@@ -203,8 +201,8 @@ export const useDutyManagement = () => {
       if (selectedDuty?.id === dutyId) {
         setIsDetailModalOpen(false);
       }
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Không thể từ chối ca trực');
+    } catch (err: unknown) {
+      message.error(getDutyErrorMessage(err, 'Không thể từ chối ca trực'));
     }
   };
 

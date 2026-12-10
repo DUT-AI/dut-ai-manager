@@ -37,8 +37,6 @@ const BillingTable = ({
   onDelete,
   deletingId,
   pagination,
-  onUpdateStatus,
-  updatingStatusId,
 }: BillingTableProps) => {
   const { hasPermission } = useAuth();
   const canUpdate = hasPermission(BillingPermission.UPDATE);

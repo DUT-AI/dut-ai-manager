@@ -17,6 +17,7 @@ import {
 } from '../hooks/useMeetings';
 import { useMeetingPermissions } from '../hooks/useMeetingPermissions';
 import { MeetingModal } from './MeetingModal';
+import type { MeetingCreate } from '../types/meeting.types';
 
 const { Title, Paragraph } = Typography;
 
@@ -56,7 +57,7 @@ export const MeetingHeroHeader: React.FC<Props> = ({
     }
   };
 
-  const handleEditSubmit = async (data: any) => {
+  const handleEditSubmit = async (data: MeetingCreate) => {
     try {
       await updateMeetingMutation.mutateAsync({ id: meeting.id, data });
       message.success('Cập nhật buổi học thành công');

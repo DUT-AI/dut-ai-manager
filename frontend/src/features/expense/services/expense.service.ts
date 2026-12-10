@@ -22,7 +22,7 @@ const expenseService = {
     limit?: number;
     offset?: number;
   }) => {
-    const queryParams: Record<string, any> = {
+    const queryParams: Record<string, string | number | undefined> = {
       month: params?.month,
       year: params?.year,
       status: params?.status,

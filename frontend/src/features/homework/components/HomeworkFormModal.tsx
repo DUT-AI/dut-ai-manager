@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Modal, Form, Input, DatePicker, Select, Checkbox, message, Divider, Button, Space, Badge, Tag, Typography } from 'antd';
 import { TeamOutlined, UserOutlined, CheckOutlined, ClearOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { Homework } from '@/features/homework/types/homework.types';
+import type { Homework, HomeworkCreate, HomeworkDetail, HomeworkUpdate } from '@/features/homework/types/homework.types';
 import type { UserOptionDto, UserResponse } from '@/features/users/types/user.types';
 import type { TeamResponse } from '@/features/teams/types/team.types';
 import { homeworkService } from '@/features/homework/services/homework.service';
@@ -13,11 +13,23 @@ const { Text } = Typography;
 
 interface Props {
     open: boolean;
-    editingItem: Homework | null;
+    editingItem: Homework | HomeworkDetail | null;
     users?: (UserOptionDto | UserResponse)[];
     teams?: TeamResponse[];
     onSuccess: () => void;
     onCancel: () => void;
+}
+
+interface HomeworkFormValues {
+    title: string;
+    deadline?: dayjs.Dayjs;
+    link?: string;
+    slug?: string;
+    requires_coding?: boolean;
+    requires_game?: boolean;
+    team_ids?: number[];
+    assignee_ids?: number[];
+    force_override_deadlines?: boolean;
 }
 
 export const HomeworkFormModal = ({
@@ -64,7 +76,7 @@ export const HomeworkFormModal = ({
     useEffect(() => {
         if (open) {
             if (editingItem) {
-                const initialAssignees = (editingItem as any).assignee_ids || [];
+                const initialAssignees = 'assignee_ids' in editingItem ? editingItem.assignee_ids ?? [] : [];
                 const matchedTeams = detectMatchingTeams(initialAssignees);
                 setSelectedTeamIds(matchedTeams);
                 setSelectedAssigneeIds(initialAssignees);
@@ -165,7 +177,7 @@ export const HomeworkFormModal = ({
         });
     };
 
-    const handleFinish = async (values: any) => {
+    const handleFinish = async (values: HomeworkFormValues) => {
         if (!values.requires_coding && !values.requires_game) {
             message.error('Vui lòng chọn ít nhất một yêu cầu: "Làm bài tập coding" hoặc "Làm game"!');
             return;
@@ -173,9 +185,9 @@ export const HomeworkFormModal = ({
 
         setLoading(true);
         try {
-            const payload: any = {
+            const basePayload = {
                 title: values.title.trim(),
-                deadline: values.deadline ? values.deadline.toISOString() : undefined,
+                deadline: values.deadline ? values.deadline.toISOString() : '',
                 link: values.link?.trim() || '',
                 slug: values.slug?.trim() || null,
                 requires_coding: !!values.requires_coding,
@@ -183,17 +195,23 @@ export const HomeworkFormModal = ({
                 assignee_ids: values.assignee_ids || [],
             };
 
-            if (isEditing) {
-                payload.force_override_deadlines = !!values.force_override_deadlines;
-                await homeworkService.update(editingItem!.id, payload);
+            if (isEditing && editingItem) {
+                const updatePayload: HomeworkUpdate = {
+                    ...basePayload,
+                    deadline: values.deadline ? values.deadline.toISOString() : null,
+                    force_override_deadlines: !!values.force_override_deadlines,
+                };
+                await homeworkService.update(editingItem.id, updatePayload);
                 message.success('Cập nhật bài tập thành công');
             } else {
-                await homeworkService.create(payload);
+                const createPayload: HomeworkCreate = basePayload;
+                await homeworkService.create(createPayload);
                 message.success('Tạo bài tập thành công');
             }
             onSuccess();
-        } catch (error: any) {
-            message.error(error?.response?.data?.detail || error?.message || 'Thao tác thất bại');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { detail?: string; message?: string } }; message?: string };
+            message.error(err?.response?.data?.detail || err?.response?.data?.message || err?.message || 'Thao tác thất bại');
         } finally {
             setLoading(false);
         }
@@ -373,7 +391,7 @@ export const HomeworkFormModal = ({
                             allowClear
                             value={selectedTeamIds}
                             onChange={handleTeamChange}
-                            filterOption={(input: string, option: any) =>
+                            filterOption={(input: string, option?: { label?: string; value?: number }) =>
                                 (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                             }
                             options={(teams || []).map(t => ({
@@ -426,7 +444,7 @@ export const HomeworkFormModal = ({
                         allowClear
                         value={selectedAssigneeIds}
                         onChange={handleAssigneeChange}
-                        filterOption={(input: string, option: any) =>
+                        filterOption={(input: string, option?: { label?: string; value?: number }) =>
                             (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                         }
                         options={users.map(u => ({

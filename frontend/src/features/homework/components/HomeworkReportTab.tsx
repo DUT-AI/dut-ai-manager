@@ -68,7 +68,7 @@ export const HomeworkReportTab: React.FC = () => {
         {
             title: 'Thành viên',
             key: 'user',
-            render: (_: any, record: HomeworkReportResponse) => (
+            render: (_: unknown, record: HomeworkReportResponse) => (
                 <Space size="middle">
                     <Avatar
                         src={record.owner?.avatar_url || undefined}
@@ -94,7 +94,7 @@ export const HomeworkReportTab: React.FC = () => {
             key: 'status',
             align: 'center',
             width: 180,
-            render: (_: any, record: HomeworkReportResponse) => {
+            render: (_: unknown, record: HomeworkReportResponse) => {
                 if (record.unsubmitted_count === 0) {
                     return (
                         <Tag color="success" icon={<CheckCircleOutlined />} className="px-2.5 py-0.5 rounded-full text-xs font-semibold">
@@ -127,7 +127,7 @@ export const HomeworkReportTab: React.FC = () => {
             key: 'action',
             align: 'center',
             width: 140,
-            render: (_: any, record: HomeworkReportResponse) => (
+            render: (_: unknown, record: HomeworkReportResponse) => (
                 <Button
                     type="link"
                     size="small"

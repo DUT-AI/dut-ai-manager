@@ -44,9 +44,10 @@ const ZaloCallback = () => {
                     navigate('/dashboard/profile', { replace: true });
                 }, 2000);
 
-            } catch (err: any) {
+            } catch (err: unknown) {
                 setStatus('error');
-                setErrorMsg(err.message || 'Có lỗi xảy ra khi xác thực với Zalo');
+                const messageText = err instanceof Error ? err.message : 'Có lỗi xảy ra khi xác thực với Zalo';
+                setErrorMsg(messageText || 'Có lỗi xảy ra khi xác thực với Zalo');
             }
         };
 

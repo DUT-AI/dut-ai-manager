@@ -12,6 +12,7 @@ import {
     Alert,
     message
 } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import { DeleteOutlined, PlusOutlined, KeyOutlined } from '@ant-design/icons';
 import { useRoleApiKeys, useCreateApiKey, useRevokeApiKey } from '@/features/robot/hooks/useApiKeys';
 import type { RoleResponse } from '@/features/rbac/types/rbac.types';
@@ -49,7 +50,7 @@ const ApiKeyModal = ({ role, open, onClose }: ApiKeyModalProps) => {
                 message.success('API Key created!');
                 form.resetFields();
             }
-        } catch (error) {
+        } catch {
             // Error handled by hook
         }
     };
@@ -57,12 +58,12 @@ const ApiKeyModal = ({ role, open, onClose }: ApiKeyModalProps) => {
     const handleRevoke = async (id: number) => {
         try {
             await revokeApiKeyMutation.mutateAsync(id);
-        } catch (error) {
+        } catch {
             // Error handled by hook
         }
     };
 
-    const columns = [
+    const columns: ColumnsType<NonNullable<typeof apiKeys>[number]> = [
         {
             title: 'Name',
             dataIndex: 'name',
@@ -84,7 +85,7 @@ const ApiKeyModal = ({ role, open, onClose }: ApiKeyModalProps) => {
         {
             title: 'Action',
             key: 'action',
-            render: (_: any, record: any) => (
+            render: (_: unknown, record) => (
                 <Popconfirm
                     title="Revoke API Key"
                     description="Are you sure? This action cannot be undone and any system using this key will stop working."

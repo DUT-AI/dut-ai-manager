@@ -2,7 +2,7 @@ import { useState, useRef, useLayoutEffect } from 'react';
 import { Layout, Menu, Spin, Tag, Typography, Drawer, Grid } from 'antd';
 import type { MenuProps } from 'antd';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import HeaderLayout from '@/components/MainLayout/Header';
 import { FloatingChatButton } from '@/features/chatbot';
 

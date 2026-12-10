@@ -94,7 +94,7 @@ const ExpenseManagementPage: React.FC = () => {
     pageSize,
   });
   const expenses = expensesData || [];
-  const totalCount = (expensesData as any)?.pagination?.total ?? (expenses as any)?.pagination?.total ?? expenses.length;
+  const totalCount = expensesData?.pagination?.total ?? expenses.length;
 
   const { data: summary, isLoading: isLoadingSummary } = useExpenseSummary({
     month: selectedMonth,
@@ -181,7 +181,7 @@ const ExpenseManagementPage: React.FC = () => {
       dataIndex: 'spender',
       key: 'spender',
       width: 200,
-      render: (_: any, record: ExpenseInvoice) => (
+      render: (_: unknown, record: ExpenseInvoice) => (
         <div>
           <div className="font-medium">{record.spender?.name || 'N/A'}</div>
           {record.spender?.email && (
@@ -194,7 +194,7 @@ const ExpenseManagementPage: React.FC = () => {
       title: 'Quỹ',
       key: 'fund_code',
       width: 130,
-      render: (_: any, record: ExpenseInvoice) => {
+      render: (_: unknown, record: ExpenseInvoice) => {
         const isMaker = record.fund_code === 'DUT_MAKER';
         return (
           <Tag color={isMaker ? 'purple' : 'cyan'}>
@@ -208,7 +208,7 @@ const ExpenseManagementPage: React.FC = () => {
       dataIndex: 'team',
       key: 'team',
       width: 160,
-      render: (_: any, record: ExpenseInvoice) => {
+      render: (_: unknown, record: ExpenseInvoice) => {
         const name = record.team?.team_name;
         if (!name || name === 'DUT AI' || name === 'DUT Maker') {
           return <Text type="secondary">-</Text>;
@@ -245,7 +245,7 @@ const ExpenseManagementPage: React.FC = () => {
       key: 'action',
       width: 180,
       fixed: 'right' as const,
-      render: (_: any, record: ExpenseInvoice) => (
+      render: (_: unknown, record: ExpenseInvoice) => (
         <Space size="small">
           <Tooltip title={record.status === ExpenseStatus.PAID ? 'Đánh dấu chưa trả' : 'Đánh dấu đã trả'}>
             <Button

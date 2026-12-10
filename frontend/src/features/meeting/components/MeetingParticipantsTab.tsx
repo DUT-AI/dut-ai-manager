@@ -13,7 +13,7 @@ import {
   useMeetingEvaluationSummary,
 } from '../hooks/useMeetings';
 import { useMeetingPermissions } from '../hooks/useMeetingPermissions';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import { MeetingBatchCheckInBanner } from './MeetingBatchCheckInBanner';
 import { EditParticipantStatusModal } from './EditParticipantStatusModal';
 import { EvaluationDetailModal } from './EvaluationDetailModal';

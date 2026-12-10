@@ -28,12 +28,10 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
         enabled: isActive && !!userId,
     });
 
-    const violations = violationsResult?.data ?? [];
-
-    const sortedViolations = useMemo(
-        () => [...violations].sort((a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf()),
-        [violations]
-    );
+    const sortedViolations = useMemo(() => {
+        const violations = violationsResult?.data ?? [];
+        return [...violations].sort((a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf());
+    }, [violationsResult?.data]);
 
     const columns: ColumnsType<ViolationResponse> = [
         { title: 'Lý do', dataIndex: 'reason', key: 'reason', ellipsis: true },

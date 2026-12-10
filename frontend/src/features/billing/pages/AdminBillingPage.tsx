@@ -9,7 +9,7 @@ import { useTablePagination } from '@/hooks';
 import { useAuth } from '@/features/auth';
 import { BillingPermission } from '@/features/rbac/types/rbac.types';
 import CreateMonthlyInvoiceModal from '@/features/billing/components/CreateMonthlyInvoiceModal';
-import { InvoiceStatus, type CreateInvoiceFormValues, type Invoice } from '@/types';
+import { InvoiceStatus, type CreateInvoiceFormValues, type Invoice, type InvoiceCreate, type UpdateInvoiceFormValues } from '@/types';
 import { motion, type Variants } from 'motion/react';
 
 // Sub-components
@@ -40,6 +40,20 @@ const itemVariants: Variants = {
     y: 0,
     transition: { duration: 0.4, ease: "easeOut" }
   }
+};
+
+interface CreateInvoiceModalValues extends Omit<CreateInvoiceFormValues, 'billing_period'> {
+  billing_period?: string | dayjs.Dayjs | null;
+}
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const res = (error as { response?: { data?: { message?: unknown } } }).response;
+    if (typeof res?.data?.message === 'string' && res.data.message) {
+      return res.data.message;
+    }
+  }
+  return fallback;
 };
 
 const AdminBillingPage = () => {
@@ -94,16 +108,22 @@ const AdminBillingPage = () => {
 
   const { data: detail } = useInvoiceDetail(selectedInvoiceId || 0, isDetailModalOpen);
 
-  const handleCreate = async (values: any) => {
+  const handleCreate = async (values: CreateInvoiceModalValues) => {
     try {
       const userIds: number[] = values.user_ids || (values.user_id ? [values.user_id] : []);
-      const payload: CreateInvoiceFormValues = {
+      const billingPeriod =
+        typeof values.billing_period === 'string'
+          ? values.billing_period
+          : values.billing_period
+            ? values.billing_period.startOf('month').format('YYYY-MM-DD')
+            : '';
+      const payload: InvoiceCreate = {
         user_ids: userIds,
         fund_code: values.fund_code || 'DUT_AI',
         team_id: values.team_id || undefined,
         description: values.description,
-        billing_period: values.billing_period ? values.billing_period.startOf('month').format('YYYY-MM-DD') : '',
-        items: values.items.map((item: any) => ({
+        billing_period: billingPeriod,
+        items: values.items.map((item) => ({
           item_type: item.item_type,
           amount: item.amount,
           note: item.note
@@ -114,20 +134,20 @@ const AdminBillingPage = () => {
       message.success(`Tạo thành công ${userIds.length} hóa đơn`);
       setIsCreateModalOpen(false);
       form.resetFields();
-    } catch (error: any) {
-      message.error(error?.response?.data?.message || 'Tạo hóa đơn thất bại');
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, 'Tạo hóa đơn thất bại'));
     }
   };
 
-  const handleUpdate = async (values: any) => {
+  const handleUpdate = async (values: UpdateInvoiceFormValues) => {
     if (!selectedInvoiceId) return;
     try {
       await updateInvoice.mutateAsync({ id: selectedInvoiceId, data: values });
       message.success('Cập nhật hóa đơn thành công');
       setIsUpdateModalOpen(false);
       updateForm.resetFields();
-    } catch (error: any) {
-      message.error(error?.response?.data?.message || 'Cập nhật thất bại');
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, 'Cập nhật thất bại'));
     }
   };
 
@@ -138,8 +158,8 @@ const AdminBillingPage = () => {
         `Đã chuyển trạng thái hóa đơn sang ${nextStatus === InvoiceStatus.PAID ? 'Đã thanh toán (PAID)' : 'Chờ thanh toán (PENDING)'
         }`
       );
-    } catch (error: any) {
-      message.error(error?.response?.data?.message || 'Cập nhật trạng thái thất bại');
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, 'Cập nhật trạng thái thất bại'));
     }
   };
 
@@ -147,8 +167,8 @@ const AdminBillingPage = () => {
     try {
       await deleteInvoice.mutateAsync(id);
       message.success('Xóa hóa đơn thành công');
-    } catch (error: any) {
-      message.error(error?.response?.data?.message || 'Xóa thất bại');
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, 'Xóa thất bại'));
     }
   };
 
@@ -590,7 +610,7 @@ const AdminBillingPage = () => {
             deletingId={deleteInvoice.isPending ? selectedInvoiceId : null}
             pagination={getPaginationProps(invoicesData?.pagination)}
             onUpdateStatus={handleUpdateStatus}
-            updatingStatusId={updateInvoiceStatus.isPending ? (updateInvoiceStatus.variables as any)?.id : null}
+            updatingStatusId={updateInvoiceStatus.isPending ? (updateInvoiceStatus.variables?.id ?? null) : null}
           />
         </div>
       ),

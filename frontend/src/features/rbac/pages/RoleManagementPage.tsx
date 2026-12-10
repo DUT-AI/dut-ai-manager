@@ -17,7 +17,7 @@ import {
     RolePermissionModal,
     RoleTable,
 } from '../components';
-import { RolePermission, type RoleResponse } from '../types/rbac.types';
+import { RolePermission, type RoleCreate, type RoleResponse, type RoleUpdate } from '../types/rbac.types';
 
 const { Title, Text } = Typography;
 
@@ -69,10 +69,10 @@ const RoleManagementPage = () => {
     const handleCreateOrUpdateRole = async (values: Record<string, unknown>) => {
         try {
             if (editingRole) {
-                await updateRole.mutateAsync({ id: editingRole.id, data: values as any });
+                await updateRole.mutateAsync({ id: editingRole.id, data: values as unknown as RoleUpdate });
                 message.success('Role updated successfully');
             } else {
-                await createRole.mutateAsync(values as any);
+                await createRole.mutateAsync(values as unknown as RoleCreate);
                 message.success('Role created successfully');
             }
             toggleRoleModal(false);

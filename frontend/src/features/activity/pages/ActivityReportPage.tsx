@@ -76,7 +76,7 @@ const ActivityReportPage = () => {
                 <motion.div variants={itemVariants} className="w-full">
                     <Tabs
                         activeKey={activeTab}
-                        onChange={(key) => setActiveTab(key as any)}
+                        onChange={(key) => setActiveTab(key as 'participation' | 'title' | 'trend')}
                         destroyInactiveTabPane={true}
                         size="large"
                         className="custom-report-tabs w-full"

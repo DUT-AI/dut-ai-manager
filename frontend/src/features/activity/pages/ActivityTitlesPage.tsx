@@ -20,7 +20,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { motion, type Variants } from 'motion/react';
 import { TitleBadge } from '@/features/users/components/UserTitleBadge';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
 const containerVariants: Variants = {

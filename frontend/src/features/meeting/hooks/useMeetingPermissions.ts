@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import type { MeetingDetailResponse, ParticipantResponse } from '../types/meeting.types';
 
 export interface MeetingPermissions {

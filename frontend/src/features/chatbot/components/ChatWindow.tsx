@@ -24,7 +24,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     streamingReasoning,
     activeTools,
     errorMessage,
-    setErrorMessage,
     quickPrompts,
   } = useChatbot({
     sessionId,

@@ -39,7 +39,7 @@ export const BonusPointSection = ({ data, onEdit, onRefresh }: Props) => {
             await bonusPointService.deleteBonusPoint(id);
             message.success('Đã xóa điểm cộng');
             onRefresh();
-        } catch (error) {
+        } catch {
             message.error('Xóa thất bại');
         }
     };

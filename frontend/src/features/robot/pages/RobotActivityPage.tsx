@@ -1,13 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { meetingService } from '@/features/meeting/services/meeting.service';
-import { userService } from '@/features/users/services/user.service';
 import { authService } from '@/features/auth/services/auth.service';
 import { message, Spin, ConfigProvider, theme, Modal, Table, Tag, Button } from 'antd';
 import { MeetingModal } from '@/features/meeting/components';
 import { useNavigate } from 'react-router-dom';
 import type { UserResponse } from '@/features/users/types/user.types';
-import type { MeetingResponse, ParticipantResponse } from '@/features/meeting/types/meeting.types';
+import type { MeetingCreate, MeetingResponse, ParticipantResponse } from '@/features/meeting/types/meeting.types';
 import dayjs from 'dayjs';
 
 // Activity Registration - Added Check-in/Out Column and Expiry Logic
@@ -17,7 +16,6 @@ const RobotActivityPage = () => {
     const [selectedDay, setSelectedDay] = useState(dayjs().date());
     const [meetings, setMeetings] = useState<MeetingResponse[]>([]);
     const [myShifts, setMyShifts] = useState<MeetingResponse[]>([]);
-    const [users, setUsers] = useState<UserResponse[]>([]);
     const [loading, setLoading] = useState(false);
     const [registeringId, setRegisteringId] = useState<number | null>(null);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -31,7 +29,7 @@ const RobotActivityPage = () => {
         return () => clearInterval(interval);
     }, []);
 
-    const days = Array.from({ length: 7 }, (_, i) => {
+    const days = useMemo(() => Array.from({ length: 7 }, (_, i) => {
         const d = dayjs().startOf('week').add(i + 1, 'day'); // Mon-Sun
         return {
             name: d.format('ddd'),
@@ -40,7 +38,7 @@ const RobotActivityPage = () => {
             isToday: d.isSame(dayjs(), 'day'),
             dimmed: d.day() === 0 || d.day() === 6 // Sun, Sat
         };
-    });
+    }), []);
 
     const blocks = [
         { key: 'morning' as const, label: 'Block 01', name: 'Morning', icon: 'wb_sunny' },
@@ -48,7 +46,7 @@ const RobotActivityPage = () => {
         { key: 'evening' as const, label: 'Block 03', name: 'Evening', icon: 'bedtime' },
     ];
 
-    const fetchMeetings = async (dateStr: string) => {
+    const fetchMeetings = useCallback(async (dateStr: string) => {
         setLoading(true);
         try {
             const res = await meetingService.getMeetingsByDateRange(dateStr, dateStr);
@@ -60,9 +58,9 @@ const RobotActivityPage = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const fetchMyShifts = async (userId: number) => {
+    const fetchMyShifts = useCallback(async (userId: number) => {
         try {
             const start = dayjs().subtract(7, 'day').format('YYYY-MM-DD');
             const end = dayjs().add(14, 'day').format('YYYY-MM-DD');
@@ -76,39 +74,31 @@ const RobotActivityPage = () => {
         } catch {
             console.error('Failed to fetch user shifts');
         }
-    };
+    }, []);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
-            const [usersRes, profileRes] = await Promise.allSettled([
-                userService.getUsers(),
-                authService.getMe()
-            ]);
-
-            if (usersRes.status === 'fulfilled' && usersRes.value.is_success) {
-                setUsers(usersRes.value.data || []);
-            }
-
-            if (profileRes.status === 'fulfilled' && profileRes.value.is_success) {
-                const user = profileRes.value.data;
+            const profileRes = await authService.getMe();
+            if (profileRes.is_success) {
+                const user = profileRes.data;
                 setCurrentUser(user);
                 if (user) fetchMyShifts(user.id);
             }
         } catch (error) {
             console.error('Failed to fetch initial data', error);
         }
-    };
+    }, [fetchMyShifts]);
 
     useEffect(() => {
         const activeDay = days.find(d => d.num === selectedDay);
         if (activeDay) {
             fetchMeetings(activeDay.fullDate);
         }
-    }, [selectedDay]);
+    }, [selectedDay, days, fetchMeetings]);
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [fetchData]);
 
     const handleRegister = async (meeting: MeetingResponse) => {
         if (!currentUser) {
@@ -147,9 +137,9 @@ const RobotActivityPage = () => {
         }
     };
 
-    const handleCreateMeetingSubmit = async (values: Record<string, unknown>) => {
+    const handleCreateMeetingSubmit = async (values: MeetingCreate) => {
         try {
-            const res = await meetingService.createMeeting(values as any);
+            const res = await meetingService.createMeeting(values);
             if (res.is_success) {
                 message.success('Activity created successfully!');
                 setIsCreateModalOpen(false);

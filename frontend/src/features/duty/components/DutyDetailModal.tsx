@@ -44,7 +44,6 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
   duty,
   canManage,
   onClose,
-  onApprove,
   onReject,
   onRefresh,
 }) => {
@@ -235,8 +234,9 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
       setIsConfirmAllModalOpen(false);
       onRefresh?.();
       onClose();
-    } catch (err: any) {
-      message.error(err.response?.data?.message || 'Không thể hoàn tất duyệt ca trực');
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      message.error(errorObj.response?.data?.message || 'Không thể hoàn tất duyệt ca trực');
     } finally {
       setUpdatingTask(false);
     }

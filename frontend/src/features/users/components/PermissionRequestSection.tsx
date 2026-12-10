@@ -40,7 +40,7 @@ export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => 
             await permissionService.deletePermission(id);
             message.success('Đã xóa đơn xin phép');
             onRefresh();
-        } catch (error) {
+        } catch {
             message.error('Xóa thất bại');
         }
     };

@@ -1,22 +1,31 @@
 import { Modal, Form, Select, DatePicker, Input } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import type { ViolationCreate, ViolationResponse, ViolationUpdate } from '@/features/violations/types/violation.types';
 import { useUserOptions } from '@/features/users';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
+export type ViolationSubmitValues = ViolationCreate | (ViolationUpdate & { user_id?: number });
+
+interface ViolationFormValues {
+    user_id?: number;
+    user_ids?: number[];
+    reason: string;
+    date: Dayjs;
+}
+
 interface Props {
     open: boolean;
     editingItem: ViolationResponse | null;
     initialDate: Dayjs;
-    onSubmit: (values: any) => void;
+    onSubmit: (values: ViolationSubmitValues) => void;
     onCancel: () => void;
 }
 
 export const ViolationModal = ({ open, editingItem, initialDate, onSubmit, onCancel }: Props) => {
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<ViolationFormValues>();
     const { data: users = [] } = useUserOptions();
 
     const initialValues = editingItem ? {
@@ -25,20 +34,21 @@ export const ViolationModal = ({ open, editingItem, initialDate, onSubmit, onCan
         date: dayjs(editingItem.date),
     } : { date: initialDate };
 
-    const handleFinish = (values: any) => {
+    const handleFinish = (values: ViolationFormValues) => {
         if (editingItem) {
             // For edit we typically update existing violation, no change to user_id usually.
             // But we pass what we have.
-            const formattedValues = {
-                ...values,
-                date: values.date.toISOString()
-            }
+            const formattedValues: ViolationSubmitValues = {
+                user_id: values.user_id,
+                reason: values.reason,
+                date: values.date.toISOString(),
+            };
             onSubmit(formattedValues);
         } else {
-            const formattedValues = {
-                user_ids: values.user_ids,
+            const formattedValues: ViolationSubmitValues = {
+                user_ids: values.user_ids ?? [],
                 reason: values.reason,
-                date: values.date.toISOString()
+                date: values.date.toISOString(),
             };
             onSubmit(formattedValues);
         }

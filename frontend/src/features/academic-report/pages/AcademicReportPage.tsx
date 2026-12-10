@@ -181,7 +181,7 @@ const AcademicReportPage = () => {
             title: 'Member',
             dataIndex: 'user',
             key: 'user',
-            render: (user: any) => (
+            render: (user: ReportItem['user']) => (
                 <Space>
                     <Avatar src={user?.avatar_url} icon={<UserOutlined />} />
                     <div className="flex flex-col">
@@ -194,7 +194,7 @@ const AcademicReportPage = () => {
         {
             title: activeTab === 'bonus' ? 'Total Points' : 'Total Violations',
             key: 'total',
-            render: (_: any, record: ReportItem) => (
+            render: (_: unknown, record: ReportItem) => (
                 <Text strong className="text-lg" type={activeTab === 'bonus' ? 'success' : 'danger'}>
                     {activeTab === 'bonus' ? `+${record.total_points}` : record.total_violations}
                 </Text>
@@ -244,7 +244,7 @@ const AcademicReportPage = () => {
                     <RangePicker
                         allowClear
                         value={dateRange}
-                        onChange={(dates) => setDateRange(dates as any)}
+                        onChange={(dates) => setDateRange(dates)}
                         format="DD/MM/YYYY"
                         placeholder={['Từ ngày', 'Đến ngày']}
                         className="w-full sm:w-64"
@@ -264,7 +264,7 @@ const AcademicReportPage = () => {
                 <Card className={!screens.md ? "bg-transparent shadow-none border-none" : "shadow-xs"} styles={{ body: { padding: !screens.md ? 0 : undefined } }}>
                     <Tabs
                         activeKey={activeTab}
-                        onChange={(key) => setActiveTab(key as any)}
+                        onChange={(key) => setActiveTab(key as 'bonus' | 'violation')}
                         tabBarStyle={{ padding: !screens.md ? '0 12px' : '0 24px', margin: 0 }}
                         size="large"
                         items={[

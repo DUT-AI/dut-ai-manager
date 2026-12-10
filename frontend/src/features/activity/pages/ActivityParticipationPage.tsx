@@ -22,7 +22,7 @@ import type { ParticipationStats } from '@/features/academic-report/types/report
 import { useDebounce } from '@/hooks/useDebounce';
 import { motion, type Variants } from 'motion/react';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
 const containerVariants: Variants = {

@@ -66,6 +66,33 @@ const itemVariants: Variants = {
     },
 };
 
+interface BonusPointFormValues {
+    user_ids?: number[];
+    user_id?: number;
+    type: BonusPointType;
+    points: number;
+    reason: string;
+    date: string;
+}
+
+interface BonusPointUserFallback {
+    user?: {
+        name?: string;
+        avatar_url?: string | null;
+    };
+    created_by?: number;
+}
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+        const res = (error as { response?: { data?: { message?: unknown } } }).response;
+        if (typeof res?.data?.message === 'string' && res.data.message) {
+            return res.data.message;
+        }
+    }
+    return fallback;
+};
+
 export const BonusPointManagementPage = () => {
     const { hasPermission } = useAuth();
     const screens = Grid.useBreakpoint();
@@ -85,7 +112,7 @@ export const BonusPointManagementPage = () => {
         page,
         pageSize,
     });
-    const bonusPoints = bonusPointsData ?? [];
+    const bonusPoints = useMemo(() => bonusPointsData ?? [], [bonusPointsData]);
     const { data: users = [] } = useUserOptions();
 
     const createBonusPoint = useCreateBonusPoint();
@@ -132,7 +159,7 @@ export const BonusPointManagementPage = () => {
         };
     }, [bonusPoints]);
 
-    const handleCreateOrUpdate = async (values: any) => {
+    const handleCreateOrUpdate = async (values: BonusPointFormValues) => {
         try {
             if (editingItem) {
                 await updateBonusPoint.mutateAsync({
@@ -147,7 +174,7 @@ export const BonusPointManagementPage = () => {
                 message.success('Cập nhật điểm cộng thành công');
             } else {
                 await createBonusPoint.mutateAsync({
-                    user_ids: values.user_ids,
+                    user_ids: values.user_ids ?? [],
                     points: values.points,
                     type: values.type,
                     reason: values.reason,
@@ -157,8 +184,8 @@ export const BonusPointManagementPage = () => {
             }
             setIsModalOpen(false);
             setEditingItem(null);
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Thao tác thất bại');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Thao tác thất bại'));
         }
     };
 
@@ -166,8 +193,8 @@ export const BonusPointManagementPage = () => {
         try {
             await deleteBonusPoint.mutateAsync(id);
             message.success('Xóa điểm cộng thành công');
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Xóa thất bại');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Xóa thất bại'));
         }
     };
 
@@ -177,8 +204,9 @@ export const BonusPointManagementPage = () => {
             key: 'user',
             width: 220,
             render: (_, record) => {
-                const name = record.owner?.name || (record as any).user?.name || `User #${record.user_id}`;
-                const avatar = record.owner?.avatar_url || (record as any).user?.avatar_url;
+                const extra = record as BonusPointUserFallback;
+                const name = record.owner?.name || extra.user?.name || `User #${record.user_id}`;
+                const avatar = record.owner?.avatar_url || extra.user?.avatar_url;
                 return (
                     <div className="flex items-center gap-3">
                         <Avatar src={avatar} icon={<UserOutlined />} size="default" className="bg-emerald-500" />
@@ -253,7 +281,8 @@ export const BonusPointManagementPage = () => {
             key: 'creator',
             width: 160,
             render: (_, record) => {
-                const creatorName = record.creator?.name || ((record as any).created_by ? `User #${(record as any).created_by}` : '-');
+                const extra = record as BonusPointUserFallback;
+                const creatorName = record.creator?.name || (extra.created_by ? `User #${extra.created_by}` : '-');
                 return (
                     <Text type="secondary" className="text-xs">
                         {creatorName}
@@ -267,7 +296,7 @@ export const BonusPointManagementPage = () => {
                       title: 'Hành động',
                       key: 'action',
                       width: 110,
-                      render: (_: any, record: BonusPointResponse) => (
+                      render: (_: unknown, record: BonusPointResponse) => (
                           <Space size="small">
                               {canUpdate && (
                                   <Tooltip title="Chỉnh sửa">
@@ -475,7 +504,7 @@ export const BonusPointManagementPage = () => {
                         dataSource={bonusPoints}
                         rowKey="id"
                         loading={isLoading}
-                        pagination={getPaginationProps((bonusPointsData as any)?.pagination)}
+                        pagination={getPaginationProps(bonusPointsData?.pagination)}
                         className="rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800"
                         locale={{ emptyText: 'Chưa có ghi nhận điểm cộng nào' }}
                     />

@@ -492,7 +492,7 @@ export const WeeklyDutyCalendar: React.FC<WeeklyDutyCalendarProps> = ({
                           if (totalChecklist > 0 && (checkedCount < totalChecklist || imageCount < totalChecklist)) {
                             onOpenDetailModal(item.duty_id!);
                           } else {
-                            onApproveDuty && onApproveDuty(item.duty_id!);
+                            onApproveDuty?.(item.duty_id!);
                           }
                         }}
                       >

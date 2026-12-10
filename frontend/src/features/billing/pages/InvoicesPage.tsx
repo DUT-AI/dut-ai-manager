@@ -25,7 +25,7 @@ import {
 import { useMyInvoices, useInvoiceDetail } from '@/features/billing/hooks/useBilling';
 import { useViolations } from '@/features/violations';
 import { InvoiceStatus } from '@/features/billing/types/billing.types';
-import type { InvoiceStatusType } from '@/features/billing/types/billing.types';
+import type { Invoice, InvoiceStatusType } from '@/features/billing/types/billing.types';
 import dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 
@@ -132,7 +132,7 @@ const InvoicesPage = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      render: (_: any, record: any) => (
+      render: (_: unknown, record: Invoice) => (
         <Button
           type="primary"
           ghost

@@ -1,21 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { authService } from '../services/auth.service';
 import { resetSessionExpiredState } from '../../../services/axiosInstance';
 import type { UserResponse } from '../../users/types/user.types';
-
-interface AuthContextType {
-    user: UserResponse | null;
-    loading: boolean;
-    isAuthenticated: boolean;
-    login: () => Promise<UserResponse>;
-    logout: () => Promise<void>;
-    hasPermission: (permission: string) => boolean;
-    isAdminOrLeader: () => boolean;
-    isOnlyMember: () => boolean;
-    refreshUser: () => Promise<UserResponse | null>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from './authContextState';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<UserResponse | null>(null);
@@ -100,12 +87,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
-    return context;
 };

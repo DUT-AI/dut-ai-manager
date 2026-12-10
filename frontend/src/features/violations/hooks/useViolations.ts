@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { violationService } from '@/features/violations/services/violation.service';
+import type { ViolationCreate, ViolationUpdate } from '@/features/violations/types/violation.types';
 
 // Query Keys
 const violationKeys = {
@@ -48,7 +49,7 @@ export const useCreateViolation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: any) => violationService.createViolation(data),
+    mutationFn: (data: ViolationCreate) => violationService.createViolation(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: violationKeys.all });
     },
@@ -59,7 +60,7 @@ export const useUpdateViolation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) =>
+    mutationFn: ({ id, data }: { id: number; data: ViolationUpdate }) =>
       violationService.updateViolation(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: violationKeys.all });

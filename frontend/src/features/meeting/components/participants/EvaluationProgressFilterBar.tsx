@@ -52,10 +52,10 @@ export const EvaluationProgressFilterBar: React.FC<Props> = ({
             Lọc theo trạng thái đánh giá:
           </Text>
           <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
-            <Segmented
+            <Segmented<'all' | 'unrated' | 'rated'>
               size="small"
               value={evalFilter}
-              onChange={(val) => onFilterChange(val as any)}
+              onChange={(val) => onFilterChange(val)}
               className="text-xs"
               options={[
                 { label: `Tất cả (${totalParticipants})`, value: 'all' },

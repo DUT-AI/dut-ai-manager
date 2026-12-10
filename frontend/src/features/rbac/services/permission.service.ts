@@ -1,11 +1,15 @@
 import axiosInstance from '../../../services/axiosInstance';
-import type { ApiResponse } from '@/types/api.types';
+import type { ApiResponse, PaginationMeta } from '@/types/api.types';
 import type {
   PermissionCreate,
   PermissionUpdate,
   PermissionRequestResponse,
   PermissionRequestDetailResponse,
 } from '@/features/activity/types/activity.types';
+
+export type PaginatedPermissionList = PermissionRequestResponse[] & {
+  pagination?: PaginationMeta | null;
+};
 
 export const permissionService = {
   subPath: 'permissions',
@@ -29,7 +33,7 @@ export const permissionService = {
     page?: number,
     pageSize?: number
   ) {
-    let params: Record<string, any> = {};
+    let params: Record<string, string | number | boolean | undefined> = {};
     if (typeof paramsOrUserId === 'object' && paramsOrUserId !== null) {
       params = {
         user_id: paramsOrUserId.userId,
@@ -55,9 +59,9 @@ export const permissionService = {
     const response = await axiosInstance.get<ApiResponse<PermissionRequestResponse[]>>(`/${this.subPath}`, {
       params,
     });
-    const items = response.data.data ?? [];
+    const items: PaginatedPermissionList = response.data.data ?? [];
     if (response.data.pagination) {
-      (items as any).pagination = response.data.pagination;
+      items.pagination = response.data.pagination;
     }
     return items;
   },
