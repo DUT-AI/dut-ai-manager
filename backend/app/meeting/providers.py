@@ -2,6 +2,7 @@ from dishka import Provider, Scope, provide
 from sqlalchemy.orm import Session
 
 from app.meeting.application import (
+    BatchCheckInParticipantsUseCase,
     CalculateCurrentCapacityUseCase,
     CheckEvaluationDeadlineJobUseCase,
     CheckInUseCase,
@@ -65,8 +66,12 @@ class MeetingModuleProvider(Provider):
 
     # Use Cases
     @provide
-    def get_meetings_uc(self, repo: MeetingRepository) -> GetMeetingsUseCase:
-        return GetMeetingsUseCase(repo)
+    def get_meetings_uc(
+        self,
+        repo: MeetingRepository,
+        permission_repo: PermissionRequestRepository,
+    ) -> GetMeetingsUseCase:
+        return GetMeetingsUseCase(repo, permission_repo)
 
     @provide
     def get_upcoming_meetings_with_seats_uc(
@@ -87,9 +92,12 @@ class MeetingModuleProvider(Provider):
         self,
         meeting_repo: MeetingRepository,
         participant_repo: ParticipantRepository,
+        permission_repo: PermissionRequestRepository,
         minio_service: MinioService,
     ) -> CheckInUseCase:
-        return CheckInUseCase(meeting_repo, participant_repo, minio_service)
+        return CheckInUseCase(
+            meeting_repo, participant_repo, permission_repo, minio_service
+        )
 
     @provide
     def check_in_with_card_uc(
@@ -97,6 +105,7 @@ class MeetingModuleProvider(Provider):
         user_repo: UserRepository,
         participant_repo: ParticipantRepository,
         meeting_repo: MeetingRepository,
+        permission_repo: PermissionRequestRepository,
         tts_service: TTSService,
         minio_service: MinioService,
     ) -> CheckInWithCardUseCase:
@@ -104,6 +113,7 @@ class MeetingModuleProvider(Provider):
             user_repo,
             participant_repo,
             meeting_repo,
+            permission_repo,
             tts_service,
             minio_service,
         )
@@ -127,8 +137,19 @@ class MeetingModuleProvider(Provider):
         self,
         meeting_repo: MeetingRepository,
         participant_repo: ParticipantRepository,
+        permission_repo: PermissionRequestRepository,
     ) -> UpdateParticipantStatusUseCase:
-        return UpdateParticipantStatusUseCase(meeting_repo, participant_repo)
+        return UpdateParticipantStatusUseCase(
+            meeting_repo, participant_repo, permission_repo
+        )
+
+    @provide
+    def batch_check_in_participants_uc(
+        self,
+        meeting_repo: MeetingRepository,
+        participant_repo: ParticipantRepository,
+    ) -> BatchCheckInParticipantsUseCase:
+        return BatchCheckInParticipantsUseCase(meeting_repo, participant_repo)
 
     @provide
     def delete_meeting_uc(self, repo: MeetingRepository) -> DeleteMeetingUseCase:
@@ -139,8 +160,11 @@ class MeetingModuleProvider(Provider):
         self,
         meeting_repo: MeetingRepository,
         participant_repo: ParticipantRepository,
+        permission_repo: PermissionRequestRepository,
     ) -> CheckMeetingAttendanceUseCase:
-        return CheckMeetingAttendanceUseCase(meeting_repo, participant_repo)
+        return CheckMeetingAttendanceUseCase(
+            meeting_repo, participant_repo, permission_repo
+        )
 
     @provide
     def calculate_current_capacity_uc(

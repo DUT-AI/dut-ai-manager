@@ -151,9 +151,11 @@ async def get_meeting(
     _: Annotated[CurrentUser, hasPermission(MeetingPermission.READ)],
 ):
     """Lấy thông tin chi tiết buổi họp kèm danh sách người tham gia"""
-    meeting = uc.get_by_id(meeting_id)
+    meeting, active_requests = uc.get_detail_by_id(meeting_id)
     return ApiResponse.success(
-        data=MeetingDetailResponse.from_domain(meeting),
+        data=MeetingDetailResponse.from_domain(
+            meeting, active_requests=active_requests
+        ),
         message="Meeting retrieved successfully",
     )
 

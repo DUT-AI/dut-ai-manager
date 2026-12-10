@@ -6,7 +6,7 @@ import type {
   EvaluationResponse,
   MeetingOverallEvaluationResponse,
 } from '../types/meeting.types';
-import { ParticipantStatus } from '../types/meeting.types';
+import { AttendanceStatus, PunctualityStatus } from '../types/meeting.types';
 import {
   useMeetingDetail,
   useUpdateParticipantStatus,
@@ -49,7 +49,7 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
   const [isEvaluationDetailModalOpen, setIsEvaluationDetailModalOpen] = useState(false);
 
   const updateParticipantStatusMutation = useUpdateParticipantStatus();
-  const { data: evalSummary, refetch: refetchEvalSummary } = useMeetingEvaluationSummary(
+  const { data: evalSummary } = useMeetingEvaluationSummary(
     meetingId,
     Boolean(meeting?.enable_evaluation)
   );
@@ -59,7 +59,10 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
 
   const isEnded = meeting ? dayjs().isAfter(dayjs(meeting.end_time)) : false;
   const trainerParticipants = meeting?.trainers || [];
-  const traineeParticipants = meeting?.trainees || [];
+  const traineeParticipants = useMemo(
+    () => meeting?.trainees || [],
+    [meeting?.trainees]
+  );
   const totalParticipants = trainerParticipants.length + traineeParticipants.length;
 
   // Build evaluation mappings & count stats cho học viên
@@ -82,8 +85,8 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
 
     const activeList = traineeParticipants.filter(
       (p) =>
-        p.status !== ParticipantStatus.ABSENT_EXCUSED &&
-        p.status !== ParticipantStatus.ABSENT_UNEXCUSED
+        p.attendance_status !== AttendanceStatus.ABSENT &&
+        p.punctuality_status !== PunctualityStatus.ABSENT_EXCUSED
     );
 
     const traineeCount = activeList.filter((p) => traineeMap.has(p.user_id)).length;
@@ -122,8 +125,8 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
     if (evalFilter === 'rated') return isEvaluated;
     if (evalFilter === 'unrated') {
       const isAbsent =
-        p.status === ParticipantStatus.ABSENT_EXCUSED ||
-        p.status === ParticipantStatus.ABSENT_UNEXCUSED;
+        p.attendance_status === AttendanceStatus.ABSENT ||
+        p.punctuality_status === PunctualityStatus.ABSENT_EXCUSED;
       return !isEvaluated && !isAbsent;
     }
     return true;

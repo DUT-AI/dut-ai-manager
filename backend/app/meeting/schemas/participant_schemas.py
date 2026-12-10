@@ -2,11 +2,18 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.meeting.domain.value_objects import ParticipantRole, ParticipantStatus
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    CheckInMethod,
+    ParticipantRole,
+    PunctualityStatus,
+)
+from app.permission_request.domain.value_objects import RequestCategory
 from app.shared.domain.datetime_types import UtcDateTime
 
 if TYPE_CHECKING:
     from app.meeting.domain.participant import MeetingParticipant
+    from app.permission_request.domain.entity import PermissionRequestUnion
 
 
 class CheckInWithCardRequest(BaseModel):
@@ -51,18 +58,37 @@ class ParticipantResponse(BaseModel):
     role: ParticipantRole = ParticipantRole.TRAINEE
     user_name: str
     user_avatar_url: str | None = None
+    attendance_status: AttendanceStatus
+    punctuality_status: PunctualityStatus
+    check_in_method: CheckInMethod | None = None
+    is_manual_override: bool = False
     check_in_at: UtcDateTime | None = None
     check_out_at: UtcDateTime | None = None
-    status: ParticipantStatus
     link_image: str | None = None
+    pending_permission_category: RequestCategory | None = None
+    expected_arrival_time: UtcDateTime | None = None
 
     @classmethod
-    def from_domain(cls, p: "MeetingParticipant") -> "ParticipantResponse":
+    def from_domain(
+        cls,
+        p: "MeetingParticipant",
+        pending_permission: "PermissionRequestUnion | None" = None,
+    ) -> "ParticipantResponse":
         if p.id is None:
             raise ValueError("Participant thiếu id")
 
         user_name = p.user.name if p.user else ""
         user_avatar = p.user.avatar_url if p.user else None
+
+        pending_category = (
+            pending_permission.category if pending_permission is not None else None
+        )
+        expected_arrival = (
+            pending_permission.start_time
+            if pending_permission is not None
+            and pending_permission.category == RequestCategory.LATE
+            else None
+        )
 
         return cls(
             id=p.id,
@@ -70,20 +96,31 @@ class ParticipantResponse(BaseModel):
             role=p.role,
             user_name=user_name,
             user_avatar_url=user_avatar,
+            attendance_status=p.attendance_status,
+            punctuality_status=p.punctuality_status,
+            check_in_method=p.check_in_method,
+            is_manual_override=p.is_manual_override,
             check_in_at=p.check_in_at,
             check_out_at=p.check_out_at,
-            status=p.status,
             link_image=p.link_image,
+            pending_permission_category=pending_category,
+            expected_arrival_time=expected_arrival,
         )
 
 
 class UpdateParticipantStatusRequest(BaseModel):
-    status: ParticipantStatus
+    attendance_status: AttendanceStatus
+    punctuality_status: PunctualityStatus
     check_in_at: UtcDateTime | None = None
     check_out_at: UtcDateTime | None = None
 
 
+class BatchCheckInParticipantsRequest(BaseModel):
+    user_ids: list[int] | None = None
+
+
 __all__ = [
+    "BatchCheckInParticipantsRequest",
     "CheckInWithCardRequest",
     "CheckOutRequest",
     "ParticipantResponse",

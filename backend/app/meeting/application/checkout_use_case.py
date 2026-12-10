@@ -4,7 +4,6 @@ from typing import cast
 from app.meeting.application.checkin_use_case import parse_client_time_to_utc
 from app.meeting.domain.entity import MeetingParticipant
 from app.meeting.domain.events import ParticipantCheckedOut
-from app.meeting.domain.value_objects import ParticipantStatus
 from app.meeting.infrastructure.repository import (
     MeetingRepository,
     ParticipantRepository,
@@ -39,30 +38,19 @@ class CheckOutUseCase:
             check_out_dt = parse_client_time_to_utc(client_time)
 
         half_hour = timedelta(minutes=30)
-        window_start = now - half_hour
-        window_end = now + half_hour
+        window_start = check_out_dt - half_hour
+        window_end = check_out_dt + half_hour
 
         participations = self.participant_repo.find_all_participations_in_time_window(
-            user_id, window_start, window_end, now
+            user_id, window_start, window_end, check_out_dt
         )
 
-        updated_participants = []
+        updated_participants: list[MeetingParticipant] = []
+        idempotent_participants: list[MeetingParticipant] = []
         for participant in participations:
-            if (
-                participant.status == ParticipantStatus.COMPLETED
-                and client_event_id
-                and participant.client_event_id == client_event_id
-            ):
+            if client_event_id and participant.check_out_event_id == client_event_id:
+                idempotent_participants.append(participant)
                 continue
-
-            if not participant.check_in_at or participant.check_out_at:
-                continue
-
-            if (
-                participant.check_in_at
-                and check_out_dt.timestamp() < participant.check_in_at.timestamp()
-            ):
-                raise BadRequestException("check_out_at must be after check_in_at")
 
             meeting_id = participant.meeting_id
             if meeting_id is None:
@@ -72,15 +60,19 @@ class CheckOutUseCase:
             if not meeting:
                 continue
 
-            assert participant.id is not None
-            pid = participant.id
+            try:
+                success, _ = participant.record_check_out(
+                    check_out_time=check_out_dt,
+                    event_id=client_event_id,
+                )
+            except ValueError as err:
+                raise BadRequestException(str(err)) from err
 
-            updated = self.participant_repo.check_out(pid, check_out_dt)
-            if client_event_id:
-                updated.client_event_id = client_event_id
-                self.participant_repo.save(updated)
+            if not success:
+                continue
 
-            updated_participants.append(updated)
+            saved_participant = self.participant_repo.save(participant)
+            updated_participants.append(saved_participant)
 
             await self.event_bus.publish(
                 cast(
@@ -88,13 +80,15 @@ class CheckOutUseCase:
                     ParticipantCheckedOut(
                         meeting_id=meeting_id,
                         user_id=user_id,
-                        check_out_at=check_out_dt,
+                        check_out_at=saved_participant.check_out_at or check_out_dt,
                         meeting_title=meeting.title,
                     ),
                 )
             )
 
         if not updated_participants:
+            if idempotent_participants:
+                return idempotent_participants
             raise BadRequestException(
                 "Không tìm thấy buổi họp nào đang tham gia để check-out"
             )

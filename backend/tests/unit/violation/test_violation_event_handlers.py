@@ -8,7 +8,6 @@ from app.meeting.domain.events import (
     ParticipantAbsenceRecorded,
     ParticipantLateRecorded,
 )
-from app.meeting.domain.value_objects import ParticipantStatus
 from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.events import PermissionRequestCreated
 from app.permission_request.domain.payloads import AbsencePayload, LatePayload
@@ -17,18 +16,34 @@ from app.violation.application.event_handlers import AutomatedViolationHandler
 from app.violation.permission_handler import PermissionViolationHandler
 
 
+def _make_user_repo(timezone: str = "Asia/Ho_Chi_Minh") -> MagicMock:
+    repo = MagicMock()
+    user = MagicMock()
+    user.timezone = timezone
+    repo.get_by_id.return_value = user
+    return repo
+
+
+def _make_violation_repo(exists: bool = False) -> MagicMock:
+    repo = MagicMock()
+    repo.exists_by_user_and_reason.return_value = exists
+    return repo
+
+
 @pytest.mark.asyncio
 async def test_handle_meeting_absence_without_permission_creates_violation():
     create_violation_uc = MagicMock()
     create_violation_uc.execute = AsyncMock()
     permission_repo = MagicMock()
     permission_repo.get_requests_for_meetings.return_value = []
-    participant_repo = MagicMock()
+    user_repo = _make_user_repo()
+    violation_repo = _make_violation_repo(exists=False)
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=user_repo,
+        violation_repo=violation_repo,
     )
 
     event = ParticipantAbsenceRecorded(
@@ -46,12 +61,8 @@ async def test_handle_meeting_absence_without_permission_creates_violation():
     assert call_args["user_ids"] == [101]
     assert "Vắng sinh hoạt: Họp Lab Tuần 1 (Không xin phép)" in call_args["reason"]
     assert call_args["is_system"] is True
-
-    # Should update participant status to ABSENT_UNEXCUSED
-    participant_repo.update_participant_status.assert_called_once_with(
-        meeting_id=1,
-        user_id=101,
-        status=ParticipantStatus.ABSENT_UNEXCUSED,
+    violation_repo.exists_by_user_and_reason.assert_called_once_with(
+        101, "Vắng sinh hoạt: Họp Lab Tuần 1 (Không xin phép)"
     )
 
 
@@ -68,12 +79,12 @@ async def test_handle_meeting_absence_with_permission_skips_violation():
         payload=AbsencePayload(meeting_id=1),
     )
     permission_repo.get_requests_for_meetings.return_value = [excused_req]
-    participant_repo = MagicMock()
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=_make_user_repo(),
+        violation_repo=_make_violation_repo(exists=False),
     )
 
     event = ParticipantAbsenceRecorded(
@@ -88,13 +99,6 @@ async def test_handle_meeting_absence_with_permission_skips_violation():
     # Should NOT create violation
     assert create_violation_uc.execute.call_count == 0
 
-    # Should update participant status to ABSENT_EXCUSED
-    participant_repo.update_participant_status.assert_called_once_with(
-        meeting_id=1,
-        user_id=102,
-        status=ParticipantStatus.ABSENT_EXCUSED,
-    )
-
 
 @pytest.mark.asyncio
 async def test_handle_meeting_late_without_permission_creates_violation():
@@ -102,20 +106,21 @@ async def test_handle_meeting_late_without_permission_creates_violation():
     create_violation_uc.execute = AsyncMock()
     permission_repo = MagicMock()
     permission_repo.get_requests_for_meetings.return_value = []
-    participant_repo = MagicMock()
+    violation_repo = _make_violation_repo(exists=False)
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=_make_user_repo(),
+        violation_repo=violation_repo,
     )
 
     event = ParticipantLateRecorded(
         user_id=103,
         meeting_id=1,
         meeting_title="Họp Lab Tuần 1",
-        check_in_at=datetime(2026, 9, 25, 14, 20),
-        start_time=datetime(2026, 9, 25, 14, 0),
+        check_in_at=datetime(2026, 9, 25, 14, 20, tzinfo=UTC),
+        start_time=datetime(2026, 9, 25, 14, 0, tzinfo=UTC),
     )
 
     await handler.handle(event)
@@ -125,13 +130,6 @@ async def test_handle_meeting_late_without_permission_creates_violation():
     call_args = create_violation_uc.execute.call_args[1]
     assert call_args["user_ids"] == [103]
     assert "Đi trễ sinh hoạt: Họp Lab Tuần 1 (Không xin phép)" in call_args["reason"]
-
-    # Should update participant status to LATE_UNEXCUSED
-    participant_repo.update_participant_status.assert_called_once_with(
-        meeting_id=1,
-        user_id=103,
-        status=ParticipantStatus.LATE_UNEXCUSED,
-    )
 
 
 @pytest.mark.asyncio
@@ -150,21 +148,21 @@ async def test_handle_meeting_late_with_valid_permission_skips_violation():
         ),
     )
     permission_repo.get_requests_for_meetings.return_value = [late_req]
-    participant_repo = MagicMock()
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=_make_user_repo(),
+        violation_repo=_make_violation_repo(exists=False),
     )
 
-    # Arrived at 14:20 (before 14:30 permitted)
+    # Arrived at 14:20 UTC (before 14:30 UTC permitted)
     event = ParticipantLateRecorded(
         user_id=104,
         meeting_id=1,
         meeting_title="Họp Lab Tuần 1",
-        check_in_at=datetime(2026, 9, 25, 14, 20),
-        start_time=datetime(2026, 9, 25, 14, 0),
+        check_in_at=datetime(2026, 9, 25, 14, 20, tzinfo=UTC),
+        start_time=datetime(2026, 9, 25, 14, 0, tzinfo=UTC),
     )
 
     await handler.handle(event)
@@ -172,11 +170,99 @@ async def test_handle_meeting_late_with_valid_permission_skips_violation():
     # Should NOT create violation
     assert create_violation_uc.execute.call_count == 0
 
-    # Should update participant status to LATE_EXCUSED
-    participant_repo.update_participant_status.assert_called_once_with(
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("user_tz", "expected_label"),
+    [
+        ("Asia/Tokyo", "16:30 UTC+9"),
+        ("Asia/Ho_Chi_Minh", "14:30 UTC+7"),
+    ],
+)
+async def test_handle_meeting_late_exceeded_formats_user_timezone_with_offset(
+    user_tz: str, expected_label: str
+):
+    create_violation_uc = MagicMock()
+    create_violation_uc.execute = AsyncMock()
+    permission_repo = MagicMock()
+
+    # 07:30 UTC == 14:30 UTC+7 == 16:30 UTC+9
+    late_req = PermissionRequest(
+        id=3,
+        created_by=105,
+        note="Xin đến trễ",
+        payload=LatePayload(
+            meeting_id=1,
+            start_time=datetime(2026, 9, 25, 7, 30, tzinfo=UTC),
+        ),
+    )
+    permission_repo.get_requests_for_meetings.return_value = [late_req]
+
+    handler = AutomatedViolationHandler(
+        create_violation_use_case=create_violation_uc,
+        permission_repo=permission_repo,
+        user_repo=_make_user_repo(user_tz),
+        violation_repo=_make_violation_repo(exists=False),
+    )
+
+    event = ParticipantLateRecorded(
+        user_id=105,
         meeting_id=1,
-        user_id=104,
-        status=ParticipantStatus.LATE_EXCUSED,
+        meeting_title="Họp Lab Tuần 1",
+        check_in_at=datetime(2026, 9, 25, 7, 45, tzinfo=UTC),
+        start_time=datetime(2026, 9, 25, 7, 0, tzinfo=UTC),
+    )
+
+    await handler.handle(event)
+
+    assert create_violation_uc.execute.call_count == 1
+    call_args = create_violation_uc.execute.call_args[1]
+    assert (
+        call_args["reason"]
+        == f"Đi trễ hơn thời gian xin phép ({expected_label}): Họp Lab Tuần 1"
+    )
+
+
+@pytest.mark.asyncio
+async def test_handle_meeting_late_exceeded_falls_back_to_default_tz_when_user_missing():
+    create_violation_uc = MagicMock()
+    create_violation_uc.execute = AsyncMock()
+    permission_repo = MagicMock()
+
+    late_req = PermissionRequest(
+        id=4,
+        created_by=106,
+        note="Xin đến trễ",
+        payload=LatePayload(
+            meeting_id=1,
+            start_time=datetime(2026, 9, 25, 7, 30, tzinfo=UTC),
+        ),
+    )
+    permission_repo.get_requests_for_meetings.return_value = [late_req]
+    user_repo = MagicMock()
+    user_repo.get_by_id.return_value = None
+
+    handler = AutomatedViolationHandler(
+        create_violation_use_case=create_violation_uc,
+        permission_repo=permission_repo,
+        user_repo=user_repo,
+        violation_repo=_make_violation_repo(exists=False),
+    )
+
+    event = ParticipantLateRecorded(
+        user_id=106,
+        meeting_id=1,
+        meeting_title="Họp Lab Tuần 1",
+        check_in_at=datetime(2026, 9, 25, 7, 45, tzinfo=UTC),
+        start_time=datetime(2026, 9, 25, 7, 0, tzinfo=UTC),
+    )
+
+    await handler.handle(event)
+
+    assert create_violation_uc.execute.call_count == 1
+    assert (
+        create_violation_uc.execute.call_args[1]["reason"]
+        == "Đi trễ hơn thời gian xin phép (14:30 UTC+7): Họp Lab Tuần 1"
     )
 
 
@@ -185,12 +271,12 @@ async def test_handle_homework_overdue_creates_violation():
     create_violation_uc = MagicMock()
     create_violation_uc.execute = AsyncMock()
     permission_repo = MagicMock()
-    participant_repo = MagicMock()
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=_make_user_repo(),
+        violation_repo=_make_violation_repo(exists=False),
     )
 
     event = HomeworkOverdueDetected(
@@ -210,33 +296,62 @@ async def test_handle_homework_overdue_creates_violation():
 
 
 @pytest.mark.asyncio
-async def test_handle_meeting_absence_skips_violation_when_participant_not_found():
+async def test_handle_meeting_absence_and_late_are_idempotent():
     create_violation_uc = MagicMock()
     create_violation_uc.execute = AsyncMock()
     permission_repo = MagicMock()
     permission_repo.get_requests_for_meetings.return_value = []
-    participant_repo = MagicMock()
-    participant_repo.update_participant_status.side_effect = ValueError(
-        "Không tìm thấy tham gia của user 105 trong meeting 1"
-    )
+    violation_repo = _make_violation_repo(exists=True)
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=create_violation_uc,
         permission_repo=permission_repo,
-        participant_repo=participant_repo,
+        user_repo=_make_user_repo(),
+        violation_repo=violation_repo,
     )
 
-    event = ParticipantAbsenceRecorded(
-        user_id=105,
-        meeting_id=1,
-        meeting_title="Họp Lab Tuần 1",
-        meeting_date="2026-09-25",
+    await handler.handle(
+        ParticipantAbsenceRecorded(
+            user_id=105,
+            meeting_id=1,
+            meeting_title="Họp Lab Tuần 1",
+            meeting_date="2026-09-25",
+        )
+    )
+    await handler.handle(
+        ParticipantLateRecorded(
+            user_id=105,
+            meeting_id=1,
+            meeting_title="Họp Lab Tuần 1",
+            check_in_at=datetime(2026, 9, 25, 14, 20, tzinfo=UTC),
+            start_time=datetime(2026, 9, 25, 14, 0, tzinfo=UTC),
+        )
     )
 
-    await handler.handle(event)
+    # Exceeded-late idempotency check
+    permission_repo.get_requests_for_meetings.return_value = [
+        PermissionRequest(
+            id=9,
+            created_by=105,
+            note="Trễ",
+            payload=LatePayload(
+                meeting_id=1,
+                start_time=datetime(2026, 9, 25, 14, 10, tzinfo=UTC),
+            ),
+        )
+    ]
+    await handler.handle(
+        ParticipantLateRecorded(
+            user_id=105,
+            meeting_id=1,
+            meeting_title="Họp Lab Tuần 1",
+            check_in_at=datetime(2026, 9, 25, 14, 20, tzinfo=UTC),
+            start_time=datetime(2026, 9, 25, 14, 0, tzinfo=UTC),
+        )
+    )
 
-    # Should NOT create violation because participant was removed / not found
     assert create_violation_uc.execute.call_count == 0
+    assert violation_repo.exists_by_user_and_reason.call_count == 3
 
 
 @pytest.mark.asyncio

@@ -10,7 +10,11 @@ import pytest
 from app.duty.domain.entity import CleaningDuty, DutyStatus
 from app.homework.domain.entity import Homework, HomeworkSubmission
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import ParticipantRole, ParticipantStatus
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    ParticipantRole,
+    PunctualityStatus,
+)
 from app.reminder.application.get_my_notifications_use_case import (
     GetMyNotificationsUseCase,
 )
@@ -314,15 +318,20 @@ async def test_meeting_evaluation_task_scanner():
             MeetingParticipant(
                 user_id=1,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.COMPLETED,
+                attendance_status=AttendanceStatus.CHECKED_OUT,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
             MeetingParticipant(
-                user_id=2, role=ParticipantRole.TRAINEE, status=ParticipantStatus.JOINED
+                user_id=2,
+                role=ParticipantRole.TRAINEE,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
             MeetingParticipant(
                 user_id=3,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.NOT_JOINED,
+                attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                punctuality_status=PunctualityStatus.PENDING,
             ),
         ],
     )
@@ -366,10 +375,16 @@ async def test_scan_and_send_reminders_use_case_with_upcoming_meeting():
         end_time=meeting_end,
         participants=[
             MeetingParticipant(
-                user_id=5, status=ParticipantStatus.NOT_JOINED, is_deleted=False
+                user_id=5,
+                attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                punctuality_status=PunctualityStatus.PENDING,
+                is_deleted=False,
             ),
             MeetingParticipant(
-                user_id=6, status=ParticipantStatus.ABSENT_EXCUSED, is_deleted=False
+                user_id=6,
+                attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
+                is_deleted=False,
             ),
         ],
     )

@@ -1,29 +1,38 @@
 import type { Schema } from '@/types/api';
 
-export const ParticipantStatus = {
-  NOT_JOINED: 'NOT_JOINED',
-  JOINED: 'JOINED',
+export type AttendanceStatus = Schema<'AttendanceStatus'>;
+export const AttendanceStatus = {
+  NOT_CHECKED_IN: 'NOT_CHECKED_IN',
+  CHECKED_IN: 'CHECKED_IN',
+  CHECKED_OUT: 'CHECKED_OUT',
+  ABSENT: 'ABSENT',
+} as const satisfies Record<AttendanceStatus, AttendanceStatus>;
+
+export type PunctualityStatus = Schema<'PunctualityStatus'>;
+export const PunctualityStatus = {
+  PENDING: 'PENDING',
+  ON_TIME: 'ON_TIME',
   LATE_EXCUSED: 'LATE_EXCUSED',
   LATE_UNEXCUSED: 'LATE_UNEXCUSED',
   ABSENT_EXCUSED: 'ABSENT_EXCUSED',
   ABSENT_UNEXCUSED: 'ABSENT_UNEXCUSED',
-  COMPLETED: 'COMPLETED',
-} as const;
+} as const satisfies Record<PunctualityStatus, PunctualityStatus>;
 
-export type ParticipantStatus = typeof ParticipantStatus[keyof typeof ParticipantStatus];
+export type CheckInMethod = Schema<'CheckInMethod'>;
+export const CheckInMethod = {
+  ADMIN: 'ADMIN',
+  CARD: 'CARD',
+  FACE: 'FACE',
+} as const satisfies Record<CheckInMethod, CheckInMethod>;
 
+export type ParticipantRole = Schema<'ParticipantRole'>;
 export const ParticipantRole = {
   TRAINER: 'TRAINER',
   TRAINEE: 'TRAINEE',
-} as const;
+} as const satisfies Record<ParticipantRole, ParticipantRole>;
 
-export type ParticipantRole = typeof ParticipantRole[keyof typeof ParticipantRole];
-
-export interface UpdateParticipantStatusPayload {
-  status: ParticipantStatus;
-  check_in_at?: string | null;
-  check_out_at?: string | null;
-}
+export type UpdateParticipantStatusPayload = Schema<'UpdateParticipantStatusRequest'>;
+export type BatchCheckInParticipantsPayload = Schema<'BatchCheckInParticipantsRequest'>;
 
 export type ParticipantResponse = Schema<'ParticipantResponse'>;
 export type UserRef = Schema<'UserRef'>;

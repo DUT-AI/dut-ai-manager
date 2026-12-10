@@ -34,7 +34,7 @@ from app.duty.domain.events import (
 from app.duty.notification_handler import DutyNotificationHandler
 from app.meeting.domain.entity import Meeting, MeetingParticipant
 from app.meeting.domain.events import MeetingUpdated
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.shared.application.response import BadRequestException
 from app.violation.domain.events import ViolationCreated
 from app.violation.notification_handler import ViolationNotificationHandler
@@ -588,7 +588,8 @@ async def test_check_overdue_duties_includes_transferred_students_and_excludes_t
             MeetingParticipant(
                 user_id=104,
                 check_in_at=None,
-                status=ParticipantStatus.ABSENT_EXCUSED,
+                attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
             ),
         ],
     )
@@ -644,7 +645,10 @@ async def test_check_overdue_duties_cancels_when_no_attendees_checked_in(
             MeetingParticipant(user_id=101, check_in_at=None),
             MeetingParticipant(user_id=102, check_in_at=None),
             MeetingParticipant(
-                user_id=888, check_in_at=None, status=ParticipantStatus.ABSENT_EXCUSED
+                user_id=888,
+                check_in_at=None,
+                attendance_status=AttendanceStatus.ABSENT,
+                punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
             ),
         ],
     )
@@ -1179,10 +1183,26 @@ async def test_duty_notification_handler_scheduled_event_with_meeting_includes_t
     # 2. Học viên đổi ca sang (102)
     # 3. Học viên xin nghỉ phép hợp lệ (103)
     # 4. Trainer tạo meeting (999)
-    p1 = MeetingParticipant(user_id=101, status=ParticipantStatus.NOT_JOINED)
-    p2 = MeetingParticipant(user_id=102, status=ParticipantStatus.NOT_JOINED)
-    p3 = MeetingParticipant(user_id=103, status=ParticipantStatus.ABSENT_EXCUSED)
-    p4 = MeetingParticipant(user_id=999, status=ParticipantStatus.NOT_JOINED)
+    p1 = MeetingParticipant(
+        user_id=101,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    p2 = MeetingParticipant(
+        user_id=102,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    p3 = MeetingParticipant(
+        user_id=103,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
+    )
+    p4 = MeetingParticipant(
+        user_id=999,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
     mock_meeting.participants = [p1, p2, p3, p4]
 
     mock_meeting_repo.get_by_id.return_value = mock_meeting
@@ -1354,9 +1374,21 @@ async def test_duty_notification_handler_meeting_updated_reschedules_duty_and_no
     mock_meeting.id = 500
     mock_meeting.title = "Sinh hoạt định kỳ Gen 2"
     mock_meeting.created_by = 999
-    p1 = MeetingParticipant(user_id=101, status=ParticipantStatus.NOT_JOINED)
-    p2 = MeetingParticipant(user_id=102, status=ParticipantStatus.NOT_JOINED)
-    p3 = MeetingParticipant(user_id=999, status=ParticipantStatus.NOT_JOINED)  # trainer
+    p1 = MeetingParticipant(
+        user_id=101,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    p2 = MeetingParticipant(
+        user_id=102,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    p3 = MeetingParticipant(
+        user_id=999,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )  # trainer
     mock_meeting.participants = [p1, p2, p3]
     mock_meeting_repo.get_by_id.return_value = mock_meeting
 
@@ -1492,16 +1524,28 @@ async def test_meeting_rescheduled_excludes_absent_and_transferred_students(
     mock_meeting.title = "Sinh hoạt Gen 2 thứ 3"
     mock_meeting.created_by = 999  # Trainer
     mock_p1 = MagicMock(
-        user_id=101, is_deleted=False, status=ParticipantStatus.NOT_JOINED
+        user_id=101,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
     )
     mock_p2 = MagicMock(
-        user_id=102, is_deleted=False, status=ParticipantStatus.NOT_JOINED
+        user_id=102,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
     )
     mock_p3 = MagicMock(
-        user_id=103, is_deleted=False, status=ParticipantStatus.NOT_JOINED
+        user_id=103,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
     )
     mock_p4 = MagicMock(
-        user_id=104, is_deleted=False, status=ParticipantStatus.NOT_JOINED
+        user_id=104,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
     )
     mock_meeting.participants = [mock_p1, mock_p2, mock_p3, mock_p4]
     mock_meeting_repo.get_by_id.return_value = mock_meeting
@@ -1592,10 +1636,23 @@ async def test_submit_duty_evidence_allows_transferred_in_student(
     # Buổi họp của Nhóm 1 gồm 201, 202 và Bạn A (user_id=105 chuyển từ Nhóm 2 sang)
     mock_meeting = MagicMock()
     mock_meeting.id = 700
-    p1 = MagicMock(user_id=201, is_deleted=False, status=ParticipantStatus.NOT_JOINED)
-    p2 = MagicMock(user_id=202, is_deleted=False, status=ParticipantStatus.NOT_JOINED)
+    p1 = MagicMock(
+        user_id=201,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    p2 = MagicMock(
+        user_id=202,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
     p_transferred = MagicMock(
-        user_id=105, is_deleted=False, status=ParticipantStatus.NOT_JOINED
+        user_id=105,
+        is_deleted=False,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
     )
     mock_meeting.participants = [p1, p2, p_transferred]
     mock_meeting_repo.get_by_id.return_value = mock_meeting
@@ -1642,3 +1699,72 @@ async def test_submit_duty_evidence_allows_transferred_in_student(
     assert result.status == DutyStatus.AWAITING_APPROVAL
     assert mock_duty_repo.save.call_count == 1
     assert mock_event_bus.publish.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_submit_duty_evidence_rejects_absent_participant(
+    mock_duty_repo, mock_team_repo, mock_meeting_repo, monkeypatch
+):
+    """Học viên có attendance_status=ABSENT hoặc punctuality_status=ABSENT_EXCUSED không được nộp minh chứng thay qua meeting."""
+    monkeypatch.setattr(
+        "app.duty.application.submit_duty_evidence_use_case.datetime",
+        MagicMock(
+            now=MagicMock(return_value=datetime(2026, 10, 24, 13, 0, 0, tzinfo=UTC)),
+            combine=datetime.combine,
+        ),
+    )
+
+    mock_team = MagicMock()
+    mock_team.id = 11
+    mock_team.member_ids = [201]
+    mock_team_repo.get_by_id.return_value = mock_team
+
+    mock_meeting = MagicMock()
+    mock_meeting.id = 700
+    mock_meeting.participants = [
+        MagicMock(
+            user_id=105,
+            is_deleted=False,
+            attendance_status=AttendanceStatus.ABSENT,
+            punctuality_status=PunctualityStatus.ABSENT_UNEXCUSED,
+        ),
+        MagicMock(
+            user_id=106,
+            is_deleted=False,
+            attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+            punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
+        ),
+    ]
+    mock_meeting_repo.get_by_id.return_value = mock_meeting
+
+    duty = CleaningDuty(
+        id=99,
+        duty_date=date(2026, 10, 24),
+        team_id=[11],
+        meeting_id=700,
+        status=DutyStatus.PENDING,
+        checklist=[{"task": "Quét sàn", "checked": True}],
+    )
+    mock_duty_repo.get_by_id.return_value = duty
+
+    use_case = SubmitDutyEvidenceUseCase(
+        duty_repo=mock_duty_repo,
+        team_repo=mock_team_repo,
+        minio_service=MagicMock(),
+        meeting_repo=mock_meeting_repo,
+        event_bus=MagicMock(),
+    )
+
+    mock_file = MagicMock()
+    mock_file.filename = "evidence.jpg"
+
+    for uid in (105, 106):
+        with pytest.raises(HTTPException) as exc_info:
+            await use_case.execute(
+                duty_id=99,
+                user_id=uid,
+                files=[mock_file],
+                checklist=[{"task": "Quét sàn", "checked": True}],
+                is_admin=False,
+            )
+        assert exc_info.value.status_code == 403

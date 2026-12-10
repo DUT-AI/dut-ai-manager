@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
 from app.core.deps import CurrentUser, hasPermission
 from app.core.permissions import MeetingPermission
 from app.meeting.application import (
+    BatchCheckInParticipantsUseCase,
     CheckInUseCase,
     CheckInWithCardUseCase,
     CheckOutUseCase,
@@ -13,6 +14,7 @@ from app.meeting.application import (
 )
 from app.meeting.controllers.dependencies import check_meeting_ownership
 from app.meeting.schemas import (
+    BatchCheckInParticipantsRequest,
     CheckInWithCardRequest,
     CheckOutRequest,
     ParticipantResponse,
@@ -62,7 +64,7 @@ async def check_in_with_card(
 @inject
 async def check_in(
     uc: FromDishka[CheckInUseCase],
-    # _: Annotated[CurrentUser, hasPermission(MeetingPermission.CHECK_IN)],
+    _: Annotated[CurrentUser, hasPermission(MeetingPermission.CHECK_IN)],
     user_ids: list[int] = Form(...),
     image: UploadFile = File(...),
     occurred_at: str | None = Form(None),
@@ -105,7 +107,7 @@ async def check_in(
 async def check_out(
     data: CheckOutRequest,
     uc: FromDishka[CheckOutUseCase],
-    # _: Annotated[CurrentUser, hasPermission(MeetingPermission.CHECK_IN)],
+    _: Annotated[CurrentUser, hasPermission(MeetingPermission.CHECK_IN)],
 ):
     """Thực hiện check-out khỏi buổi họp"""
     participants = await uc.execute(
@@ -136,13 +138,37 @@ async def update_participant_status(
     participant = uc.execute(
         meeting_id=meeting_id,
         user_id=user_id,
-        target_status=data.status,
+        attendance_status=data.attendance_status,
+        punctuality_status=data.punctuality_status,
         check_in_at=data.check_in_at,
         check_out_at=data.check_out_at,
     )
     return ApiResponse.success(
         data=ParticipantResponse.from_domain(participant),
         message="Cập nhật trạng thái thành viên thành công",
+    )
+
+
+@router.post(
+    "/{meeting_id}/participants/batch-check-in",
+    response_model=ApiResponse[list[ParticipantResponse]],
+)
+@inject
+async def batch_check_in_participants(
+    meeting_id: int,
+    data: BatchCheckInParticipantsRequest,
+    uc: FromDishka[BatchCheckInParticipantsUseCase],
+    _current_user: CurrentUser,
+    _: Annotated[None, Depends(check_meeting_ownership)],
+):
+    """Điểm danh hàng loạt thành viên chưa check-in trong buổi họp (Creator/Admin)."""
+    participants = uc.execute(
+        meeting_id=meeting_id,
+        user_ids=data.user_ids,
+    )
+    return ApiResponse.success(
+        data=[ParticipantResponse.from_domain(p) for p in participants],
+        message="Điểm danh hàng loạt thành công",
     )
 
 

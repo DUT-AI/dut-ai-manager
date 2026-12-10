@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ParticipantResponse } from '../types/meeting.types';
-import { ParticipantStatus } from '../types/meeting.types';
+import { AttendanceStatus, PunctualityStatus } from '../types/meeting.types';
 import { useUpdateParticipantStatus, useMeetingDetail } from '../hooks/useMeetings';
 
 interface Props {
@@ -28,10 +28,8 @@ export const ParticipantActionButtons: React.FC<Props> = ({
   const { refetch } = useMeetingDetail(meetingId);
 
   const isJoined =
-    record.status === ParticipantStatus.JOINED ||
-    record.status === ParticipantStatus.LATE_EXCUSED ||
-    record.status === ParticipantStatus.LATE_UNEXCUSED ||
-    record.status === ParticipantStatus.COMPLETED;
+    record.attendance_status === AttendanceStatus.CHECKED_IN ||
+    record.attendance_status === AttendanceStatus.CHECKED_OUT;
 
   const handleQuickCheckIn = async (isCheckIn: boolean) => {
     try {
@@ -41,7 +39,8 @@ export const ParticipantActionButtons: React.FC<Props> = ({
           meetingId,
           userId: record.user_id,
           payload: {
-            status: ParticipantStatus.JOINED,
+            attendance_status: AttendanceStatus.CHECKED_IN,
+            punctuality_status: PunctualityStatus.ON_TIME,
             check_in_at: dayjs().toISOString(),
           },
         });
@@ -51,7 +50,8 @@ export const ParticipantActionButtons: React.FC<Props> = ({
           meetingId,
           userId: record.user_id,
           payload: {
-            status: ParticipantStatus.NOT_JOINED,
+            attendance_status: AttendanceStatus.NOT_CHECKED_IN,
+            punctuality_status: PunctualityStatus.PENDING,
             check_in_at: null,
             check_out_at: null,
           },

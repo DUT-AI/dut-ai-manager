@@ -17,9 +17,10 @@ from app.meeting.domain.entity import (
     MeetingParticipant,
 )
 from app.meeting.domain.value_objects import (
+    AttendanceStatus,
     EvaluationType,
     ParticipantRole,
-    ParticipantStatus,
+    PunctualityStatus,
 )
 from app.shared.application.response import BadRequestException
 
@@ -46,7 +47,8 @@ async def test_submit_trainee_evaluation_anonymous():
             MeetingParticipant(
                 user_id=20,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.JOINED,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
         ],
     )
@@ -98,7 +100,8 @@ async def test_submit_trainee_evaluation_blocks_self_evaluation():
             MeetingParticipant(
                 user_id=10,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.JOINED,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
         ],
     )
@@ -140,12 +143,14 @@ async def test_submit_trainee_evaluation_blocks_non_trainer_target():
             MeetingParticipant(
                 user_id=20,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.JOINED,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
             MeetingParticipant(
                 user_id=30,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.JOINED,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
         ],
     )
@@ -185,7 +190,8 @@ async def test_submit_meeting_overall_evaluation_unauthorized():
             MeetingParticipant(
                 user_id=20,
                 role=ParticipantRole.TRAINEE,
-                status=ParticipantStatus.JOINED,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
             ),
         ],
     )
@@ -415,7 +421,8 @@ async def test_check_evaluation_deadline_creates_violation_when_trainer_missing(
         user_id=10,
         meeting_id=1,
         role=ParticipantRole.TRAINER,
-        status=ParticipantStatus.JOINED,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
     )
     mock_meeting = Meeting(
         id=1,
@@ -468,14 +475,16 @@ async def test_check_evaluation_deadline_creates_violation_when_trainee_missing(
         user_id=10,
         meeting_id=1,
         role=ParticipantRole.TRAINER,
-        status=ParticipantStatus.JOINED,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
     )
     trainee = MeetingParticipant(
         id=1,
         user_id=20,
         meeting_id=1,
         role=ParticipantRole.TRAINEE,
-        status=ParticipantStatus.JOINED,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
     )
     mock_meeting = Meeting(
         id=1,
@@ -506,6 +515,165 @@ async def test_check_evaluation_deadline_creates_violation_when_trainee_missing(
     assert saved_violation.user_id == 20
     assert "Chưa hoàn thành đánh giá Trainer" in saved_violation.reason
     assert "trong vòng 24h" in saved_violation.reason
+
+
+@pytest.mark.asyncio
+async def test_check_evaluation_deadline_skips_not_checked_in_and_includes_checked_out():
+    """Học viên NOT_CHECKED_IN (kể cả có đơn LATE) không bị phạt quên đánh giá; CHECKED_OUT vẫn bị xét."""
+    from app.meeting.application.check_evaluation_deadline_job_use_case import (
+        CheckEvaluationDeadlineJobUseCase,
+    )
+
+    meeting_repo = MagicMock()
+    eval_repo = MagicMock()
+    overall_repo = MagicMock()
+    violation_repo = MagicMock()
+
+    trainer = MeetingParticipant(
+        id=10,
+        user_id=10,
+        meeting_id=1,
+        role=ParticipantRole.TRAINER,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
+    )
+    not_checked_in_trainee = MeetingParticipant(
+        id=1,
+        user_id=20,
+        meeting_id=1,
+        role=ParticipantRole.TRAINEE,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    checked_out_late_trainee = MeetingParticipant(
+        id=2,
+        user_id=21,
+        meeting_id=1,
+        role=ParticipantRole.TRAINEE,
+        attendance_status=AttendanceStatus.CHECKED_OUT,
+        punctuality_status=PunctualityStatus.LATE_EXCUSED,
+    )
+    mock_meeting = Meeting(
+        id=1,
+        title="Python 101",
+        start_time=datetime.now(UTC) - timedelta(hours=30),
+        end_time=datetime.now(UTC) - timedelta(hours=28),
+        enable_evaluation=True,
+        created_by=10,
+        participants=[trainer, not_checked_in_trainee, checked_out_late_trainee],
+    )
+    meeting_repo.get_meetings_for_evaluation_deadline_check.return_value = [
+        mock_meeting
+    ]
+    eval_repo.get_evaluations_by_meeting.return_value = []
+    overall_repo.exists_for_meeting.return_value = True
+    violation_repo.exists_by_user_and_reason.return_value = False
+
+    job = CheckEvaluationDeadlineJobUseCase(
+        meeting_repo, eval_repo, overall_repo, violation_repo
+    )
+    res = await job.execute()
+
+    assert res["trainee_violations_created"] == 1
+    violation_repo.save.assert_called_once()
+    saved_violation = violation_repo.save.call_args[0][0]
+    assert saved_violation.user_id == 21
+
+
+def test_meeting_evaluation_scanner_filters_by_attendance_status():
+    """MeetingEvaluationTaskScanner chỉ nhắc học viên CHECKED_IN / CHECKED_OUT, bỏ qua NOT_CHECKED_IN."""
+    from app.reminder.application.scanners.meeting_evaluation_scanner import (
+        MeetingEvaluationTaskScanner,
+    )
+
+    now = datetime(2026, 10, 21, 16, 0, 0, tzinfo=UTC)
+    start_time = now - timedelta(hours=4)
+    end_time = now - timedelta(hours=2)  # deadline is end_time + 24h -> 22h left -> OFFSET_1D
+
+    trainer = MeetingParticipant(
+        id=10,
+        user_id=10,
+        meeting_id=1,
+        role=ParticipantRole.TRAINER,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
+    )
+    trainee_not_checked_in = MeetingParticipant(
+        id=1,
+        user_id=20,
+        meeting_id=1,
+        role=ParticipantRole.TRAINEE,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
+    )
+    trainee_checked_out = MeetingParticipant(
+        id=2,
+        user_id=21,
+        meeting_id=1,
+        role=ParticipantRole.TRAINEE,
+        attendance_status=AttendanceStatus.CHECKED_OUT,
+        punctuality_status=PunctualityStatus.LATE_UNEXCUSED,
+    )
+
+    meeting = Meeting(
+        id=1,
+        title="Python 101",
+        start_time=start_time,
+        end_time=end_time,
+        enable_evaluation=True,
+        created_by=10,
+        participants=[trainer, trainee_not_checked_in, trainee_checked_out],
+    )
+
+    meeting_repo = MagicMock()
+    meeting_repo.get_all_with_participants.return_value = [meeting]
+    eval_repo = MagicMock()
+    eval_repo.count_evaluations_by_reviewer.return_value = 0
+    overall_repo = MagicMock()
+    overall_repo.exists_for_meeting.return_value = True
+
+    scanner = MeetingEvaluationTaskScanner(meeting_repo, eval_repo, overall_repo)
+    candidates = scanner.scan_pending_tasks(now=now)
+
+    assert len(candidates) == 1
+    assert candidates[0].user_id == 21
+
+
+@pytest.mark.asyncio
+async def test_submit_trainee_evaluation_blocks_not_checked_in_trainee():
+    """Học viên chưa điểm danh thực tế (NOT_CHECKED_IN) không được phép gửi đánh giá Trainer."""
+    meeting_repo = MagicMock()
+    eval_repo = MagicMock()
+
+    mock_meeting = Meeting(
+        id=1,
+        title="Python 101",
+        start_time=datetime.now(UTC) - timedelta(hours=3),
+        end_time=datetime.now(UTC) - timedelta(hours=1),
+        enable_evaluation=True,
+        created_by=10,
+        participants=[
+            MeetingParticipant(user_id=10, role=ParticipantRole.TRAINER),
+            MeetingParticipant(
+                user_id=20,
+                role=ParticipantRole.TRAINEE,
+                attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                punctuality_status=PunctualityStatus.PENDING,
+            ),
+        ],
+    )
+    meeting_repo.get_by_id.return_value = mock_meeting
+
+    use_case = SubmitTraineeEvaluationUseCase(meeting_repo, eval_repo)
+    with pytest.raises(BadRequestException) as exc_info:
+        await use_case.execute(
+            meeting_id=1,
+            reviewer_id=20,
+            target_user_id=10,
+            scores_data=[{"criteria_code": "CONTENT_QUALITY", "score": 5}],
+        )
+
+    assert "đã tham gia buổi học thực tế" in str(exc_info.value)
 
 
 @pytest.mark.asyncio

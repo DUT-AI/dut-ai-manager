@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Typography, Button, Popconfirm, message } from 'antd';
 import { ThunderboltOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
-import { ParticipantStatus } from '../types/meeting.types';
-import { useMeetingDetail, useUpdateParticipantStatus } from '../hooks/useMeetings';
+import { AttendanceStatus, PunctualityStatus } from '../types/meeting.types';
+import { useBatchCheckInParticipants, useMeetingDetail } from '../hooks/useMeetings';
 import { useMeetingPermissions } from '../hooks/useMeetingPermissions';
 
 const { Text } = Typography;
@@ -14,15 +13,16 @@ interface Props {
 
 export const MeetingBatchCheckInBanner: React.FC<Props> = ({ meetingId }) => {
   const { data: meeting, refetch } = useMeetingDetail(meetingId);
-  const [isCheckingInAll, setIsCheckingInAll] = useState(false);
-  const updateParticipantStatusMutation = useUpdateParticipantStatus();
+  const batchCheckInMutation = useBatchCheckInParticipants();
   const { isTrainer } = useMeetingPermissions(meeting);
 
   if (!meeting) return null;
 
   const allParticipants = [...(meeting.trainers || []), ...(meeting.trainees || [])];
   const unjoinedParticipants = allParticipants.filter(
-    (p) => p.status === ParticipantStatus.NOT_JOINED && !p.check_in_at
+    (p) =>
+      p.attendance_status === AttendanceStatus.NOT_CHECKED_IN &&
+      p.punctuality_status !== PunctualityStatus.ABSENT_EXCUSED
   );
   const unjoinedCount = unjoinedParticipants.length;
 
@@ -32,25 +32,16 @@ export const MeetingBatchCheckInBanner: React.FC<Props> = ({ meetingId }) => {
 
   const handleQuickCheckInAll = async () => {
     try {
-      setIsCheckingInAll(true);
-      const nowIso = dayjs().toISOString();
-      const promises = unjoinedParticipants.map((p) =>
-        updateParticipantStatusMutation.mutateAsync({
-          meetingId: meeting.id,
-          userId: p.user_id,
-          payload: {
-            status: ParticipantStatus.JOINED,
-            check_in_at: nowIso,
-          },
-        })
-      );
-      await Promise.all(promises);
+      await batchCheckInMutation.mutateAsync({
+        meetingId: meeting.id,
+        payload: {
+          user_ids: unjoinedParticipants.map((p) => p.user_id),
+        },
+      });
       message.success(`Đã điểm danh thành công cho ${unjoinedCount} học viên`);
       refetch();
     } catch {
       message.error('Có lỗi xảy ra khi điểm danh tất cả');
-    } finally {
-      setIsCheckingInAll(false);
     }
   };
 
@@ -75,13 +66,13 @@ export const MeetingBatchCheckInBanner: React.FC<Props> = ({ meetingId }) => {
         onConfirm={handleQuickCheckInAll}
         okText="Điểm danh tất cả"
         cancelText="Hủy"
-        disabled={isCheckingInAll}
+        disabled={batchCheckInMutation.isPending}
       >
         <Button
           type="primary"
           icon={<ThunderboltOutlined />}
           className="bg-emerald-600 hover:!bg-emerald-500 shadow-sm font-medium"
-          loading={isCheckingInAll}
+          loading={batchCheckInMutation.isPending}
         >
           Điểm danh tất cả ({unjoinedCount})
         </Button>

@@ -2,7 +2,7 @@ import React from 'react';
 import { Row, Col, Card, Statistic } from 'antd';
 import { TeamOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import { useMeetingDetail } from '../hooks/useMeetings';
-import { ParticipantStatus } from '../types/meeting.types';
+import { AttendanceStatus } from '../types/meeting.types';
 
 interface Props {
   meetingId: number;
@@ -17,10 +17,8 @@ export const MeetingStatsRow: React.FC<Props> = ({ meetingId }) => {
   const totalParticipants = allParticipants.length;
   const checkedInCount = allParticipants.filter(
     (p) =>
-      p.status === ParticipantStatus.JOINED ||
-      p.status === ParticipantStatus.LATE_EXCUSED ||
-      p.status === ParticipantStatus.LATE_UNEXCUSED ||
-      p.status === ParticipantStatus.COMPLETED
+      p.attendance_status === AttendanceStatus.CHECKED_IN ||
+      p.attendance_status === AttendanceStatus.CHECKED_OUT
   ).length;
 
   const participationRate =

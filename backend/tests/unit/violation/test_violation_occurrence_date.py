@@ -16,7 +16,11 @@ from app.meeting.domain.events import (
     ParticipantAbsenceRecorded,
     ParticipantLateRecorded,
 )
-from app.meeting.domain.value_objects import ParticipantRole, ParticipantStatus
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    ParticipantRole,
+    PunctualityStatus,
+)
 from app.permission_request.domain.events import PermissionRequestCreated
 from app.permission_request.domain.value_objects import RequestCategory
 from app.violation.application.event_handlers import AutomatedViolationHandler
@@ -28,12 +32,15 @@ async def test_meeting_absence_uses_start_time_as_occurrence_date():
     mock_create_uc = AsyncMock()
     mock_perm_repo = MagicMock()
     mock_perm_repo.get_requests_for_meetings.return_value = []
-    mock_participant_repo = MagicMock()
+    mock_user_repo = MagicMock()
+    mock_violation_repo = MagicMock()
+    mock_violation_repo.exists_by_user_and_reason.return_value = False
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=mock_create_uc,
         permission_repo=mock_perm_repo,
-        participant_repo=mock_participant_repo,
+        user_repo=mock_user_repo,
+        violation_repo=mock_violation_repo,
     )
 
     event_start = datetime(2026, 11, 10, 11, 0, tzinfo=UTC)
@@ -60,12 +67,15 @@ async def test_meeting_late_uses_check_in_at_as_occurrence_date():
     mock_create_uc = AsyncMock()
     mock_perm_repo = MagicMock()
     mock_perm_repo.get_requests_for_meetings.return_value = []
-    mock_participant_repo = MagicMock()
+    mock_user_repo = MagicMock()
+    mock_violation_repo = MagicMock()
+    mock_violation_repo.exists_by_user_and_reason.return_value = False
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=mock_create_uc,
         permission_repo=mock_perm_repo,
-        participant_repo=mock_participant_repo,
+        user_repo=mock_user_repo,
+        violation_repo=mock_violation_repo,
     )
 
     check_in_time = datetime(2026, 11, 10, 11, 25, tzinfo=UTC)
@@ -119,12 +129,15 @@ async def test_permission_violation_uses_start_time_as_occurrence_date():
 async def test_homework_overdue_uses_deadline_as_occurrence_date():
     mock_create_uc = AsyncMock()
     mock_perm_repo = MagicMock()
-    mock_participant_repo = MagicMock()
+    mock_user_repo = MagicMock()
+    mock_violation_repo = MagicMock()
+    mock_violation_repo.exists_by_user_and_reason.return_value = False
 
     handler = AutomatedViolationHandler(
         create_violation_use_case=mock_create_uc,
         permission_repo=mock_perm_repo,
-        participant_repo=mock_participant_repo,
+        user_repo=mock_user_repo,
+        violation_repo=mock_violation_repo,
     )
 
     deadline_utc = datetime(2026, 11, 10, 16, 59, 59, tzinfo=UTC)
@@ -166,7 +179,12 @@ async def test_duty_check_uses_meeting_end_time():
         start_time=datetime(2026, 11, 10, 11, 0, tzinfo=UTC),
         end_time=meeting_end,
         participants=[
-            MeetingParticipant(user_id=7, status=ParticipantStatus.JOINED, check_in_at=datetime(2026, 11, 10, 11, 5, tzinfo=UTC))
+            MeetingParticipant(
+                user_id=7,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
+                check_in_at=datetime(2026, 11, 10, 11, 5, tzinfo=UTC),
+            )
         ],
     )
     mock_meeting_repo.get_by_id.return_value = meeting
@@ -210,8 +228,18 @@ async def test_evaluation_deadline_uses_meeting_end_time_plus_24h():
         start_time=datetime(2026, 11, 10, 10, 0, tzinfo=UTC),
         end_time=meeting_end,
         participants=[
-            MeetingParticipant(user_id=9, role=ParticipantRole.TRAINER, status=ParticipantStatus.JOINED),
-            MeetingParticipant(user_id=10, role=ParticipantRole.TRAINEE, status=ParticipantStatus.JOINED),
+            MeetingParticipant(
+                user_id=9,
+                role=ParticipantRole.TRAINER,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
+            ),
+            MeetingParticipant(
+                user_id=10,
+                role=ParticipantRole.TRAINEE,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
+            ),
         ],
     )
     mock_meeting_repo.get_meetings_for_evaluation_deadline_check.return_value = [meeting]

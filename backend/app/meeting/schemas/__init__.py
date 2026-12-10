@@ -25,6 +25,7 @@ from .meeting_schemas import (
     UserRefDto,
 )
 from .participant_schemas import (
+    BatchCheckInParticipantsRequest,
     CheckInWithCardRequest,
     CheckOutRequest,
     ParticipantResponse,
@@ -32,6 +33,7 @@ from .participant_schemas import (
 )
 
 __all__ = [
+    "BatchCheckInParticipantsRequest",
     "CheckInWithCardRequest",
     "CheckOutRequest",
     "CriteriaAverageScoreDto",

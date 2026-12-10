@@ -17,6 +17,7 @@ import type {
 } from '../../types/meeting.types';
 import { ParticipantRole } from '../../types/meeting.types';
 import { ParticipantStatusTag } from '../ParticipantStatusTag';
+import { CheckInMethodBadge } from '../CheckInMethodBadge';
 import { ParticipantActionButtons } from '../ParticipantActionButtons';
 
 const { Text } = Typography;
@@ -43,7 +44,6 @@ export const ParticipantMobileList: React.FC<Props> = ({
   participants,
   currentUserId,
   isTrainer,
-  isEnded,
   traineeEvalsByReviewerId,
   onEditStatus,
   onOpenOverallEvaluation,
@@ -102,8 +102,15 @@ export const ParticipantMobileList: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="shrink-0 text-right">
-            <ParticipantStatusTag status={record.status} />
+          <div className="shrink-0 text-right flex flex-col items-end gap-1">
+            <ParticipantStatusTag
+              attendanceStatus={record.attendance_status}
+              punctualityStatus={record.punctuality_status}
+              isManualOverride={record.is_manual_override}
+              pendingPermissionCategory={record.pending_permission_category}
+              expectedArrivalTime={record.expected_arrival_time}
+            />
+            <CheckInMethodBadge method={record.check_in_method} />
           </div>
         </div>
 

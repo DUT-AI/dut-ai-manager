@@ -4,6 +4,8 @@ from fastapi import status
 
 from app.meeting.domain.entity import Meeting
 from app.meeting.infrastructure.repository import MeetingRepository
+from app.permission_request.domain.entity import PermissionRequestUnion
+from app.permission_request.infrastructure.repository import PermissionRequestRepository
 from app.shared.application.query_support_utils import build_query_support
 from app.shared.application.response import BadRequestException
 from app.shared.domain.query_support import FilterCriterion, FilterOperator
@@ -12,8 +14,13 @@ from app.shared.domain.query_support import FilterCriterion, FilterOperator
 class GetMeetingsUseCase:
     """Lấy danh sách các buổi họp với bộ lọc"""
 
-    def __init__(self, repo: MeetingRepository):
+    def __init__(
+        self,
+        repo: MeetingRepository,
+        permission_repo: PermissionRequestRepository,
+    ):
         self.repo = repo
+        self.permission_repo = permission_repo
 
     def execute(
         self,
@@ -64,3 +71,13 @@ class GetMeetingsUseCase:
                 "Không tìm thấy buổi họp", status_code=status.HTTP_404_NOT_FOUND
             )
         return meeting
+
+    def get_detail_by_id(
+        self, meeting_id: int
+    ) -> tuple[Meeting, list[PermissionRequestUnion]]:
+        """Fetch meeting with participants and batch-loaded active ABSENCE/LATE requests."""
+        meeting = self.get_by_id(meeting_id)
+        active_requests = self.permission_repo.get_active_meeting_requests_by_meeting(
+            meeting_id
+        )
+        return meeting, active_requests

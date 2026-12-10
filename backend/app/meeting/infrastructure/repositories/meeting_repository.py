@@ -1,14 +1,15 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, cast
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 
 from app.meeting.domain.meeting import Meeting as DomainMeeting
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus
 from app.meeting.infrastructure.model import Meeting as ORMMeeting
 from app.meeting.infrastructure.model import MeetingParticipant as ORMParticipant
 from app.shared.application.query_support_utils import build_query_support
+from app.shared.domain.datetime_types import VN_TZ, ensure_utc
 from app.shared.domain.query_support import (
     FilterCriterion,
     FilterOperator,
@@ -194,10 +195,16 @@ class MeetingRepository(BaseRepository[ORMMeeting, DomainMeeting]):
         return [self._to_domain(orm) for orm in orms]
 
     def get_by_date(self, target_date: date) -> list[DomainMeeting]:
+        day_start_utc = datetime.combine(
+            target_date, time.min, tzinfo=VN_TZ
+        ).astimezone(UTC)
+        day_end_utc = day_start_utc + timedelta(days=1)
+
         statement = (
             select(ORMMeeting)
             .where(
-                func.date(ORMMeeting.start_time) == target_date,
+                ORMMeeting.start_time >= day_start_utc,
+                ORMMeeting.start_time < day_end_utc,
             )
             .outerjoin(
                 ORMParticipant,
@@ -213,11 +220,18 @@ class MeetingRepository(BaseRepository[ORMMeeting, DomainMeeting]):
     def get_by_date_range(
         self, start_date: date, end_date: date
     ) -> list[DomainMeeting]:
+        range_start_utc = datetime.combine(
+            start_date, time.min, tzinfo=VN_TZ
+        ).astimezone(UTC)
+        range_end_utc = (
+            datetime.combine(end_date, time.min, tzinfo=VN_TZ) + timedelta(days=1)
+        ).astimezone(UTC)
+
         statement = (
             select(ORMMeeting)
             .where(
-                func.date(ORMMeeting.start_time) >= start_date,
-                func.date(ORMMeeting.start_time) <= end_date,
+                ORMMeeting.start_time >= range_start_utc,
+                ORMMeeting.start_time < range_end_utc,
             )
             .order_by(ORMMeeting.start_time.asc())
             .outerjoin(
@@ -315,19 +329,22 @@ class MeetingRepository(BaseRepository[ORMMeeting, DomainMeeting]):
 
     def get_present_participants_count(self, now: datetime) -> int:
         """
-        N_current: người đã check-in và chưa check-out (hoặc check-out sau now).
-        Chỉ tính những người check-in trong ngày hôm nay để tránh lỗi đọng dữ liệu cũ.
-        Và chỉ tính những người có status là JOINED (chưa checkout).
+        N_current: participants currently checked in today (Asia/Ho_Chi_Minh calendar day)
+        and not yet checked out (including late arrivals).
         """
-        start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        now_utc = ensure_utc(now)
+        today_vn = now_utc.astimezone(VN_TZ).date()
+        start_of_day = datetime.combine(today_vn, time.min, tzinfo=VN_TZ).astimezone(
+            UTC
+        )
 
         stmt = select(func.count(ORMParticipant.id)).where(
             ORMParticipant.check_in_at.is_not(None),
             ORMParticipant.check_in_at >= start_of_day,
-            ORMParticipant.status == ParticipantStatus.JOINED,
+            ORMParticipant.attendance_status == AttendanceStatus.CHECKED_IN,
             or_(
                 ORMParticipant.check_out_at.is_(None),
-                ORMParticipant.check_out_at > now,
+                ORMParticipant.check_out_at > now_utc,
             ),
         )
         result = self.session.scalars(stmt).first()

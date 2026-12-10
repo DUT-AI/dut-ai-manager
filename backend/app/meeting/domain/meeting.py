@@ -2,8 +2,13 @@ from datetime import datetime, timedelta
 
 from pydantic import Field
 
+from app.meeting.domain.attendance_policy import AttendancePolicy
 from app.meeting.domain.participant import MeetingParticipant
-from app.meeting.domain.value_objects import ParticipantRole, UserRef
+from app.meeting.domain.value_objects import (
+    ParticipantRole,
+    PunctualityStatus,
+    UserRef,
+)
 from app.shared.domain.base_entity import BaseAuditEntity
 from app.shared.domain.datetime_types import ensure_utc
 
@@ -78,12 +83,8 @@ class Meeting(BaseAuditEntity):
         return ensure_utc(current_time) > ensure_utc(self.end_time)
 
     def is_late(self, check_in_time: datetime) -> bool:
-        """Kiểm tra xem việc check-in có bị trễ hay không"""
-        if not self.require_check_in:
-            return False
-        ci = ensure_utc(check_in_time)
-        st = ensure_utc(self.start_time)
-        return ci > (st + timedelta(minutes=5))
+        """Kiểm tra xem việc check-in có bị trễ hay không (ủy quyền AttendancePolicy)."""
+        return AttendancePolicy.is_late(self, check_in_time)
 
     def calculate_available_seats(
         self,
@@ -92,13 +93,14 @@ class Meeting(BaseAuditEntity):
     ) -> int:
         """
         Tính số ghế khả dụng còn lại của buổi họp:
-        Ghế khả dụng = MAX_SEATS - (Số participant active không có đơn ABSENCE hợp lệ)
+        Ghế khả dụng = MAX_SEATS - (Số participant active không có đơn ABSENCE hợp lệ hoặc ABSENT_EXCUSED)
         """
         valid_absence_ids = absence_user_ids or set()
         active_participants = [
             p
             for p in self.participants
             if p.user_id not in valid_absence_ids
+            and p.punctuality_status != PunctualityStatus.ABSENT_EXCUSED
         ]
         occupied_count = len(active_participants)
         return max(0, max_seats - occupied_count)

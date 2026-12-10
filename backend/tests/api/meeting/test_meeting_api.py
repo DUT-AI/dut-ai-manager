@@ -5,9 +5,10 @@ and evaluation endpoints for both success and error branches (401, 403, 404, 422
 """
 
 import io
+import json
 import uuid
 from collections.abc import Callable, Generator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -287,8 +288,9 @@ def test_update_participant_status_success(
 ):
     """Admin cập nhật thủ công trạng thái của một người tham gia meeting."""
     payload = {
-        "status": "JOINED",
-        "check_in_at": datetime.now().isoformat(),
+        "attendance_status": "CHECKED_IN",
+        "punctuality_status": "LATE_EXCUSED",
+        "check_in_at": datetime.now(UTC).isoformat(),
     }
     res = admin_client.put(
         f"/api/v1/meetings/{test_meeting['id']}/participants/{mock_current_user.id}/status",
@@ -298,12 +300,33 @@ def test_update_participant_status_success(
     data = res.json()
     assert data["is_success"] is True
     assert data["data"]["user_id"] == mock_current_user.id
-    assert data["data"]["status"] == "JOINED"
+    assert data["data"]["attendance_status"] == "CHECKED_IN"
+    assert data["data"]["punctuality_status"] == "LATE_EXCUSED"
+    assert data["data"]["check_in_method"] == "ADMIN"
+    assert data["data"]["is_manual_override"] is True
+
+
+def test_update_participant_status_invalid_combination_returns_400(
+    admin_client, test_meeting, mock_current_user
+):
+    """Tổ hợp (attendance_status, punctuality_status) không hợp lệ trả về 400."""
+    payload = {
+        "attendance_status": "CHECKED_IN",
+        "punctuality_status": "ABSENT_EXCUSED",
+    }
+    res = admin_client.put(
+        f"/api/v1/meetings/{test_meeting['id']}/participants/{mock_current_user.id}/status",
+        json=payload,
+    )
+    assert res.status_code == 400
 
 
 def test_update_participant_status_not_found(admin_client, test_meeting):
     """Cập nhật participant không tồn tại trả về lỗi."""
-    payload = {"status": "JOINED"}
+    payload = {
+        "attendance_status": "CHECKED_IN",
+        "punctuality_status": "ON_TIME",
+    }
     res = admin_client.put(
         f"/api/v1/meetings/{test_meeting['id']}/participants/99999999/status",
         json=payload,
@@ -352,7 +375,7 @@ def test_check_in_with_card_no_meeting(admin_client, temp_user_factory):
 def test_check_in_with_card_success_flow(
     admin_client, db_engine, mock_current_user, active_meeting_for_checkin
 ):
-    """Quẹt thẻ thành công và quẹt lại lần 2 báo đã điểm danh."""
+    """Quẹt thẻ thành công (method=CARD) và quẹt lại lần 2 báo đã điểm danh."""
     card_code = f"CARD_FLOW_{uuid.uuid4().hex[:6]}"
     with db_engine.connect() as conn:
         conn.execute(
@@ -370,6 +393,13 @@ def test_check_in_with_card_success_flow(
     assert "X-Message" in res1.headers
     assert "diem danh thanh cong" in res1.headers["X-Message"]
 
+    detail_res = admin_client.get(f"/api/v1/meetings/{active_meeting_for_checkin['id']}")
+    assert detail_res.status_code == 200
+    trainers = detail_res.json()["data"]["trainers"]
+    me = next(p for p in trainers if p["user_id"] == mock_current_user.id)
+    assert me["attendance_status"] == "CHECKED_IN"
+    assert me["check_in_method"] == "CARD"
+
     # Quẹt lần 2: Đã điểm danh rồi
     res2 = admin_client.post(
         "/api/v1/meetings/check-in-with-card",
@@ -380,9 +410,132 @@ def test_check_in_with_card_success_flow(
     assert "da diem danh cho buoi hop" in res2.headers["X-Message"]
 
 
+def test_check_in_with_card_idempotent_for_late_excused_and_checked_out(
+    admin_client, db_engine, mock_current_user, active_meeting_for_checkin
+):
+    """Quẹt thẻ lặp khi đã CHECKED_IN (LATE_EXCUSED) hoặc CHECKED_OUT không ghi đè."""
+    card_code = f"CARD_IDEM_{uuid.uuid4().hex[:6]}"
+    with db_engine.connect() as conn:
+        conn.execute(
+            text("UPDATE users SET check_in_card_code = :card WHERE id = :uid"),
+            {"card": card_code, "uid": mock_current_user.id},
+        )
+        conn.commit()
+
+    mid = active_meeting_for_checkin["id"]
+    check_in_iso = (datetime.now(UTC) - timedelta(minutes=2)).isoformat()
+    put_res = admin_client.put(
+        f"/api/v1/meetings/{mid}/participants/{mock_current_user.id}/status",
+        json={
+            "attendance_status": "CHECKED_IN",
+            "punctuality_status": "LATE_EXCUSED",
+            "check_in_at": check_in_iso,
+        },
+    )
+    assert put_res.status_code == 200
+
+    res_repeat = admin_client.post(
+        "/api/v1/meetings/check-in-with-card",
+        json={"card_code": card_code},
+    )
+    assert res_repeat.status_code == 200
+    assert "da diem danh cho buoi hop" in res_repeat.headers["X-Message"]
+
+    detail1 = admin_client.get(f"/api/v1/meetings/{mid}").json()["data"]
+    p1 = next(p for p in detail1["trainers"] if p["user_id"] == mock_current_user.id)
+    assert p1["attendance_status"] == "CHECKED_IN"
+    assert p1["punctuality_status"] == "LATE_EXCUSED"
+
+    put_out = admin_client.put(
+        f"/api/v1/meetings/{mid}/participants/{mock_current_user.id}/status",
+        json={
+            "attendance_status": "CHECKED_OUT",
+            "punctuality_status": "LATE_EXCUSED",
+            "check_in_at": check_in_iso,
+            "check_out_at": datetime.now(UTC).isoformat(),
+        },
+    )
+    assert put_out.status_code == 200
+
+    res_repeat_out = admin_client.post(
+        "/api/v1/meetings/check-in-with-card",
+        json={"card_code": card_code},
+    )
+    assert res_repeat_out.status_code == 200
+    assert "da diem danh cho buoi hop" in res_repeat_out.headers["X-Message"]
+
+
+def test_check_in_with_card_closed_after_end_time(
+    admin_client, db_engine, mock_current_user
+):
+    """Buổi họp đã kết thúc (quá end_time) không cho phép check-in bằng thẻ."""
+    card_code = f"CARD_END_{uuid.uuid4().hex[:6]}"
+    with db_engine.connect() as conn:
+        conn.execute(
+            text("UPDATE users SET check_in_card_code = :card WHERE id = :uid"),
+            {"card": card_code, "uid": mock_current_user.id},
+        )
+        conn.commit()
+
+    now = datetime.now(UTC)
+    create_res = admin_client.post(
+        "/api/v1/meetings",
+        json={
+            "title": f"Ended Meeting {uuid.uuid4().hex[:6]}",
+            "start_time": (now - timedelta(minutes=70)).isoformat(),
+            "end_time": (now - timedelta(minutes=10)).isoformat(),
+            "require_check_in": True,
+            "enable_evaluation": False,
+            "trainer_ids": [mock_current_user.id],
+            "trainee_ids": [],
+        },
+    )
+    assert create_res.status_code == 201
+    mid = create_res.json()["data"]["id"]
+
+    try:
+        res = admin_client.post(
+            "/api/v1/meetings/check-in-with-card",
+            json={"card_code": card_code},
+        )
+        assert res.status_code == 200
+        assert "khong co buoi hop nao" in res.headers["X-Message"]
+    finally:
+        admin_client.delete(f"/api/v1/meetings/{mid}")
+
+
 # ---------------------------------------------------------------------------
 # CHECK-IN (FORM & FILE) AND CHECK-OUT
 # ---------------------------------------------------------------------------
+
+
+def test_check_in_form_requires_auth_and_permission(unauth_client, member_client):
+    """POST /meetings/check-in bắt buộc đăng nhập (401) và quyền CHECK_IN (403)."""
+    fake_image = io.BytesIO(b"fake-image-bytes")
+    res_unauth = unauth_client.post(
+        "/api/v1/meetings/check-in",
+        data={"user_ids": [1]},
+        files={"image": ("checkin.jpg", fake_image, "image/jpeg")},
+    )
+    assert res_unauth.status_code == 401
+
+    fake_image2 = io.BytesIO(b"fake-image-bytes")
+    res_forbidden = member_client.post(
+        "/api/v1/meetings/check-in",
+        data={"user_ids": [1]},
+        files={"image": ("checkin.jpg", fake_image2, "image/jpeg")},
+    )
+    assert res_forbidden.status_code == 403
+
+
+def test_check_out_requires_auth_and_permission(unauth_client, member_client):
+    """POST /meetings/check-out bắt buộc đăng nhập (401) và quyền CHECK_IN (403)."""
+    payload = {"user_id": 1, "client_time": datetime.now(UTC).isoformat()}
+    res_unauth = unauth_client.post("/api/v1/meetings/check-out", json=payload)
+    assert res_unauth.status_code == 401
+
+    res_forbidden = member_client.post("/api/v1/meetings/check-out", json=payload)
+    assert res_forbidden.status_code == 403
 
 
 @patch(
@@ -425,21 +578,29 @@ def test_check_out_not_checked_in_returns_400(admin_client, temp_user_factory):
 
 def test_check_out_success(admin_client, mock_current_user, active_meeting_for_checkin):
     """Check-out khỏi buổi họp thành công sau khi đã điểm danh."""
-    # Bước 1: Set trạng thái sang JOINED có check_in_at
-    admin_client.put(
+    # Bước 1: Set trạng thái sang CHECKED_IN có check_in_at
+    put_res = admin_client.put(
         f"/api/v1/meetings/{active_meeting_for_checkin['id']}/participants/{mock_current_user.id}/status",
-        json={"status": "JOINED", "check_in_at": datetime.now().isoformat()},
+        json={
+            "attendance_status": "CHECKED_IN",
+            "punctuality_status": "LATE_UNEXCUSED",
+            "check_in_at": (datetime.now(UTC) - timedelta(minutes=5)).isoformat(),
+        },
     )
+    assert put_res.status_code == 200
 
     # Bước 2: Thực hiện check-out
     payload = {
         "user_id": mock_current_user.id,
-        "client_time": datetime.now().isoformat(),
+        "client_time": datetime.now(UTC).isoformat(),
     }
     res = admin_client.post("/api/v1/meetings/check-out", json=payload)
     assert res.status_code == 200
     res_data = res.json()
     assert res_data["is_success"] is True
+    assert res_data["data"][0]["attendance_status"] == "CHECKED_OUT"
+    assert res_data["data"][0]["punctuality_status"] == "LATE_UNEXCUSED"
+    assert res_data["data"][0]["check_in_method"] == "ADMIN"
 
 
 # ---------------------------------------------------------------------------
@@ -540,11 +701,15 @@ def test_submit_trainee_evaluation_success(admin_client, mock_current_user, db_s
     meeting_id = create_res.json()["data"]["id"]
 
     try:
-        # Bước 1: Trainee cập nhật trạng thái đã tham gia (JOINED)
-        admin_client.put(
+        # Bước 1: Trainee cập nhật trạng thái đã tham gia (CHECKED_IN)
+        put_res = admin_client.put(
             f"/api/v1/meetings/{meeting_id}/participants/{mock_current_user.id}/status",
-            json={"status": "JOINED"},
+            json={
+                "attendance_status": "CHECKED_IN",
+                "punctuality_status": "ON_TIME",
+            },
         )
+        assert put_res.status_code == 200
 
         # Bước 2: Gửi đánh giá Trainer
         payload = {
@@ -726,9 +891,139 @@ def test_assigned_trainer_has_full_management_and_evaluation_permission(
         # Member (Trainer của meeting) cập nhật trạng thái participant -> Thành công
         status_res = member_client.put(
             f"/api/v1/meetings/{meeting_id}/participants/{member_user.id}/status",
-            json={"status": "JOINED"},
+            json={
+                "attendance_status": "CHECKED_IN",
+                "punctuality_status": "ON_TIME",
+            },
         )
         assert status_res.status_code == 200
         assert status_res.json()["is_success"] is True
     finally:
         admin_client.delete(f"/api/v1/meetings/{meeting_id}")
+
+
+def test_meeting_detail_pending_permission_and_batch_check_in(
+    admin_client, member_client, member_user, temp_user_factory, db_session
+):
+    """GET /meetings/{id} trả về đơn LATE chờ và POST batch-check-in cập nhật đúng."""
+    other_trainer_uid = get_or_create_secondary_user(db_session, member_user.id)
+    u_normal = temp_user_factory("Batch Normal", "batch_normal", None)
+    u_absent = temp_user_factory("Batch Absent", "batch_absent", None)
+    u_late = temp_user_factory("Batch Late", "batch_late", None)
+
+    now = datetime.now(UTC)
+    start_dt = now + timedelta(minutes=15)
+    end_dt = now + timedelta(minutes=75)
+    expected_arrival = start_dt + timedelta(minutes=20)
+
+    create_res = admin_client.post(
+        "/api/v1/meetings",
+        json={
+            "title": f"Batch Checkin Meeting {uuid.uuid4().hex[:6]}",
+            "start_time": start_dt.isoformat(),
+            "end_time": end_dt.isoformat(),
+            "require_check_in": True,
+            "enable_evaluation": False,
+            "trainer_ids": [other_trainer_uid],
+            "trainee_ids": [u_normal, u_absent, u_late],
+        },
+    )
+    assert create_res.status_code == 201
+    mid = create_res.json()["data"]["id"]
+    perm_id: int | None = None
+
+    try:
+        # Đổi created_by để member_user (dùng chung id với mock_current_user) không phải creator/trainer
+        db_session.execute(
+            text("UPDATE meetings SET created_by = :uid WHERE id = :mid"),
+            {"uid": other_trainer_uid, "mid": mid},
+        )
+        db_session.commit()
+
+        # Đánh dấu u_absent là ABSENT_EXCUSED nhưng vẫn NOT_CHECKED_IN
+        absent_res = admin_client.put(
+            f"/api/v1/meetings/{mid}/participants/{u_absent}/status",
+            json={
+                "attendance_status": "NOT_CHECKED_IN",
+                "punctuality_status": "ABSENT_EXCUSED",
+            },
+        )
+        assert absent_res.status_code == 200
+
+        # Tạo đơn LATE đang hiệu lực cho u_late
+        late_payload = json.dumps(
+            {
+                "category": "LATE",
+                "meeting_id": mid,
+                "start_time": expected_arrival.isoformat(),
+            }
+        )
+        perm_row = db_session.execute(
+            text(
+                "INSERT INTO permission_requests "
+                "(category, note, payload, is_deleted, created_by, created_at, updated_at) "
+                "VALUES ('LATE', 'Xin đi trễ 20p', CAST(:payload AS json), false, :uid, NOW(), NOW()) "
+                "RETURNING id"
+            ),
+            {"payload": late_payload, "uid": u_late},
+        ).fetchone()
+        db_session.commit()
+        assert perm_row is not None
+        perm_id = perm_row[0]
+
+        # Kiểm tra GET /meetings/{id} trả về đầy đủ 2-dim fields + pending LATE metadata
+        detail_res = admin_client.get(f"/api/v1/meetings/{mid}")
+        assert detail_res.status_code == 200
+        detail_data = detail_res.json()["data"]
+        trainees_by_uid = {p["user_id"]: p for p in detail_data["trainees"]}
+
+        late_p = trainees_by_uid[u_late]
+        assert late_p["attendance_status"] == "NOT_CHECKED_IN"
+        assert late_p["punctuality_status"] == "PENDING"
+        assert late_p["check_in_method"] is None
+        assert late_p["is_manual_override"] is False
+        assert late_p["pending_permission_category"] == "LATE"
+        assert late_p["expected_arrival_time"] is not None
+
+        normal_p = trainees_by_uid[u_normal]
+        assert normal_p["pending_permission_category"] is None
+        assert normal_p["expected_arrival_time"] is None
+
+        # Member không sở hữu meeting bị chặn 403
+        forbidden_res = member_client.post(
+            f"/api/v1/meetings/{mid}/participants/batch-check-in",
+            json={},
+        )
+        assert forbidden_res.status_code == 403
+
+        # Admin thực hiện batch-check-in (chỉ bỏ qua ABSENT_EXCUSED, bao gồm u_late)
+        batch_res = admin_client.post(
+            f"/api/v1/meetings/{mid}/participants/batch-check-in",
+            json={},
+        )
+        assert batch_res.status_code == 200
+        batch_data = batch_res.json()["data"]
+        checked_uids = {p["user_id"] for p in batch_data}
+        assert {other_trainer_uid, u_normal, u_late} == checked_uids
+        assert u_absent not in checked_uids
+        for p in batch_data:
+            assert p["attendance_status"] == "CHECKED_IN"
+            assert p["punctuality_status"] == "ON_TIME"
+            assert p["check_in_method"] == "ADMIN"
+            assert p["is_manual_override"] is True
+
+        # Kiểm tra lại chi tiết: u_absent giữ nguyên NOT_CHECKED_IN + ABSENT_EXCUSED
+        after_detail = admin_client.get(f"/api/v1/meetings/{mid}").json()["data"]
+        after_by_uid = {p["user_id"]: p for p in after_detail["trainees"]}
+        assert after_by_uid[u_absent]["attendance_status"] == "NOT_CHECKED_IN"
+        assert after_by_uid[u_absent]["punctuality_status"] == "ABSENT_EXCUSED"
+        assert after_by_uid[u_late]["attendance_status"] == "CHECKED_IN"
+        assert after_by_uid[u_late]["check_in_method"] == "ADMIN"
+    finally:
+        if perm_id is not None:
+            db_session.execute(
+                text("DELETE FROM permission_requests WHERE id = :pid"),
+                {"pid": perm_id},
+            )
+            db_session.commit()
+        admin_client.delete(f"/api/v1/meetings/{mid}")

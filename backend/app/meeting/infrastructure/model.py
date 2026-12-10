@@ -29,9 +29,11 @@ from app.meeting.domain.entity import (
 )
 from app.meeting.domain.entity import MeetingParticipant as MeetingParticipantEntity
 from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    CheckInMethod,
     EvaluationType,
     ParticipantRole,
-    ParticipantStatus,
+    PunctualityStatus,
 )
 from app.shared.infrastructure.base_model import (
     Base,
@@ -141,6 +143,11 @@ class MeetingParticipant(SQLAlchemyAuditTimestampMixin, Base):
     __tablename__ = "meeting_participants"
     __table_args__ = (
         Index("ix_meeting_participants_meeting_role", "meeting_id", "role"),
+        UniqueConstraint(
+            "meeting_id",
+            "user_id",
+            name="uq_meeting_participants_meeting_user",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -149,17 +156,35 @@ class MeetingParticipant(SQLAlchemyAuditTimestampMixin, Base):
     role: Mapped[str] = mapped_column(
         String(50), default=ParticipantRole.TRAINEE.value, nullable=False, index=True
     )
+    attendance_status: Mapped[AttendanceStatus] = mapped_column(
+        String(30),
+        default=AttendanceStatus.NOT_CHECKED_IN,
+        nullable=False,
+        index=True,
+    )
+    punctuality_status: Mapped[PunctualityStatus] = mapped_column(
+        String(30),
+        default=PunctualityStatus.PENDING,
+        nullable=False,
+        index=True,
+    )
+    check_in_method: Mapped[CheckInMethod | None] = mapped_column(
+        String(20), default=None, nullable=True
+    )
+    is_manual_override: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
     check_in_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
     check_out_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
-    status: Mapped[ParticipantStatus] = mapped_column(
-        String(50), default=ParticipantStatus.NOT_JOINED
-    )
     link_image: Mapped[str | None] = mapped_column(String(500), default=None)
-    client_event_id: Mapped[str | None] = mapped_column(
+    check_in_event_id: Mapped[str | None] = mapped_column(
+        String(255), default=None, index=True
+    )
+    check_out_event_id: Mapped[str | None] = mapped_column(
         String(255), default=None, index=True
     )
 
@@ -188,13 +213,21 @@ class MeetingParticipant(SQLAlchemyAuditTimestampMixin, Base):
         return MeetingParticipantEntity(
             id=self.id,
             meeting_id=self.meeting_id,
-            user_id=self.user_id or 0,
+            user_id=self.user_id,
             role=participant_role,
+            attendance_status=AttendanceStatus(self.attendance_status),
+            punctuality_status=PunctualityStatus(self.punctuality_status),
+            check_in_method=(
+                CheckInMethod(self.check_in_method)
+                if self.check_in_method is not None
+                else None
+            ),
+            is_manual_override=bool(self.is_manual_override),
             check_in_at=self.check_in_at,
             check_out_at=self.check_out_at,
-            status=self.status or ParticipantStatus.NOT_JOINED,
             link_image=self.link_image,
-            client_event_id=self.client_event_id,
+            check_in_event_id=self.check_in_event_id,
+            check_out_event_id=self.check_out_event_id,
             user=user_ref,
             created_at=self.created_at or datetime.now(UTC),
             updated_at=self.updated_at or datetime.now(UTC),
@@ -207,18 +240,22 @@ class MeetingParticipant(SQLAlchemyAuditTimestampMixin, Base):
         role_str = (
             entity.role.value
             if isinstance(entity.role, ParticipantRole)
-            else (entity.role or ParticipantRole.TRAINEE.value)
+            else str(entity.role)
         )
         return cls(
             id=entity.id,
             meeting_id=entity.meeting_id,
             user_id=entity.user_id,
             role=role_str,
+            attendance_status=entity.attendance_status,
+            punctuality_status=entity.punctuality_status,
+            check_in_method=entity.check_in_method,
+            is_manual_override=entity.is_manual_override,
             check_in_at=entity.check_in_at,
             check_out_at=entity.check_out_at,
-            status=entity.status,
             link_image=entity.link_image,
-            client_event_id=entity.client_event_id,
+            check_in_event_id=entity.check_in_event_id,
+            check_out_event_id=entity.check_out_event_id,
         )
 
 

@@ -3,10 +3,6 @@ from datetime import date
 from sqlalchemy import desc, extract, func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.meeting.domain.value_objects import ParticipantStatus
-from app.meeting.infrastructure.model import (
-    MeetingParticipant as ORMParticipant,
-)
 from app.permission_request.domain.entity import PermissionRequest as DomainEntity
 from app.permission_request.domain.value_objects import RequestCategory
 from app.permission_request.infrastructure.model import PermissionRequest as ORMModel
@@ -150,6 +146,19 @@ class PermissionRequestRepository(BaseRepository[ORMModel, DomainEntity]):
         )
         return self.session.scalars(stmt).unique().first()
 
+    def get_by_id_including_deleted(self, request_id: int) -> DomainEntity | None:
+        """Fetch a permission request by ID regardless of soft-delete status."""
+        stmt = (
+            select(ORMModel)
+            .options(
+                joinedload(ORMModel.creator),
+                joinedload(ORMModel.updater),
+            )
+            .where(ORMModel.id == request_id)
+        )
+        row = self.session.scalars(stmt).unique().first()
+        return row.to_entity() if row else None
+
     def get_requests_for_meetings(
         self, meeting_ids: list[int], user_ids: list[int]
     ) -> list[DomainEntity]:
@@ -158,7 +167,7 @@ class PermissionRequestRepository(BaseRepository[ORMModel, DomainEntity]):
             return []
 
         stmt = select(ORMModel).where(
-            ORMModel.is_deleted == False,  # noqa: E712
+            ORMModel.is_deleted.is_(False),
             ORMModel.created_by.in_(user_ids),
         )
         if meeting_ids:
@@ -166,8 +175,48 @@ class PermissionRequestRepository(BaseRepository[ORMModel, DomainEntity]):
                 ORMModel.payload["meeting_id"].as_integer().in_(meeting_ids),
             )
 
+        stmt = stmt.order_by(ORMModel.created_at.desc(), ORMModel.id.desc())
         rows = self.session.scalars(stmt).unique().all()
         return [r.to_entity() for r in rows]
+
+    def _query_active_meeting_requests(
+        self,
+        meeting_id: int,
+        user_id: int | None = None,
+        exclude_request_id: int | None = None,
+    ) -> list[DomainEntity]:
+        """Query active ABSENCE/LATE requests for a meeting with optional filters."""
+        stmt = select(ORMModel).where(
+            ORMModel.is_deleted.is_(False),
+            ORMModel.category.in_([RequestCategory.ABSENCE, RequestCategory.LATE]),
+            ORMModel.payload["meeting_id"].as_integer() == meeting_id,
+        )
+        if user_id is not None:
+            stmt = stmt.where(ORMModel.created_by == user_id)
+        if exclude_request_id is not None:
+            stmt = stmt.where(ORMModel.id != exclude_request_id)
+        stmt = stmt.order_by(ORMModel.created_at.desc(), ORMModel.id.desc())
+        rows = self.session.scalars(stmt).unique().all()
+        return [r.to_entity() for r in rows]
+
+    def get_active_meeting_requests(
+        self,
+        user_id: int,
+        meeting_id: int,
+        exclude_request_id: int | None = None,
+    ) -> list[DomainEntity]:
+        """Return active ABSENCE/LATE requests for a user in a meeting."""
+        return self._query_active_meeting_requests(
+            meeting_id=meeting_id,
+            user_id=user_id,
+            exclude_request_id=exclude_request_id,
+        )
+
+    def get_active_meeting_requests_by_meeting(
+        self, meeting_id: int
+    ) -> list[DomainEntity]:
+        """Batch-load all active ABSENCE/LATE requests for a meeting."""
+        return self._query_active_meeting_requests(meeting_id=meeting_id)
 
     def get_absence_user_ids_by_meeting(self, meeting_id: int) -> set[int]:
         """Lấy danh sách user_id có đơn xin vắng (ABSENCE) của một meeting."""
@@ -204,43 +253,6 @@ class PermissionRequestRepository(BaseRepository[ORMModel, DomainEntity]):
         return self.get_absence_user_ids_by_meeting(
             meeting_id
         ) | self.get_transferred_out_user_ids_by_meeting(meeting_id)
-
-    def mark_participant_excused(self, meeting_id: int, user_id: int) -> None:
-        """Đánh dấu participant trong meeting_participants thành ABSENT_EXCUSED."""
-
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id,
-            ORMParticipant.user_id == user_id,
-        )
-        p = self.session.scalars(stmt).first()
-        if p:
-            p.status = ParticipantStatus.ABSENT_EXCUSED
-            self.session.flush()
-
-    def mark_participant_late_excused(self, meeting_id: int, user_id: int) -> None:
-        """Đánh dấu participant thành LATE_EXCUSED nếu chưa check-in."""
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id,
-            ORMParticipant.user_id == user_id,
-        )
-        p = self.session.scalars(stmt).first()
-        if p and p.status == ParticipantStatus.NOT_JOINED:
-            p.status = ParticipantStatus.LATE_EXCUSED
-            self.session.flush()
-
-    def revert_participant_excused(self, meeting_id: int, user_id: int) -> None:
-        """Khôi phục participant về NOT_JOINED nếu không còn đơn vắng/trễ."""
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id,
-            ORMParticipant.user_id == user_id,
-        )
-        p = self.session.scalars(stmt).first()
-        if p and p.status in (
-            ParticipantStatus.ABSENT_EXCUSED,
-            ParticipantStatus.LATE_EXCUSED,
-        ):
-            p.status = ParticipantStatus.NOT_JOINED
-            self.session.flush()
 
     def cancel_active_requests_by_meeting(self, user_id: int, meeting_id: int) -> int:
         """Hủy mềm (is_deleted = True) các đơn xin vắng/trễ của user tại meeting_id."""

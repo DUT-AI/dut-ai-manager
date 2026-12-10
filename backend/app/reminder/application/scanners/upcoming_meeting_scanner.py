@@ -7,7 +7,7 @@ and have not yet checked in, automatically excluding excused absences and comple
 
 from datetime import datetime, timedelta
 
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.meeting.infrastructure.repository import MeetingRepository
 from app.reminder.application.scanners.base_scanner import (
     BaseTaskScanner,
@@ -41,22 +41,16 @@ class UpcomingMeetingTaskScanner(BaseTaskScanner):
                 continue
 
             for p in meeting.participants:
-                # 1. Bỏ qua thành viên đã điểm danh hoặc đã hoàn thành
-                if p.status in (
-                    ParticipantStatus.JOINED,
-                    ParticipantStatus.COMPLETED,
+                # 1. Bỏ qua thành viên đã điểm danh, đã hoàn thành hoặc đã chốt vắng mặt
+                if p.attendance_status in (
+                    AttendanceStatus.CHECKED_IN,
+                    AttendanceStatus.CHECKED_OUT,
+                    AttendanceStatus.ABSENT,
                 ):
                     continue
 
-                # 3. Bỏ qua thành viên đã được duyệt đơn xin vắng sinh hoạt (ABSENT_EXCUSED)
-                if p.status == ParticipantStatus.ABSENT_EXCUSED:
-                    continue
-
-                # 4. Bỏ qua nếu có trạng thái trễ có phép nhưng thực tế đã check-in
-                if (
-                    p.status == ParticipantStatus.LATE_EXCUSED
-                    and p.check_in_at is not None
-                ):
+                # 2. Bỏ qua thành viên đã được duyệt đơn xin vắng sinh hoạt (ABSENT_EXCUSED)
+                if p.punctuality_status == PunctualityStatus.ABSENT_EXCUSED:
                     continue
 
                 candidates.append(

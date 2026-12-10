@@ -8,13 +8,17 @@ from app.meeting.domain.events import (
     ParticipantAbsenceRecorded,
     ParticipantLateRecorded,
 )
-from app.meeting.domain.value_objects import ParticipantStatus
-from app.meeting.infrastructure.repository import ParticipantRepository
 from app.permission_request.domain.value_objects import RequestCategory
 from app.permission_request.infrastructure.repository import PermissionRequestRepository
 from app.shared.application.event_handler import EventHandler
-from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.datetime_types import (
+    DEFAULT_TIMEZONE,
+    ensure_utc,
+    format_user_time_with_offset,
+)
+from app.user.infrastructure.repository import UserRepository
 from app.violation.application.create_violation_use_case import CreateViolationUseCase
+from app.violation.infrastructure.repository import ViolationRepository
 
 
 class AutomatedViolationHandler(EventHandler):
@@ -27,11 +31,13 @@ class AutomatedViolationHandler(EventHandler):
         self,
         create_violation_use_case: CreateViolationUseCase,
         permission_repo: PermissionRequestRepository,
-        participant_repo: ParticipantRepository,
+        user_repo: UserRepository,
+        violation_repo: ViolationRepository,
     ):
         self.create_violation_use_case = create_violation_use_case
         self.permission_repo = permission_repo
-        self.participant_repo = participant_repo
+        self.user_repo = user_repo
+        self.violation_repo = violation_repo
 
     async def handle(self, event):
         """Điều hướng sự kiện đến phương thức xử lý tương ứng."""
@@ -45,7 +51,7 @@ class AutomatedViolationHandler(EventHandler):
     async def _handle_meeting_absence(
         self, event: ParticipantAbsenceRecorded | MeetingAbsenceDetected
     ):
-        """Xử lý vắng họp: tra cứu đơn xin vắng, cập nhật trạng thái và tạo vi phạm nếu không phép."""
+        """Xử lý vắng họp: tra cứu đơn xin vắng và tạo vi phạm nếu không phép (idempotent)."""
         now = datetime.now(UTC)
         logger.info(
             f"🔍 [ViolationHandler] Processing absence for user {event.user_id} in meeting {event.meeting_id}"
@@ -62,33 +68,20 @@ class AutomatedViolationHandler(EventHandler):
             logger.info(
                 f"✅ [ViolationHandler] User {event.user_id} vắng có phép tại '{event.meeting_title}'"
             )
-            try:
-                self.participant_repo.update_participant_status(
-                    meeting_id=event.meeting_id,
-                    user_id=event.user_id,
-                    status=ParticipantStatus.ABSENT_EXCUSED,
-                )
-            except Exception as e:
-                logger.warning(f"Could not update participant status: {e}")
             return
 
-        # Vắng không phép -> Tạo vi phạm
-        try:
-            self.participant_repo.update_participant_status(
-                meeting_id=event.meeting_id,
-                user_id=event.user_id,
-                status=ParticipantStatus.ABSENT_UNEXCUSED,
-            )
-        except Exception as e:
-            logger.warning(
-                f"Could not update participant status for user {event.user_id} in meeting {event.meeting_id}: {e}. Skipping violation creation."
-            )
-            return
-
+        # Vắng không phép -> Kiểm tra idempotency trước khi tạo vi phạm
         reason = f"Vắng sinh hoạt: {event.meeting_title} (Không xin phép)"
+        if self.violation_repo.exists_by_user_and_reason(event.user_id, reason):
+            logger.info(
+                f"⏭️ [ViolationHandler] Absence violation already exists for user {event.user_id}, skipping"
+            )
+            return
+
         occurrence_date = (
             ensure_utc(event.start_time)
-            if getattr(event, "start_time", None) is not None
+            if isinstance(event, ParticipantAbsenceRecorded)
+            and event.start_time is not None
             else now
         )
         await self.create_violation_use_case.execute(
@@ -104,7 +97,6 @@ class AutomatedViolationHandler(EventHandler):
 
     async def _handle_meeting_late(self, event: ParticipantLateRecorded):
         """Xử lý đi trễ: tra cứu đơn xin trễ, đối soát thời gian và tạo vi phạm nếu trễ không phép."""
-        now = datetime.now(UTC)
         logger.info(
             f"🔍 [ViolationHandler] Processing late arrival for user {event.user_id} in meeting {event.meeting_id}"
         )
@@ -117,24 +109,14 @@ class AutomatedViolationHandler(EventHandler):
         )
 
         if late_req is None:
-            try:
-                self.participant_repo.update_participant_status(
-                    meeting_id=event.meeting_id,
-                    user_id=event.user_id,
-                    status=ParticipantStatus.LATE_UNEXCUSED,
-                )
-            except Exception as e:
-                logger.warning(
-                    f"Could not update participant status for user {event.user_id} in meeting {event.meeting_id}: {e}. Skipping violation creation."
+            reason = f"Đi trễ sinh hoạt: {event.meeting_title} (Không xin phép)"
+            if self.violation_repo.exists_by_user_and_reason(event.user_id, reason):
+                logger.info(
+                    f"⏭️ [ViolationHandler] Unexcused late violation already exists for user {event.user_id}, skipping"
                 )
                 return
 
-            reason = f"Đi trễ sinh hoạt: {event.meeting_title} (Không xin phép)"
-            occurrence_date = (
-                ensure_utc(event.check_in_at)
-                if getattr(event, "check_in_at", None) is not None
-                else now
-            )
+            occurrence_date = ensure_utc(event.check_in_at)
             await self.create_violation_use_case.execute(
                 user_ids=[event.user_id],
                 reason=reason,
@@ -150,17 +132,8 @@ class AutomatedViolationHandler(EventHandler):
         # Có đơn xin đi trễ -> Kiểm tra thời gian
         is_within_limit = True
         if late_req.start_time:
-            # Chuẩn hóa về UTC timezone-aware để so sánh chính xác
-            limit_time = (
-                late_req.start_time
-                if late_req.start_time.tzinfo is not None
-                else late_req.start_time.replace(tzinfo=UTC)
-            )
-            check_in_time = (
-                event.check_in_at
-                if event.check_in_at.tzinfo is not None
-                else event.check_in_at.replace(tzinfo=UTC)
-            )
+            limit_time = ensure_utc(late_req.start_time)
+            check_in_time = ensure_utc(event.check_in_at)
             if check_in_time > limit_time:
                 is_within_limit = False
 
@@ -168,51 +141,35 @@ class AutomatedViolationHandler(EventHandler):
             logger.info(
                 f"✅ [ViolationHandler] User {event.user_id} đi trễ có phép tại '{event.meeting_title}'"
             )
-            if self.participant_repo:
-                try:
-                    self.participant_repo.update_participant_status(
-                        meeting_id=event.meeting_id,
-                        user_id=event.user_id,
-                        status=ParticipantStatus.LATE_EXCUSED,
-                    )
-                except Exception as e:
-                    logger.warning(f"Could not update participant status: {e}")
-        else:
-            try:
-                self.participant_repo.update_participant_status(
-                    meeting_id=event.meeting_id,
-                    user_id=event.user_id,
-                    status=ParticipantStatus.LATE_UNEXCUSED,
-                )
-            except Exception as e:
-                logger.warning(
-                    f"Could not update participant status for user {event.user_id} in meeting {event.meeting_id}: {e}. Skipping violation creation."
-                )
-                return
+            return
 
-            limit_str = (
-                late_req.start_time.strftime("%H:%M")
-                if late_req.start_time
-                else "thời gian quy định"
-            )
-            reason = (
-                f"Đi trễ hơn thời gian xin phép ({limit_str}): {event.meeting_title}"
-            )
-            occurrence_date = (
-                ensure_utc(event.check_in_at)
-                if getattr(event, "check_in_at", None) is not None
-                else now
-            )
-            await self.create_violation_use_case.execute(
-                user_ids=[event.user_id],
-                reason=reason,
-                date=occurrence_date,
-                is_system=True,
-                system_user_id=None,
-            )
+        user = self.user_repo.get_by_id(event.user_id)
+        user_tz = user.timezone if user and user.timezone else DEFAULT_TIMEZONE
+        limit_str = (
+            format_user_time_with_offset(late_req.start_time, user_tz)
+            if late_req.start_time
+            else "thời gian quy định"
+        )
+        reason = (
+            f"Đi trễ hơn thời gian xin phép ({limit_str}): {event.meeting_title}"
+        )
+        if self.violation_repo.exists_by_user_and_reason(event.user_id, reason):
             logger.info(
-                f"🚨 [ViolationHandler] Created exceeded late violation for user {event.user_id}"
+                f"⏭️ [ViolationHandler] Exceeded late violation already exists for user {event.user_id}, skipping"
             )
+            return
+
+        occurrence_date = ensure_utc(event.check_in_at)
+        await self.create_violation_use_case.execute(
+            user_ids=[event.user_id],
+            reason=reason,
+            date=occurrence_date,
+            is_system=True,
+            system_user_id=None,
+        )
+        logger.info(
+            f"🚨 [ViolationHandler] Created exceeded late violation for user {event.user_id}"
+        )
 
     async def _handle_homework_overdue(self, event: HomeworkOverdueDetected):
         """Xử lý bài tập quá hạn và tạo vi phạm."""
@@ -222,9 +179,7 @@ class AutomatedViolationHandler(EventHandler):
         )
         reason_msg = event.reason or f"Quá hạn nộp bài tập: {event.homework_title}"
         occurrence_date = (
-            ensure_utc(event.deadline)
-            if getattr(event, "deadline", None) is not None
-            else now
+            ensure_utc(event.deadline) if event.deadline is not None else now
         )
         await self.create_violation_use_case.execute(
             user_ids=[event.user_id],

@@ -1,14 +1,16 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import cast
 
 from loguru import logger
 
 from app.meeting.domain.events import ParticipantCheckedIn
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, CheckInMethod
 from app.meeting.infrastructure.repository import (
     MeetingRepository,
     ParticipantRepository,
 )
+from app.permission_request.domain.value_objects import RequestCategory
+from app.permission_request.infrastructure.repository import PermissionRequestRepository
 from app.shared.domain.event_bus import DomainEvent, EventBus
 from app.shared.infrastructure.audio_utils import downsample_wav_to_16k_mono
 from app.shared.infrastructure.minio_service import MinioService
@@ -24,6 +26,7 @@ class CheckInWithCardUseCase:
         user_repo: UserRepository,
         participant_repo: ParticipantRepository,
         meeting_repo: MeetingRepository,
+        permission_repo: PermissionRequestRepository,
         tts_service: TTSService,
         minio_service: MinioService,
         event_bus: type[EventBus] = EventBus,
@@ -31,6 +34,7 @@ class CheckInWithCardUseCase:
         self.user_repo = user_repo
         self.participant_repo = participant_repo
         self.meeting_repo = meeting_repo
+        self.permission_repo = permission_repo
         self.tts_service = tts_service
         self.minio_service = minio_service
         self.event_bus = event_bus
@@ -65,13 +69,10 @@ class CheckInWithCardUseCase:
         assert uid is not None
 
         now = datetime.now(UTC)
-        half_hour = timedelta(minutes=30)
-        window_start = now - half_hour
-        window_end = now + half_hour
 
-        # 2. Tìm participant kèm meeting đã được JOIN sẵn (không cần query lại bảng meetings)
-        participant = self.participant_repo.find_participation_in_time_window(
-            uid, window_start, window_end, now
+        # 2. Tìm participant trong cửa sổ [start_time - 30m, end_time]
+        participant = self.participant_repo.find_check_in_participation(
+            uid, now, early_window_minutes=30
         )
         if not participant or participant.meeting_id is None:
             msg = "không có buổi họp nào trong vòng 30 phút"
@@ -96,10 +97,9 @@ class CheckInWithCardUseCase:
             )
             return msg, audio
 
-        if participant.status == ParticipantStatus.COMPLETED or (
-            participant.status
-            in (ParticipantStatus.JOINED, ParticipantStatus.LATE_UNEXCUSED)
-            and participant.check_in_at is not None
+        if participant.attendance_status in (
+            AttendanceStatus.CHECKED_IN,
+            AttendanceStatus.CHECKED_OUT,
         ):
             msg = "bạn đã điểm danh cho buổi họp rồi"
             text_to_speech = f"Xin chào {user.name}, bạn đã điểm danh cho buổi họp rồi"
@@ -109,9 +109,23 @@ class CheckInWithCardUseCase:
             )
             return msg, audio
 
+        active_requests = self.permission_repo.get_active_meeting_requests(
+            uid, participant.meeting_id
+        )
+        late_expected_arrival = next(
+            (
+                req.start_time
+                for req in active_requests
+                if req.category == RequestCategory.LATE and req.start_time is not None
+            ),
+            None,
+        )
+
         success, err_msg, is_late = participant.record_check_in(
+            meeting=meeting,
             check_in_time=now,
-            meeting_start_time=meeting.start_time,
+            method=CheckInMethod.CARD,
+            late_expected_arrival=late_expected_arrival,
         )
         if not success:
             msg = f"Xin chào {user.name}, {err_msg}"

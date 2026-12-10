@@ -1,12 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import and_, case, desc, extract, select
+from sqlalchemy import and_, asc, case, desc, extract, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.meeting.domain.participant import MeetingParticipant as DomainParticipant
-from app.meeting.domain.value_objects import ParticipantRole, ParticipantStatus
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    ParticipantRole,
+    PunctualityStatus,
+)
 from app.meeting.infrastructure.model import Meeting as ORMMeeting
 from app.meeting.infrastructure.model import MeetingParticipant as ORMParticipant
+from app.shared.domain.datetime_types import ensure_utc
 from app.shared.infrastructure.base_repository import BaseRepository
 
 
@@ -17,6 +22,62 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
     def _to_domain(self, orm: ORMParticipant) -> DomainParticipant:
         return orm.to_entity()
 
+    def _build_check_in_window_stmt(
+        self,
+        user_id: int,
+        check_in_time: datetime,
+        early_window_minutes: int = 30,
+    ):
+        ci = ensure_utc(check_in_time)
+        ongoing_expr = and_(
+            ORMMeeting.start_time <= ci,
+            ORMMeeting.end_time >= ci,
+        )
+        return (
+            select(ORMParticipant)
+            .join(ORMMeeting, ORMMeeting.id == ORMParticipant.meeting_id)
+            .where(
+                ORMParticipant.user_id == user_id,
+                ORMMeeting.start_time <= ci + timedelta(minutes=early_window_minutes),
+                ORMMeeting.end_time >= ci,
+            )
+            .options(
+                joinedload(ORMParticipant.user),
+                joinedload(ORMParticipant.meeting),
+            )
+            .order_by(case({ongoing_expr: 0}, else_=1), asc(ORMMeeting.start_time))
+        )
+
+    def find_check_in_participation(
+        self,
+        user_id: int,
+        check_in_time: datetime,
+        early_window_minutes: int = 30,
+    ) -> DomainParticipant | None:
+        """Find highest-priority meeting participation in [start_time - 30m, end_time]."""
+        stmt = self._build_check_in_window_stmt(
+            user_id=user_id,
+            check_in_time=check_in_time,
+            early_window_minutes=early_window_minutes,
+        ).limit(1)
+        orm = self.session.scalars(stmt).first()
+        return self._to_domain(orm) if orm else None
+
+    def find_all_check_in_participations(
+        self,
+        user_id: int,
+        check_in_time: datetime,
+        early_window_minutes: int = 30,
+    ) -> list[DomainParticipant]:
+        """Find all meeting participations valid for check-in at check_in_time."""
+        stmt = self._build_check_in_window_stmt(
+            user_id=user_id,
+            check_in_time=check_in_time,
+            early_window_minutes=early_window_minutes,
+        )
+        orms = self.session.scalars(stmt).all()
+        return [self._to_domain(orm) for orm in orms]
+
     def find_participation_in_time_window(
         self,
         user_id: int,
@@ -24,7 +85,7 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
         window_end: datetime,
         now: datetime,
     ) -> DomainParticipant | None:
-        """Participant của user giao [window_start, window_end] với khung họp."""
+        """Find priority participation intersecting [window_start, window_end] for check-out."""
         ongoing_expr = and_(
             ORMMeeting.start_time <= now,
             ORMMeeting.end_time >= now,
@@ -54,7 +115,7 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
         window_end: datetime,
         now: datetime,
     ) -> list[DomainParticipant]:
-        """Lấy tất cả các buổi họp của user giao với [window_start, window_end]."""
+        """Find all participations intersecting [window_start, window_end] (used by CheckOutUseCase)."""
         ongoing_expr = and_(
             ORMMeeting.start_time <= now,
             ORMMeeting.end_time >= now,
@@ -88,73 +149,47 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
         orm = self.session.scalars(stmt).first()
         return self._to_domain(orm) if orm else None
 
+    def _apply_domain_fields(
+        self, orm: ORMParticipant, domain: DomainParticipant
+    ) -> None:
+        orm.role = (
+            domain.role.value
+            if isinstance(domain.role, ParticipantRole)
+            else str(domain.role)
+        )
+        orm.attendance_status = domain.attendance_status
+        orm.punctuality_status = domain.punctuality_status
+        orm.check_in_method = domain.check_in_method
+        orm.is_manual_override = domain.is_manual_override
+        orm.check_in_at = domain.check_in_at
+        orm.check_out_at = domain.check_out_at
+        orm.link_image = domain.link_image
+        orm.check_in_event_id = domain.check_in_event_id
+        orm.check_out_event_id = domain.check_out_event_id
+
     def save(self, domain: DomainParticipant) -> DomainParticipant:
         if domain.id:
             orm = self.session.get(ORMParticipant, domain.id)
             if not orm:
+                assert domain.meeting_id is not None
                 orm = ORMParticipant(
-                    id=domain.id, meeting_id=domain.meeting_id, user_id=domain.user_id
+                    id=domain.id,
+                    meeting_id=domain.meeting_id,
+                    user_id=domain.user_id,
                 )
         else:
-            orm = ORMParticipant(meeting_id=domain.meeting_id, user_id=domain.user_id)
+            assert domain.meeting_id is not None
+            orm = ORMParticipant(
+                meeting_id=domain.meeting_id,
+                user_id=domain.user_id,
+            )
 
-        orm.status = domain.status
-        orm.check_in_at = domain.check_in_at
-        orm.check_out_at = domain.check_out_at
-        orm.link_image = domain.link_image
-        orm.client_event_id = domain.client_event_id
+        self._apply_domain_fields(orm, domain)
 
         self.session.add(orm)
         self.session.flush()
         domain.id = orm.id
         return domain
-
-    def check_out(
-        self, participant_id: int, check_out_time: datetime
-    ) -> DomainParticipant:
-        """Cập nhật check-out cho participant."""
-        orm = self.session.get(ORMParticipant, participant_id)
-        if not orm:
-            raise ValueError("Participant not found")
-
-        orm.check_out_at = check_out_time
-        orm.status = ParticipantStatus.COMPLETED
-        self.session.add(orm)
-        self.session.flush()
-        return self._to_domain(orm)
-
-    def update_participant_status(
-        self,
-        meeting_id: int,
-        user_id: int,
-        status: ParticipantStatus,
-        check_in_at: datetime | None = None,
-        check_out_at: datetime | None = None,
-    ) -> DomainParticipant:
-        """Cập nhật trạng thái và thời gian checkin/checkout cho participant."""
-        stmt = (
-            select(ORMParticipant)
-            .where(
-                ORMParticipant.meeting_id == meeting_id,
-                ORMParticipant.user_id == user_id,
-            )
-            .options(joinedload(ORMParticipant.user))
-        )
-        orm = self.session.scalars(stmt).first()
-        if not orm:
-            raise ValueError(
-                f"Không tìm thấy tham gia của user {user_id} trong meeting {meeting_id}"
-            )
-
-        orm.status = status
-        orm.check_in_at = check_in_at
-        orm.check_out_at = check_out_at
-        if status == ParticipantStatus.NOT_JOINED:
-            orm.link_image = None
-
-        self.session.add(orm)
-        self.session.flush()
-        return self._to_domain(orm)
 
     def get_completed_since(self, since: datetime) -> list[DomainParticipant]:
         """Lấy participants đã check-out sau thời điểm since."""
@@ -192,37 +227,20 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
         return True
 
     def add_participant(self, domain: DomainParticipant) -> DomainParticipant:
-        """Thêm mới hoặc cập nhật/kích hoạt lại participant trong buổi họp."""
+        """Thêm mới hoặc cập nhật participant trong buổi họp."""
+        assert domain.meeting_id is not None
         stmt = select(ORMParticipant).where(
             ORMParticipant.meeting_id == domain.meeting_id,
             ORMParticipant.user_id == domain.user_id,
         )
         orm = self.session.scalars(stmt).first()
-        role_val = (
-            domain.role.value
-            if isinstance(domain.role, ParticipantRole)
-            else (domain.role or ParticipantRole.TRAINEE.value)
-        )
         if not orm:
             orm = ORMParticipant(
                 meeting_id=domain.meeting_id,
                 user_id=domain.user_id,
-                role=role_val,
-                status=domain.status or ParticipantStatus.NOT_JOINED,
-                check_in_at=domain.check_in_at,
-                check_out_at=domain.check_out_at,
-                link_image=domain.link_image,
-                client_event_id=domain.client_event_id,
             )
-            self.session.add(orm)
-        else:
-            orm.role = role_val
-            orm.status = domain.status or ParticipantStatus.NOT_JOINED
-            orm.check_in_at = domain.check_in_at
-            orm.check_out_at = domain.check_out_at
-            orm.link_image = domain.link_image
-            orm.client_event_id = domain.client_event_id
-            self.session.add(orm)
+        self._apply_domain_fields(orm, domain)
+        self.session.add(orm)
         self.session.flush()
         return self._to_domain(orm)
 
@@ -232,21 +250,11 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
         """Tạo danh sách participants ban đầu khi tạo meeting mới."""
         created_orms: list[ORMParticipant] = []
         for dp in participants:
-            role_val = (
-                dp.role.value
-                if isinstance(dp.role, ParticipantRole)
-                else (dp.role or ParticipantRole.TRAINEE.value)
-            )
             po = ORMParticipant(
                 meeting_id=meeting_id,
                 user_id=dp.user_id,
-                role=role_val,
-                status=dp.status or ParticipantStatus.NOT_JOINED,
-                check_in_at=dp.check_in_at,
-                check_out_at=dp.check_out_at,
-                link_image=dp.link_image,
-                client_event_id=dp.client_event_id,
             )
+            self._apply_domain_fields(po, dp)
             self.session.add(po)
             created_orms.append(po)
         self.session.flush()
@@ -283,7 +291,9 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
                     meeting_id=meeting_id,
                     user_id=uid,
                     role=ParticipantRole.TRAINER.value,
-                    status=ParticipantStatus.NOT_JOINED,
+                    attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                    punctuality_status=PunctualityStatus.PENDING,
+                    is_manual_override=False,
                 )
                 self.session.add(po)
 
@@ -298,7 +308,9 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
                     meeting_id=meeting_id,
                     user_id=uid,
                     role=ParticipantRole.TRAINEE.value,
-                    status=ParticipantStatus.NOT_JOINED,
+                    attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+                    punctuality_status=PunctualityStatus.PENDING,
+                    is_manual_override=False,
                 )
                 self.session.add(po)
 

@@ -1,11 +1,11 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.orm import Session
 
-from app.meeting.infrastructure.repository import ParticipantRepository
 from app.permission_request.infrastructure.repository import PermissionRequestRepository
 from app.shared.infrastructure.notification.dispatcher import (
     UnifiedNotificationDispatcher,
 )
+from app.user.infrastructure.repository import UserRepository
 from app.violation.application import (
     BulkDeleteViolationsUseCase,
     CreateViolationUseCase,
@@ -68,10 +68,11 @@ class ViolationModuleProvider(Provider):
         self,
         create_violation_uc: CreateViolationUseCase,
         permission_repo: PermissionRequestRepository,
-        participant_repo: ParticipantRepository,
+        user_repo: UserRepository,
+        violation_repo: ViolationRepository,
     ) -> AutomatedViolationHandler:
         return AutomatedViolationHandler(
-            create_violation_uc, permission_repo, participant_repo
+            create_violation_uc, permission_repo, user_repo, violation_repo
         )
 
     @provide

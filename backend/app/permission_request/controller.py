@@ -140,7 +140,7 @@ async def restore_permission_request(
     ],
 ):
     """Khôi phục yêu cầu đã xóa"""
-    result = uc.execute(request_id)
+    result = await uc.execute(request_id)
     if not result:
         raise HTTPException(
             status_code=404, detail="Yêu cầu không tìm thấy hoặc chưa được xóa"

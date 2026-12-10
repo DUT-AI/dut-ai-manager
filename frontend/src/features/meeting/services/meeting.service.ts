@@ -1,6 +1,7 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
 import type {
+  BatchCheckInParticipantsPayload,
   MeetingCreate,
   MeetingUpdate,
   MeetingResponse,
@@ -62,6 +63,17 @@ export const meetingService = {
   async updateParticipantStatus(meetingId: number, userId: number, payload: UpdateParticipantStatusPayload) {
     const response = await axiosInstance.put<ApiResponse<ParticipantResponse>>(
       `/${this.subPath}/${meetingId}/participants/${userId}/status`,
+      payload
+    );
+    return response.data;
+  },
+
+  async batchCheckInParticipants(
+    meetingId: number,
+    payload: BatchCheckInParticipantsPayload = {}
+  ) {
+    const response = await axiosInstance.post<ApiResponse<ParticipantResponse[]>>(
+      `/${this.subPath}/${meetingId}/participants/batch-check-in`,
       payload
     );
     return response.data;

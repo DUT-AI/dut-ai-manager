@@ -6,7 +6,8 @@ from fastapi import HTTPException
 
 from app.homework.domain.entity import Homework, HomeworkSubmission
 from app.homework.infrastructure.in_memory import InMemoryHomeworkExerciseRepository
-from app.meeting.domain.entity import Meeting
+from app.meeting.domain.entity import Meeting, MeetingParticipant
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.permission_request.application.strategies import (
     AbsenceStrategy,
     ChangeMeetingStrategy,
@@ -44,8 +45,8 @@ def test_strategy_registry_routing():
     participant_repo = MagicMock()
 
     strategies = [
-        AbsenceStrategy(repo, meeting_repo),
-        LateStrategy(repo, meeting_repo),
+        AbsenceStrategy(repo, meeting_repo, participant_repo),
+        LateStrategy(repo, meeting_repo, participant_repo),
         PostponeStrategy(hw_repo, hw_assignee_repo, hw_sub_repo, InMemoryHomeworkExerciseRepository()),
         ChangeMeetingStrategy(repo, meeting_repo, participant_repo),
         OtherStrategy(),
@@ -299,28 +300,39 @@ async def test_postpone_strategy_lifecycle():
 async def test_absence_strategy_lifecycle():
     """Kiểm tra side-effects của AbsenceStrategy khi tạo và khi xóa."""
     repo = MagicMock()
+    repo.get_active_meeting_requests.return_value = []
     meeting_repo = MagicMock()
+    participant = MeetingParticipant(id=1, user_id=10, meeting_id=5)
+    participant_repo = MagicMock()
+    participant_repo.get_by_meeting_and_user.return_value = participant
     meeting = Meeting(
         id=5,
         title="Họp hàng tuần",
-        start_time=datetime(2026, 11, 1, 8, 0, tzinfo=UTC),
-        end_time=datetime(2026, 11, 1, 10, 0, tzinfo=UTC),
+        start_time=datetime(2026, 12, 15, 8, 0, tzinfo=UTC),
+        end_time=datetime(2026, 12, 15, 10, 0, tzinfo=UTC),
+        participants=[participant],
     )
     meeting_repo.get_by_id.return_value = meeting
-    strategy = AbsenceStrategy(repo, meeting_repo)
+    strategy = AbsenceStrategy(repo, meeting_repo, participant_repo)
 
     req = PermissionRequest(
+        id=42,
         created_by=10,
         note="Bận việc nhà",
         payload=AbsencePayload(meeting_id=5),
     )
 
-    strategy.validate(req)
+    strategy.validate(req, now=datetime(2026, 12, 15, 7, 0, tzinfo=UTC))
     await strategy.on_created(req, user_id=10)
-    repo.mark_participant_excused.assert_called_once_with(5, 10)
+    assert participant.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+    assert participant.punctuality_status == PunctualityStatus.ABSENT_EXCUSED
+    participant_repo.save.assert_called_once_with(participant)
 
+    participant_repo.save.reset_mock()
     strategy.on_deleted(req, user_id=10)
-    repo.revert_participant_excused.assert_called_once_with(5, 10)
+    assert participant.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+    assert participant.punctuality_status == PunctualityStatus.PENDING
+    participant_repo.save.assert_called_once_with(participant)
 
 
 @pytest.mark.asyncio
@@ -340,6 +352,9 @@ async def test_change_meeting_strategy_lifecycle():
         participants=[],
     )
     meeting_repo.get_meeting_with_lock.return_value = meeting_b
+    participant_repo.get_by_meeting_and_user.return_value = MeetingParticipant(
+        user_id=15, meeting_id=10
+    )
     strategy = ChangeMeetingStrategy(repo, meeting_repo, participant_repo, event_bus)
 
     req = PermissionRequest(

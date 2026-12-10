@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -8,7 +8,7 @@ from app.meeting.application.checkin_with_card_use_case import (
     CheckInWithCardUseCase,
 )
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, CheckInMethod
 from app.shared.infrastructure.tts_service import (
     DEFAULT_AUDIO_REPETITION_PENALTY,
     DEFAULT_AUDIO_TEMPERATURE,
@@ -54,6 +54,8 @@ def test_check_in_with_card_use_case_returns_speech_audio():
     user_repo = MagicMock()
     participant_repo = MagicMock()
     meeting_repo = MagicMock()
+    permission_repo = MagicMock()
+    permission_repo.get_active_meeting_requests.return_value = []
     tts_service = MagicMock()
     minio_service = MagicMock()
     tts_service.synthesize_with_cache = AsyncMock(return_value=b"RIFF_FAKE_AUDIO_BYTES")
@@ -69,7 +71,7 @@ def test_check_in_with_card_use_case_returns_speech_audio():
     user_repo.get_by_check_in_card_code.return_value = user
     user_repo.get_summary_by_card_code.return_value = user
 
-    now = datetime.now()
+    now = datetime.now(UTC)
     meeting = Meeting(
         id=10,
         title="Họp DUT AI Team",
@@ -83,15 +85,16 @@ def test_check_in_with_card_use_case_returns_speech_audio():
         id=100,
         meeting_id=10,
         user_id=1,
-        status=ParticipantStatus.NOT_JOINED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
     )
-    participant_repo.find_participation_in_time_window.return_value = participant
+    participant_repo.find_check_in_participation.return_value = participant
     participant_repo.save.return_value = participant
 
     use_case = CheckInWithCardUseCase(
         user_repo=user_repo,
         participant_repo=participant_repo,
         meeting_repo=meeting_repo,
+        permission_repo=permission_repo,
         tts_service=tts_service,
         minio_service=minio_service,
         event_bus=event_bus,
@@ -101,6 +104,8 @@ def test_check_in_with_card_use_case_returns_speech_audio():
 
     assert "thành công" in msg
     assert audio_bytes == b"RIFF_FAKE_AUDIO_BYTES"
+    assert participant.attendance_status == AttendanceStatus.CHECKED_IN
+    assert participant.check_in_method == CheckInMethod.CARD
     tts_service.synthesize_with_cache.assert_called_once()
     assert (
         "tts/users/user_1_checkin"

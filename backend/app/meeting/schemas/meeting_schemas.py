@@ -10,6 +10,7 @@ from .participant_schemas import ParticipantResponse
 
 if TYPE_CHECKING:
     from app.meeting.domain.meeting import Meeting as DomainMeeting
+    from app.permission_request.domain.entity import PermissionRequestUnion
 
 
 class UserRefDto(BaseModel):
@@ -113,8 +114,20 @@ class MeetingDetailResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     @classmethod
-    def from_domain(cls, m: "DomainMeeting") -> "MeetingDetailResponse":
+    def from_domain(
+        cls,
+        m: "DomainMeeting",
+        active_requests: list["PermissionRequestUnion"] | None = None,
+    ) -> "MeetingDetailResponse":
         """Map domain Meeting → detail schema (trainers và trainees)."""
+        if m.id is None or m.created_at is None or m.updated_at is None:
+            raise ValueError("Meeting thiếu id hoặc timestamps sau khi lưu")
+
+        request_by_user: dict[int, PermissionRequestUnion] = {}
+        for req in active_requests or []:
+            if req.created_by is not None and req.created_by not in request_by_user:
+                request_by_user[req.created_by] = req
+
         trainers: list[ParticipantResponse] = []
         trainees: list[ParticipantResponse] = []
 
@@ -122,7 +135,10 @@ class MeetingDetailResponse(BaseModel):
             if p.id is None:
                 continue
 
-            p_dto = ParticipantResponse.from_domain(p)
+            p_dto = ParticipantResponse.from_domain(
+                p,
+                pending_permission=request_by_user.get(p.user_id),
+            )
             if p.role == ParticipantRole.TRAINER:
                 trainers.append(p_dto)
             else:

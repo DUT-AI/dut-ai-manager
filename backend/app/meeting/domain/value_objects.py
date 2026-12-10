@@ -27,16 +27,44 @@ class ParticipantRole(StrEnum):
     TRAINEE = "TRAINEE"  # Học viên tham gia
 
 
-class ParticipantStatus(StrEnum):
-    """Trạng thái tham dự buổi họp (7 trạng thái)"""
+class AttendanceStatus(StrEnum):
+    """Trạng thái hiện diện thực tế của thành viên trong buổi họp."""
 
-    NOT_JOINED = "NOT_JOINED"  # Chưa checkin
-    JOINED = "JOINED"  # Đã checkin (đúng/trước giờ)
-    LATE_EXCUSED = "LATE_EXCUSED"  # Trễ có phép
-    LATE_UNEXCUSED = "LATE_UNEXCUSED"  # Trễ không phép
-    ABSENT_EXCUSED = "ABSENT_EXCUSED"  # Vắng có phép
-    ABSENT_UNEXCUSED = "ABSENT_UNEXCUSED"  # Vắng không phép
-    COMPLETED = "COMPLETED"  # Đã hoàn thành / Đã checkout
+    NOT_CHECKED_IN = "NOT_CHECKED_IN"
+    CHECKED_IN = "CHECKED_IN"
+    CHECKED_OUT = "CHECKED_OUT"
+    ABSENT = "ABSENT"
+
+
+class PunctualityStatus(StrEnum):
+    """Đánh giá chuyên cần của thành viên (NOT NULL, mặc định PENDING)."""
+
+    PENDING = "PENDING"
+    ON_TIME = "ON_TIME"
+    LATE_EXCUSED = "LATE_EXCUSED"
+    LATE_UNEXCUSED = "LATE_UNEXCUSED"
+    ABSENT_EXCUSED = "ABSENT_EXCUSED"
+    ABSENT_UNEXCUSED = "ABSENT_UNEXCUSED"
+
+
+class CheckInMethod(StrEnum):
+    """Phương thức điểm danh của thành viên."""
+
+    ADMIN = "ADMIN"
+    CARD = "CARD"
+    FACE = "FACE"
+
+
+class AttendanceFinalizationResult(BaseModel):
+    """Kết quả đối soát chuyên cần cuối ngày (23:59) cho một thành viên."""
+
+    model_config = ConfigDict(frozen=True)
+
+    skipped_by_manual_override: bool
+    should_publish_absence: bool
+    should_publish_late: bool
+    attendance_status: AttendanceStatus
+    punctuality_status: PunctualityStatus
 
 
 class EvaluationType(StrEnum):

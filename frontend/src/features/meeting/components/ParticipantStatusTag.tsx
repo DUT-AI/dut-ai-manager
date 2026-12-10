@@ -1,64 +1,141 @@
 import React from 'react';
-import { Tag } from 'antd';
+import { Space, Tag, Tooltip } from 'antd';
 import {
   CheckCircleOutlined,
-  CloseCircleOutlined,
   ClockCircleOutlined,
+  CloseCircleOutlined,
+  EditOutlined,
+  MinusCircleOutlined,
 } from '@ant-design/icons';
-import { ParticipantStatus } from '../types/meeting.types';
+import dayjs from 'dayjs';
+import { AttendanceStatus, PunctualityStatus } from '../types/meeting.types';
 
-interface Props {
-  status?: ParticipantStatus | string;
+export interface ParticipantStatusTagProps {
+  attendanceStatus: AttendanceStatus;
+  punctualityStatus: PunctualityStatus;
+  isManualOverride?: boolean;
+  pendingPermissionCategory?: string | null;
+  expectedArrivalTime?: string | null;
   className?: string;
 }
 
-export const ParticipantStatusTag: React.FC<Props> = ({ status, className = 'px-2.5 py-0.5 text-xs font-medium' }) => {
-  let tagColor = 'default';
-  let tagIcon = <CloseCircleOutlined />;
-  let tagText = 'Chưa checkin';
+const ATTENDANCE_CONFIG: Record<
+  AttendanceStatus,
+  { color: string; icon: React.ReactNode; label: string }
+> = {
+  [AttendanceStatus.NOT_CHECKED_IN]: {
+    color: 'default',
+    icon: <MinusCircleOutlined />,
+    label: 'Chưa check-in',
+  },
+  [AttendanceStatus.CHECKED_IN]: {
+    color: 'green',
+    icon: <CheckCircleOutlined />,
+    label: 'Đang tham gia',
+  },
+  [AttendanceStatus.CHECKED_OUT]: {
+    color: 'cyan',
+    icon: <CheckCircleOutlined />,
+    label: 'Đã hoàn thành',
+  },
+  [AttendanceStatus.ABSENT]: {
+    color: 'red',
+    icon: <CloseCircleOutlined />,
+    label: 'Vắng mặt',
+  },
+};
 
-  switch (status) {
-    case ParticipantStatus.JOINED:
-      tagColor = 'green';
-      tagIcon = <CheckCircleOutlined />;
-      tagText = 'Đã checkin';
-      break;
-    case ParticipantStatus.LATE_EXCUSED:
-      tagColor = 'blue';
-      tagIcon = <ClockCircleOutlined />;
-      tagText = 'Trễ (Có phép)';
-      break;
-    case ParticipantStatus.LATE_UNEXCUSED:
-      tagColor = 'orange';
-      tagIcon = <ClockCircleOutlined />;
-      tagText = 'Trễ (Không phép)';
-      break;
-    case ParticipantStatus.ABSENT_EXCUSED:
-      tagColor = 'purple';
-      tagIcon = <CloseCircleOutlined />;
-      tagText = 'Vắng (Có phép)';
-      break;
-    case ParticipantStatus.ABSENT_UNEXCUSED:
-      tagColor = 'red';
-      tagIcon = <CloseCircleOutlined />;
-      tagText = 'Vắng (Không phép)';
-      break;
-    case ParticipantStatus.COMPLETED:
-      tagColor = 'cyan';
-      tagIcon = <CheckCircleOutlined />;
-      tagText = 'Hoàn thành';
-      break;
-    case ParticipantStatus.NOT_JOINED:
-    default:
-      tagColor = 'default';
-      tagIcon = <CloseCircleOutlined />;
-      tagText = 'Chưa checkin';
-      break;
-  }
+const PUNCTUALITY_CONFIG: Record<
+  Exclude<PunctualityStatus, 'PENDING'>,
+  { color: string; icon: React.ReactNode; label: string }
+> = {
+  [PunctualityStatus.ON_TIME]: {
+    color: 'green',
+    icon: <CheckCircleOutlined />,
+    label: 'Đúng giờ',
+  },
+  [PunctualityStatus.LATE_EXCUSED]: {
+    color: 'blue',
+    icon: <ClockCircleOutlined />,
+    label: 'Trễ (Có phép)',
+  },
+  [PunctualityStatus.LATE_UNEXCUSED]: {
+    color: 'orange',
+    icon: <ClockCircleOutlined />,
+    label: 'Trễ (Không phép)',
+  },
+  [PunctualityStatus.ABSENT_EXCUSED]: {
+    color: 'purple',
+    icon: <CloseCircleOutlined />,
+    label: 'Vắng (Có phép)',
+  },
+  [PunctualityStatus.ABSENT_UNEXCUSED]: {
+    color: 'red',
+    icon: <CloseCircleOutlined />,
+    label: 'Vắng (Không phép)',
+  },
+};
+
+export const ParticipantStatusTag: React.FC<ParticipantStatusTagProps> = ({
+  attendanceStatus,
+  punctualityStatus,
+  isManualOverride = false,
+  pendingPermissionCategory = null,
+  expectedArrivalTime = null,
+  className = 'm-0 px-2.5 py-0.5 text-xs font-medium',
+}) => {
+  const attendanceCfg =
+    ATTENDANCE_CONFIG[attendanceStatus] ?? ATTENDANCE_CONFIG[AttendanceStatus.NOT_CHECKED_IN];
+
+  const punctualityCfg =
+    punctualityStatus !== PunctualityStatus.PENDING
+      ? PUNCTUALITY_CONFIG[punctualityStatus]
+      : null;
+
+  const showPendingLate =
+    attendanceStatus === AttendanceStatus.NOT_CHECKED_IN &&
+    pendingPermissionCategory === 'LATE';
+
+  const formattedExpectedArrival =
+    expectedArrivalTime && dayjs(expectedArrivalTime).isValid()
+      ? dayjs(expectedArrivalTime).format('HH:mm')
+      : null;
 
   return (
-    <Tag color={tagColor} icon={tagIcon} className={className}>
-      {tagText}
-    </Tag>
+    <Space size={[4, 4]} wrap>
+      <Tag color={attendanceCfg.color} icon={attendanceCfg.icon} className={className}>
+        {attendanceCfg.label}
+      </Tag>
+
+      {punctualityCfg && (
+        <Tag color={punctualityCfg.color} icon={punctualityCfg.icon} className={className}>
+          {punctualityCfg.label}
+        </Tag>
+      )}
+
+      {showPendingLate && (
+        <Tooltip
+          title={
+            formattedExpectedArrival
+              ? `Có đơn xin đi trễ, dự kiến đến lúc ${formattedExpectedArrival}`
+              : 'Có đơn xin đi trễ đang hiệu lực'
+          }
+        >
+          <Tag color="blue" icon={<ClockCircleOutlined />} className={className}>
+            {formattedExpectedArrival
+              ? `Xin đi trễ (${formattedExpectedArrival})`
+              : 'Xin đi trễ'}
+          </Tag>
+        </Tooltip>
+      )}
+
+      {isManualOverride && (
+        <Tooltip title="Trạng thái được chỉnh tay bởi Admin/Trainer">
+          <Tag color="gold" icon={<EditOutlined />} className={className}>
+            Đã chỉnh tay
+          </Tag>
+        </Tooltip>
+      )}
+    </Space>
   );
 };

@@ -115,7 +115,7 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Logout by clearing cookies.
+         * @description Logout by clearing cookies across parent domain.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -811,7 +811,7 @@ export interface paths {
         get?: never;
         /**
          * Update Me
-         * @description Cập nhật cài đặt cá nhân (avatar_url, discord_id, check_in_card_code).
+         * @description Cập nhật cài đặt cá nhân (avatar_url, discord_id, check_in_card_code, timezone).
          */
         put: operations["update_me_api_v1_users_me_settings_put"];
         post?: never;
@@ -980,7 +980,7 @@ export interface paths {
         put?: never;
         /**
          * Rescan All Homeworks
-         * @description Admin API: Quét lại toàn bộ bài tập (cũ & mới) và tạo lại vi phạm chuẩn
+         * @description Admin API: Quét lại toàn bộ bài tập quá hạn và phát sự kiện vi phạm
          */
         post: operations["rescan_all_homeworks_api_v1_homeworks_admin_rescan_all_post"];
         delete?: never;
@@ -1160,7 +1160,8 @@ export interface paths {
         /**
          * Receive Submission Webhook
          * @description Webhook endpoint nhận sự kiện nộp bài (Coding / Game) từ hệ thống Quiz.
-         *     Yêu cầu bảo mật: Header 'X-Webhook-Secret'.
+         *     Yêu cầu bảo mật: MANAGE_API_KEY qua header 'Authorization: Bearer <MANAGE_API_KEY>'
+         *     hoặc 'X-Webhook-Secret: <MANAGE_API_KEY>'.
          */
         post: operations["receive_submission_webhook_api_v1_homeworks_webhook_submission_post"];
         delete?: never;
@@ -1285,6 +1286,26 @@ export interface paths {
          */
         put: operations["update_participant_status_api_v1_meetings__meeting_id__participants__user_id__status_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/participants/batch-check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch Check In Participants
+         * @description Điểm danh hàng loạt thành viên chưa check-in trong buổi họp (Creator/Admin).
+         */
+        post: operations["batch_check_in_participants_api_v1_meetings__meeting_id__participants_batch_check_in_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1520,6 +1541,26 @@ export interface paths {
          * @description Xóa buổi họp
          */
         delete: operations["delete_meeting_api_v1_meetings__meeting_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duties/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Duty Candidates
+         * @description Lấy danh sách thành viên trong lớp/nhóm và trạng thái xoay vòng để phục vụ quay random trên UI.
+         */
+        get: operations["get_duty_candidates_api_v1_duties_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2083,7 +2124,7 @@ export interface paths {
         };
         /**
          * Get Expense Summary
-         * @description Get expense summary statistics for a given month/year, spender_id, and team_id.
+         * @description Get expense summary statistics for a given month/year, spender_id, team_id, and fund_code.
          */
         get: operations["get_expense_summary_api_v1_expenses_summary_get"];
         put?: never;
@@ -2103,7 +2144,7 @@ export interface paths {
         };
         /**
          * Get Expenses
-         * @description Get list of expense invoices filtered by month/year, status, spender_id, and team_id.
+         * @description Get list of expense invoices filtered by month/year, status, spender_id, team_id, and search.
          */
         get: operations["get_expenses_api_v1_expenses__get"];
         put?: never;
@@ -2474,6 +2515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage/files/{object_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Storage File
+         * @description Redirect stable media URL to a short-lived S3v4 presigned GET URL.
+         */
+        get: operations["get_storage_file_api_v1_storage_files__object_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2547,7 +2608,7 @@ export interface components {
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["BonusPointResponse"] | null;
+            data?: components["schemas"]["app__bonus_point__application__dtos__BonusPointResponse"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2581,6 +2642,17 @@ export interface components {
             /** Status Code */
             status_code: number;
             data?: components["schemas"]["DashboardOverviewResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[DutyCandidatesResponse] */
+        ApiResponse_DutyCandidatesResponse_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["DutyCandidatesResponse"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3140,7 +3212,7 @@ export interface components {
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["BonusPointResponse"][] | null;
+            data?: components["schemas"]["app__bonus_point__application__dtos__BonusPointResponse"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3458,6 +3530,12 @@ export interface components {
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
         /**
+         * AttendanceStatus
+         * @description Trạng thái hiện diện thực tế của thành viên trong buổi họp.
+         * @enum {string}
+         */
+        AttendanceStatus: "NOT_CHECKED_IN" | "CHECKED_IN" | "CHECKED_OUT" | "ABSENT";
+        /**
          * BackfillFailedItem
          * @description Thông tin một bài tập thất bại trong quá trình backfill danh mục bài con.
          */
@@ -3496,6 +3574,11 @@ export interface components {
             failed: number;
             /** Failed Details */
             failed_details?: components["schemas"]["BackfillFailedItem"][];
+        };
+        /** BatchCheckInParticipantsRequest */
+        BatchCheckInParticipantsRequest: {
+            /** User Ids */
+            user_ids?: number[] | null;
         };
         /** BatchCreateDutyRequest */
         BatchCreateDutyRequest: {
@@ -3539,10 +3622,7 @@ export interface components {
         Body_check_in_api_v1_meetings_check_in_post: {
             /** User Ids */
             user_ids: number[];
-            /**
-             * Image
-             * Format: binary
-             */
+            /** Image */
             image: string;
             /** Occurred At */
             occurred_at?: string | null;
@@ -3567,10 +3647,7 @@ export interface components {
         };
         /** Body_import_users_api_v1_users_import_post */
         Body_import_users_api_v1_users_import_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_submit_duty_evidence_api_v1_duties__duty_id__submit_post */
@@ -3586,10 +3663,7 @@ export interface components {
         };
         /** Body_update_avatar_api_v1_users_me_avatar_post */
         Body_update_avatar_api_v1_users_me_avatar_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** BonusPointCreate */
@@ -3606,37 +3680,6 @@ export interface components {
             type?: components["schemas"]["BonusPointType"] | null;
             /** User Ids */
             user_ids: number[];
-        };
-        /** BonusPointResponse */
-        BonusPointResponse: {
-            /** Points */
-            points: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Date
-             * Format: date-time
-             */
-            date: string;
-            /** @default OTHER */
-            type: components["schemas"]["BonusPointType"];
-            /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            owner?: components["schemas"]["UserRef"] | null;
-            creator?: components["schemas"]["UserRef"] | null;
-            updater?: components["schemas"]["UserRef"] | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /**
          * BonusPointType
@@ -3809,6 +3852,12 @@ export interface components {
             updated_at: string;
         };
         /**
+         * CheckInMethod
+         * @description Phương thức điểm danh của thành viên.
+         * @enum {string}
+         */
+        CheckInMethod: "ADMIN" | "CARD" | "FACE";
+        /**
          * CheckInWithCardRequest
          * @description Body check-in quẹt thẻ tại quầy (không cần đăng nhập).
          */
@@ -3921,7 +3970,7 @@ export interface components {
              * Violations
              * @default []
              */
-            violations: components["schemas"]["ViolationResponse"][];
+            violations: components["schemas"]["app__report__schemas__ViolationResponse"][];
             /**
              * Meetings
              * @default []
@@ -3935,11 +3984,32 @@ export interface components {
             /** Bonus Points */
             bonus_points: components["schemas"]["app__report__schemas__BonusPointResponse"][];
             /** Violations */
-            violations: components["schemas"]["ViolationResponse"][];
+            violations: components["schemas"]["app__report__schemas__ViolationResponse"][];
             /** Unsubmitted Homeworks */
             unsubmitted_homeworks: components["schemas"]["HomeworkResponse"][];
             /** Meetings */
             meetings: components["schemas"]["MeetingResponse"][];
+        };
+        /** DutyCandidatesResponse */
+        DutyCandidatesResponse: {
+            /** Team Id */
+            team_id: number;
+            /** Team Name */
+            team_name: string;
+            /** Current Round */
+            current_round: number;
+            /** Total Members */
+            total_members: number;
+            /**
+             * All Members
+             * @default []
+             */
+            all_members: components["schemas"]["TeamCandidateMember"][];
+            /**
+             * Available Members
+             * @default []
+             */
+            available_members: components["schemas"]["TeamCandidateMember"][];
         };
         /** DutyResponse */
         DutyResponse: {
@@ -4116,8 +4186,13 @@ export interface components {
             description: string;
             /** Spender Id */
             spender_id: number;
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             /** @default UNPAID */
             status: components["schemas"]["ExpenseStatus"];
             /** Payment Date */
@@ -4140,8 +4215,13 @@ export interface components {
             description: string;
             /** Spender Id */
             spender_id: number;
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             status: components["schemas"]["ExpenseStatus"];
             /** Payment Date */
             payment_date?: string | null;
@@ -4176,6 +4256,8 @@ export interface components {
             description?: string | null;
             /** Spender Id */
             spender_id?: number | null;
+            /** Fund Code */
+            fund_code?: string | null;
             /** Team Id */
             team_id?: number | null;
             status?: components["schemas"]["ExpenseStatus"] | null;
@@ -4658,8 +4740,13 @@ export interface components {
             user_id?: number | null;
             /** User Ids */
             user_ids?: number[];
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             /** Items */
             items: components["schemas"]["InvoiceItemCreate"][];
             /**
@@ -4709,11 +4796,15 @@ export interface components {
             id: number;
             /** User Id */
             user_id: number;
+            /** User Name */
+            user_name?: string | null;
             /**
-             * Team Id
-             * @default 6
+             * Fund Code
+             * @default DUT_AI
              */
-            team_id: number;
+            fund_code: string;
+            /** Team Id */
+            team_id?: number | null;
             /** Amount */
             amount: number;
             status: components["schemas"]["InvoiceStatus"];
@@ -4770,6 +4861,8 @@ export interface components {
         };
         /** InvoiceUpdate */
         InvoiceUpdate: {
+            /** Fund Code */
+            fund_code?: string | null;
             /** Team Id */
             team_id?: number | null;
             /** Items */
@@ -5025,8 +5118,13 @@ export interface components {
             month: number;
             /** Year */
             year: number;
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             /**
              * User Ids
              * @default []
@@ -5262,13 +5360,23 @@ export interface components {
             user_name: string;
             /** User Avatar Url */
             user_avatar_url?: string | null;
+            attendance_status: components["schemas"]["AttendanceStatus"];
+            punctuality_status: components["schemas"]["PunctualityStatus"];
+            check_in_method?: components["schemas"]["CheckInMethod"] | null;
+            /**
+             * Is Manual Override
+             * @default false
+             */
+            is_manual_override: boolean;
             /** Check In At */
             check_in_at?: string | null;
             /** Check Out At */
             check_out_at?: string | null;
-            status: components["schemas"]["ParticipantStatus"];
             /** Link Image */
             link_image?: string | null;
+            pending_permission_category?: components["schemas"]["RequestCategory"] | null;
+            /** Expected Arrival Time */
+            expected_arrival_time?: string | null;
         };
         /**
          * ParticipantRole
@@ -5276,12 +5384,6 @@ export interface components {
          * @enum {string}
          */
         ParticipantRole: "TRAINER" | "TRAINEE";
-        /**
-         * ParticipantStatus
-         * @description Trạng thái tham dự buổi họp (7 trạng thái)
-         * @enum {string}
-         */
-        ParticipantStatus: "NOT_JOINED" | "JOINED" | "LATE_EXCUSED" | "LATE_UNEXCUSED" | "ABSENT_EXCUSED" | "ABSENT_UNEXCUSED" | "COMPLETED";
         /** ParticipationStats */
         ParticipationStats: {
             /** User Id */
@@ -5448,6 +5550,12 @@ export interface components {
             /** Action */
             action?: string | null;
         };
+        /**
+         * PunctualityStatus
+         * @description Đánh giá chuyên cần của thành viên (NOT NULL, mặc định PENDING).
+         * @enum {string}
+         */
+        PunctualityStatus: "PENDING" | "ON_TIME" | "LATE_EXCUSED" | "LATE_UNEXCUSED" | "ABSENT_EXCUSED" | "ABSENT_UNEXCUSED";
         /** PushPublicKeyDto */
         PushPublicKeyDto: {
             /** Public Key */
@@ -5863,6 +5971,22 @@ export interface components {
          * @enum {string}
          */
         TaskType: "HOMEWORK" | "DUTY" | "MEETING_EVALUATION" | "MEETING";
+        /** TeamCandidateMember */
+        TeamCandidateMember: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /**
+             * Served
+             * @default false
+             */
+            served: boolean;
+        };
         /** TeamCreate */
         TeamCreate: {
             /** Team Name */
@@ -5967,6 +6091,10 @@ export interface components {
             }[] | null;
             /** Note */
             note?: string | null;
+            /** Responsible Ids */
+            responsible_ids?: number[] | null;
+            /** Random Round */
+            random_round?: number | null;
         };
         /**
          * TokenResponse
@@ -6079,7 +6207,8 @@ export interface components {
         };
         /** UpdateParticipantStatusRequest */
         UpdateParticipantStatusRequest: {
-            status: components["schemas"]["ParticipantStatus"];
+            attendance_status: components["schemas"]["AttendanceStatus"];
+            punctuality_status: components["schemas"]["PunctualityStatus"];
             /** Check In At */
             check_in_at?: string | null;
             /** Check Out At */
@@ -6105,6 +6234,11 @@ export interface components {
             role_ids: number[];
             /** Discord Id */
             discord_id?: string | null;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
         };
         /** UserImportResult */
         UserImportResult: {
@@ -6229,6 +6363,11 @@ export interface components {
             role_ids: number[];
             /** Discord Id */
             discord_id?: string | null;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
             /** Id */
             id: number;
             /** Avatar Url */
@@ -6250,11 +6389,6 @@ export interface components {
              * @default false
              */
             check_in_card_code_configured: boolean;
-            /**
-             * Timezone
-             * @default Asia/Ho_Chi_Minh
-             */
-            timezone: string;
         };
         /** UserSettingsUpdate */
         UserSettingsUpdate: {
@@ -6320,6 +6454,8 @@ export interface components {
             discord_id?: string | null;
             /** Check In Card Code */
             check_in_card_code?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -6329,6 +6465,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /**
          * ViolationCreate
@@ -6344,34 +6484,6 @@ export interface components {
             date: string;
             /** User Ids */
             user_ids: number[];
-        };
-        /** ViolationResponse */
-        ViolationResponse: {
-            /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Date
-             * Format: date-time
-             */
-            date: string;
-            /** User Name */
-            user_name?: string | null;
-            /** User Avatar Url */
-            user_avatar_url?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /**
          * ViolationUpdate
@@ -6483,6 +6595,37 @@ export interface components {
             zalo_access_token?: string | null;
         };
         /** BonusPointResponse */
+        app__bonus_point__application__dtos__BonusPointResponse: {
+            /** Points */
+            points: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** @default OTHER */
+            type: components["schemas"]["BonusPointType"];
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            owner?: components["schemas"]["UserRef"] | null;
+            creator?: components["schemas"]["UserRef"] | null;
+            updater?: components["schemas"]["UserRef"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** BonusPointResponse */
         app__report__schemas__BonusPointResponse: {
             /** Id */
             id: number;
@@ -6490,6 +6633,34 @@ export interface components {
             user_id: number;
             /** Points */
             points: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Date
+             * Format: date-time
+             */
+            date: string;
+            /** User Name */
+            user_name?: string | null;
+            /** User Avatar Url */
+            user_avatar_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ViolationResponse */
+        app__report__schemas__ViolationResponse: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
             /** Reason */
             reason: string;
             /**
@@ -8991,6 +9162,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                Authorization?: string | null;
                 "X-Webhook-Secret"?: string | null;
             };
             path?: never;
@@ -9208,6 +9380,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ParticipantResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_check_in_participants_api_v1_meetings__meeting_id__participants_batch_check_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCheckInParticipantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -9664,6 +9871,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_duty_candidates_api_v1_duties_candidates_get: {
+        parameters: {
+            query: {
+                team_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DutyCandidatesResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -10257,8 +10495,11 @@ export interface operations {
             query?: {
                 user_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
                 bill_status?: components["schemas"]["InvoiceStatus"] | null;
                 billing_period?: string | null;
+                /** @description Search by reference code */
+                search?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -10546,6 +10787,7 @@ export interface operations {
             query?: {
                 user_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
                 billing_period?: string | null;
             };
             header?: never;
@@ -10616,6 +10858,7 @@ export interface operations {
                 year?: number | null;
                 spender_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
             };
             header?: never;
             path?: never;
@@ -10651,6 +10894,9 @@ export interface operations {
                 status?: components["schemas"]["ExpenseStatus"] | null;
                 spender_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
+                /** @description Tìm kiếm theo nội dung chi hoặc ghi chú */
+                search?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -11300,6 +11546,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_QuickPromptItem__"];
+                };
+            };
+        };
+    };
+    get_storage_file_api_v1_storage_files__object_key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

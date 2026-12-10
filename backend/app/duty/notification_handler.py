@@ -1,3 +1,4 @@
+from app.meeting.domain.participant import MeetingParticipant
 import asyncio
 from collections.abc import Callable
 from datetime import date, datetime, time
@@ -10,7 +11,7 @@ from app.duty.domain.events import DutyScheduled, DutySubmitted, DutyUpdated
 from app.duty.infrastructure.repository import DutyRepository
 from app.meeting.domain.entity import Meeting
 from app.meeting.domain.events import MeetingUpdated
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.meeting.infrastructure.repository import MeetingRepository
 from app.permission_request.infrastructure.repository import (
     PermissionRequestRepository,
@@ -101,12 +102,21 @@ class DutyNotificationHandler(EventHandler):
             return f"Từ {start_t.strftime('%H:%M')}"
         return fallback
 
+    @staticmethod
+    def _is_eligible_participant(p: MeetingParticipant, excluded_user_ids: set[int]) -> bool:
+        if p.user_id in excluded_user_ids:
+            return False
+        return (
+            p.attendance_status != AttendanceStatus.ABSENT
+            and p.punctuality_status != PunctualityStatus.ABSENT_EXCUSED
+        )
+
     def _extract_meeting_participant_ids(self, meeting: Meeting | None) -> list[int]:
         """
         Trích xuất ID các học viên hợp lệ từ buổi meeting:
         - Loại trừ người tạo/trainer.
         - Loại trừ học viên có đơn xin vắng (ABSENCE) hoặc đổi buổi chuyển đi (CHANGE_MEETING).
-        - Loại trừ học viên có trạng thái vắng (ABSENT_EXCUSED, ABSENT_UNEXCUSED).
+        - Loại trừ học viên có trạng thái vắng (ABSENT hoặc ABSENT_EXCUSED).
         - Bổ sung học viên đổi buổi chuyển ĐẾN meeting này.
         """
         if not meeting:
@@ -125,19 +135,11 @@ class DutyNotificationHandler(EventHandler):
                 )
             )
 
-        valid_ids: list[int] = []
-        if meeting.participants:
-            for p in meeting.participants:
-                if getattr(p, "is_deleted", False):
-                    continue
-                if p.user_id in excluded_user_ids:
-                    continue
-                if p.status in (
-                    ParticipantStatus.ABSENT_EXCUSED,
-                    ParticipantStatus.ABSENT_UNEXCUSED,
-                ):
-                    continue
-                valid_ids.append(p.user_id)
+        valid_ids = [
+            p.user_id
+            for p in (meeting.participants or [])
+            if self._is_eligible_participant(p, excluded_user_ids)
+        ]
 
         # Bổ sung các bạn đổi buổi chuyển ĐẾN meeting này
         if self.permission_repo and meeting.id:

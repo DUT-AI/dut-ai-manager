@@ -5,7 +5,7 @@ from app.meeting.domain.constants import (
     MEETING_EVALUATION_SCAN_WINDOW_DAYS,
 )
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import EvaluationType, ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, EvaluationType
 from app.meeting.infrastructure.repository import (
     MeetingEvaluationRepository,
     MeetingOverallEvaluationRepository,
@@ -138,9 +138,7 @@ class CheckEvaluationDeadlineJobUseCase:
 
     @staticmethod
     def _is_joined(p: MeetingParticipant) -> bool:
-        return p.status in (
-            ParticipantStatus.JOINED,
-            ParticipantStatus.LATE_EXCUSED,
-            ParticipantStatus.LATE_UNEXCUSED,
-            ParticipantStatus.COMPLETED,
+        return p.attendance_status in (
+            AttendanceStatus.CHECKED_IN,
+            AttendanceStatus.CHECKED_OUT,
         )

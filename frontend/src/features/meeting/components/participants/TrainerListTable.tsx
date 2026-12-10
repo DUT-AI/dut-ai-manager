@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import type { ParticipantResponse, MeetingResponse, MeetingDetailResponse, EvaluationResponse } from '../../types/meeting.types';
 import { ParticipantStatusTag } from '../ParticipantStatusTag';
+import { CheckInMethodBadge } from '../CheckInMethodBadge';
 
 const { Text } = Typography;
 
@@ -54,11 +55,19 @@ export const TrainerListTable: React.FC<Props> = ({
     },
     {
       title: 'Trạng thái tham gia',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: any) => <ParticipantStatusTag status={status} />,
+      dataIndex: 'attendance_status',
+      key: 'attendance_status',
+      render: (_: unknown, record: ParticipantResponse) => (
+        <ParticipantStatusTag
+          attendanceStatus={record.attendance_status}
+          punctualityStatus={record.punctuality_status}
+          isManualOverride={record.is_manual_override}
+          pendingPermissionCategory={record.pending_permission_category}
+          expectedArrivalTime={record.expected_arrival_time}
+        />
+      ),
       sorter: (a: ParticipantResponse, b: ParticipantResponse) =>
-        (a.status || '').localeCompare(b.status || ''),
+        (a.attendance_status || '').localeCompare(b.attendance_status || ''),
     },
     {
       title: 'Check-in',
@@ -82,6 +91,19 @@ export const TrainerListTable: React.FC<Props> = ({
         }
         return '—';
       },
+    },
+    {
+      title: 'Phương thức',
+      dataIndex: 'check_in_method',
+      key: 'check_in_method',
+      render: (method: ParticipantResponse['check_in_method']) =>
+        method ? (
+          <CheckInMethodBadge method={method} />
+        ) : (
+          <Text type="secondary" className="text-xs">
+            —
+          </Text>
+        ),
     },
     {
       title: 'Ảnh quẹt thẻ',

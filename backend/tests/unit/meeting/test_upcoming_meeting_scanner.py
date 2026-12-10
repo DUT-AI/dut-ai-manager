@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.reminder.application.scanners.upcoming_meeting_scanner import (
     UpcomingMeetingTaskScanner,
 )
@@ -23,7 +23,7 @@ def mock_meeting_repo():
 
 
 def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h(mock_meeting_repo):
-    """Buổi họp bắt đầu sau 1 giờ (OFFSET_1H) phải sinh ứng viên nhắc nhở cho thành viên NOT_JOINED."""
+    """Buổi họp bắt đầu sau 1 giờ (OFFSET_1H) phải sinh ứng viên nhắc nhở cho thành viên NOT_CHECKED_IN."""
     now = datetime(2026, 10, 21, 14, 0, 0)
     start_time = now + timedelta(hours=1)
     end_time = start_time + timedelta(hours=2)
@@ -32,7 +32,8 @@ def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h(mock_meeting_rep
         id=1,
         user_id=101,
         meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
         is_deleted=False,
     )
     meeting = Meeting(
@@ -62,7 +63,7 @@ def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h(mock_meeting_rep
 def test_upcoming_meeting_scanner_ignores_already_checked_in_participants(
     mock_meeting_repo,
 ):
-    """Thành viên đã điểm danh (JOINED hoặc COMPLETED) không được nhắc nhở."""
+    """Thành viên đã điểm danh (CHECKED_IN, CHECKED_OUT) hoặc ABSENT không được nhắc nhở."""
     now = datetime(2026, 10, 21, 14, 0, 0)
     start_time = now + timedelta(hours=1)
     end_time = start_time + timedelta(hours=2)
@@ -71,13 +72,22 @@ def test_upcoming_meeting_scanner_ignores_already_checked_in_participants(
         id=1,
         user_id=101,
         meeting_id=10,
-        status=ParticipantStatus.JOINED,
+        attendance_status=AttendanceStatus.CHECKED_IN,
+        punctuality_status=PunctualityStatus.ON_TIME,
     )
     p_completed = MeetingParticipant(
         id=2,
         user_id=102,
         meeting_id=10,
-        status=ParticipantStatus.COMPLETED,
+        attendance_status=AttendanceStatus.CHECKED_OUT,
+        punctuality_status=PunctualityStatus.LATE_EXCUSED,
+    )
+    p_absent = MeetingParticipant(
+        id=3,
+        user_id=103,
+        meeting_id=10,
+        attendance_status=AttendanceStatus.ABSENT,
+        punctuality_status=PunctualityStatus.ABSENT_UNEXCUSED,
     )
 
     meeting = Meeting(
@@ -85,7 +95,7 @@ def test_upcoming_meeting_scanner_ignores_already_checked_in_participants(
         title="Họp Ban Công Nghệ",
         start_time=start_time,
         end_time=end_time,
-        participants=[p_joined, p_completed],
+        participants=[p_joined, p_completed, p_absent],
     )
 
     mock_meeting_repo.get_all_with_participants.return_value = [meeting]
@@ -106,14 +116,16 @@ def test_upcoming_meeting_scanner_ignores_excused_absence(mock_meeting_repo):
         id=1,
         user_id=101,
         meeting_id=10,
-        status=ParticipantStatus.ABSENT_EXCUSED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
         is_deleted=False,
     )
     p_not_joined = MeetingParticipant(
         id=2,
         user_id=102,
         meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
         is_deleted=False,
     )
 
@@ -144,7 +156,8 @@ def test_upcoming_meeting_scanner_ignores_finished_meeting(mock_meeting_repo):
         id=1,
         user_id=101,
         meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
         is_deleted=False,
     )
     meeting = Meeting(
@@ -173,7 +186,8 @@ def test_upcoming_meeting_scanner_no_matching_stage(mock_meeting_repo):
         id=1,
         user_id=101,
         meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
+        attendance_status=AttendanceStatus.NOT_CHECKED_IN,
+        punctuality_status=PunctualityStatus.PENDING,
         is_deleted=False,
     )
     meeting = Meeting(

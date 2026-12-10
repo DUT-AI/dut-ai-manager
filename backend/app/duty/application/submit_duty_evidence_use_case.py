@@ -12,7 +12,7 @@ from app.duty.application.dtos import DutyResponse
 from app.duty.domain.entity import DutyStatus
 from app.duty.domain.events import DutySubmitted
 from app.duty.infrastructure.repository import DutyRepository
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.meeting.infrastructure.repository import MeetingRepository
 from app.shared.domain.event_bus import DomainEvent, EventBus
 from app.shared.infrastructure.minio_service import MinioService, StorageTier
@@ -131,11 +131,8 @@ class SubmitDutyEvidenceUseCase:
                 is_participant = any(
                     p.user_id == user_id
                     and not getattr(p, "is_deleted", False)
-                    and p.status
-                    not in (
-                        ParticipantStatus.ABSENT_EXCUSED,
-                        ParticipantStatus.ABSENT_UNEXCUSED,
-                    )
+                    and p.attendance_status != AttendanceStatus.ABSENT
+                    and p.punctuality_status != PunctualityStatus.ABSENT_EXCUSED
                     for p in meeting.participants
                 )
                 if is_participant:

@@ -6,7 +6,7 @@ and identifies participants who have not yet submitted their evaluation.
 
 from datetime import datetime, timedelta
 
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus
 from app.meeting.infrastructure.repository import (
     MeetingEvaluationRepository,
     MeetingOverallEvaluationRepository,
@@ -42,71 +42,73 @@ class MeetingEvaluationTaskScanner(BaseTaskScanner):
         )
 
         for meeting in meetings:
-            if not meeting.id or not meeting.enable_evaluation:
-                continue
+            candidates.extend(self._scan_meeting_tasks(meeting, now))
 
-            deadline = meeting.evaluation_deadline
-            if not deadline:
-                continue
+        return candidates
 
-            # Buổi học phải đã kết thúc và chưa quá hạn đánh giá
-            if not meeting.is_finished(now) or meeting.is_evaluation_expired(now):
-                continue
+    def _scan_meeting_tasks(
+        self, meeting, now: datetime
+    ) -> list[ScannedCandidateTask]:
+        if not meeting.id or not meeting.enable_evaluation or not meeting.trainers:
+            return []
 
-            stages = calculate_matching_stages(deadline, now)
-            if not stages:
-                continue
+        deadline = meeting.evaluation_deadline
+        if not deadline:
+            return []
 
-            # 1. Nhắc nhở Trainer nộp đánh giá tổng thể buổi học
-            if meeting.trainers:
-                has_overall = self.overall_eval_repo.exists_for_meeting(meeting.id)
-                if not has_overall:
-                    for trainer in meeting.trainers:
-                        candidates.append(
-                            ScannedCandidateTask(
-                                task_type=TaskType.MEETING_EVALUATION,
-                                task_id=meeting.id,
-                                task_title=f"Đánh giá tổng thể buổi học: {meeting.title}",
-                                user_id=trainer.user_id,
-                                deadline=deadline,
-                                action_url=f"/dashboard/meetings/{meeting.id}/evaluate",
-                                stages=stages,
-                            )
-                        )
+        # Buổi học phải đã kết thúc và chưa quá hạn đánh giá
+        if not meeting.is_finished(now) or meeting.is_evaluation_expired(now):
+            return []
 
-            # 2. Nhắc nhở Trainee đã tham gia mà chưa đánh giá Trainer
-            if meeting.trainers:
-                valid_trainees = [
-                    p
-                    for p in meeting.participants
-                    if not meeting.is_trainer(p.user_id)
-                    and p.status
-                    in (
-                        ParticipantStatus.JOINED,
-                        ParticipantStatus.COMPLETED,
-                        ParticipantStatus.LATE_EXCUSED,
-                        ParticipantStatus.LATE_UNEXCUSED,
+        stages = calculate_matching_stages(deadline, now)
+        if not stages:
+            return []
+
+        candidates: list[ScannedCandidateTask] = []
+
+        # 1. Nhắc nhở Trainer nộp đánh giá tổng thể buổi học
+        if not self.overall_eval_repo.exists_for_meeting(meeting.id):
+            for trainer in meeting.trainers:
+                candidates.append(
+                    ScannedCandidateTask(
+                        task_type=TaskType.MEETING_EVALUATION,
+                        task_id=meeting.id,
+                        task_title=f"Đánh giá tổng thể buổi học: {meeting.title}",
+                        user_id=trainer.user_id,
+                        deadline=deadline,
+                        action_url=f"/dashboard/meetings/{meeting.id}/evaluate",
+                        stages=stages,
                     )
-                ]
+                )
 
-                for p in valid_trainees:
-                    evaluated_count = (
-                        self.evaluation_repo.count_evaluations_by_reviewer(
-                            meeting_id=meeting.id,
-                            reviewer_id=p.user_id,
-                        )
+        # 2. Nhắc nhở Trainee đã tham gia mà chưa đánh giá Trainer
+        valid_trainees = [
+            p
+            for p in meeting.participants
+            if not meeting.is_trainer(p.user_id)
+            and p.attendance_status
+            in (
+                AttendanceStatus.CHECKED_IN,
+                AttendanceStatus.CHECKED_OUT,
+            )
+        ]
+
+        for p in valid_trainees:
+            evaluated_count = self.evaluation_repo.count_evaluations_by_reviewer(
+                meeting_id=meeting.id,
+                reviewer_id=p.user_id,
+            )
+            if evaluated_count == 0:
+                candidates.append(
+                    ScannedCandidateTask(
+                        task_type=TaskType.MEETING_EVALUATION,
+                        task_id=meeting.id,
+                        task_title=f"Đánh giá buổi học: {meeting.title}",
+                        user_id=p.user_id,
+                        deadline=deadline,
+                        action_url=f"/dashboard/meetings/{meeting.id}/evaluate",
+                        stages=stages,
                     )
-                    if evaluated_count == 0:
-                        candidates.append(
-                            ScannedCandidateTask(
-                                task_type=TaskType.MEETING_EVALUATION,
-                                task_id=meeting.id,
-                                task_title=f"Đánh giá buổi học: {meeting.title}",
-                                user_id=p.user_id,
-                                deadline=deadline,
-                                action_url=f"/dashboard/meetings/{meeting.id}/evaluate",
-                                stages=stages,
-                            )
-                        )
+                )
 
         return candidates

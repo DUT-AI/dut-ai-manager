@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from app.meeting.domain.entity import EvaluationScoreItem, MeetingEvaluation
-from app.meeting.domain.value_objects import EvaluationType, ParticipantStatus
+from app.meeting.domain.value_objects import AttendanceStatus, EvaluationType
 from app.meeting.infrastructure.repository import (
     MeetingEvaluationRepository,
     MeetingRepository,
@@ -42,31 +42,11 @@ class SubmitTraineeEvaluationUseCase:
         if not is_open:
             raise BadRequestException(msg)
 
-        trainers = meeting.trainers
-        if not trainers:
-            raise BadRequestException(
-                "Buổi học này không có Trainer phụ trách để đánh giá"
-            )
-
-        # Chặn hành vi tự đánh giá bản thân
-        if target_user_id is not None and reviewer_id == target_user_id:
-            raise BadRequestException("Không thể tự đánh giá chính mình")
-
-        if target_user_id is not None:
-            if not meeting.is_trainer(target_user_id):
-                raise BadRequestException(
-                    "Người được đánh giá không phải là Trainer của buổi học này"
-                )
-            resolved_target_id = target_user_id
-        elif len(trainers) == 1:
-            resolved_target_id = trainers[0].user_id
-        else:
-            raise BadRequestException(
-                "Buổi học có nhiều Trainer phụ trách, vui lòng chỉ định Trainer cần đánh giá"
-            )
-
-        if reviewer_id == resolved_target_id:
-            raise BadRequestException("Không thể tự đánh giá chính mình")
+        resolved_target_id = self._resolve_target_trainer_id(
+            meeting=meeting,
+            reviewer_id=reviewer_id,
+            target_user_id=target_user_id,
+        )
 
         # 2. Kiểm tra Trainee (người đánh giá) có tham gia không
         participant = next(
@@ -76,11 +56,9 @@ class SubmitTraineeEvaluationUseCase:
         if not participant:
             raise BadRequestException("Bạn không thuộc danh sách tham gia buổi học này")
 
-        if participant.status not in (
-            ParticipantStatus.JOINED,
-            ParticipantStatus.LATE_EXCUSED,
-            ParticipantStatus.LATE_UNEXCUSED,
-            ParticipantStatus.COMPLETED,
+        if participant.attendance_status not in (
+            AttendanceStatus.CHECKED_IN,
+            AttendanceStatus.CHECKED_OUT,
         ):
             raise BadRequestException(
                 "Bạn chỉ có thể đánh giá khi đã tham gia buổi học thực tế"
@@ -125,3 +103,34 @@ class SubmitTraineeEvaluationUseCase:
 
         saved = self.evaluation_repo.save(eval_entity)
         return saved
+
+    @staticmethod
+    def _resolve_target_trainer_id(
+        meeting, reviewer_id: int, target_user_id: int | None
+    ) -> int:
+        trainers = meeting.trainers
+        if not trainers:
+            raise BadRequestException(
+                "Buổi học này không có Trainer phụ trách để đánh giá"
+            )
+
+        if target_user_id is not None and reviewer_id == target_user_id:
+            raise BadRequestException("Không thể tự đánh giá chính mình")
+
+        if target_user_id is not None:
+            if not meeting.is_trainer(target_user_id):
+                raise BadRequestException(
+                    "Người được đánh giá không phải là Trainer của buổi học này"
+                )
+            resolved_target_id = target_user_id
+        elif len(trainers) == 1:
+            resolved_target_id = trainers[0].user_id
+        else:
+            raise BadRequestException(
+                "Buổi học có nhiều Trainer phụ trách, vui lòng chỉ định Trainer cần đánh giá"
+            )
+
+        if reviewer_id == resolved_target_id:
+            raise BadRequestException("Không thể tự đánh giá chính mình")
+
+        return resolved_target_id

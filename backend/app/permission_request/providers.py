@@ -62,8 +62,8 @@ class PermissionRequestModuleProvider(Provider):
         homework_exercise_repo: HomeworkExerciseRepository,
     ) -> PermissionStrategyRegistry:
         strategies = [
-            AbsenceStrategy(repo, meeting_repo),
-            LateStrategy(repo, meeting_repo),
+            AbsenceStrategy(repo, meeting_repo, participant_repo),
+            LateStrategy(repo, meeting_repo, participant_repo),
             PostponeStrategy(
                 homework_repo,
                 homework_assignee_repo,
@@ -127,9 +127,14 @@ class PermissionRequestModuleProvider(Provider):
 
     @provide
     def get_restore_request_uc(
-        self, repo: PermissionRequestRepository
+        self,
+        repo: PermissionRequestRepository,
+        strategy_registry: PermissionStrategyRegistry,
     ) -> RestorePermissionRequestUseCase:
-        return RestorePermissionRequestUseCase(repo)
+        return RestorePermissionRequestUseCase(
+            repo=repo,
+            strategy_registry=strategy_registry,
+        )
 
     @provide
     def get_notification_handler(

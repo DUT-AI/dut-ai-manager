@@ -1,9 +1,14 @@
-import React, { useEffect } from 'react';
-import { Modal, Form, Select, DatePicker, TimePicker, Input, Grid, Tag } from 'antd';
-import dayjs from 'dayjs';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Modal, Form, Select, DatePicker, TimePicker, Input, Grid, Tag, Alert } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
 import { useHomeworks } from '@/features/homework/hooks/useHomeworks';
+import type { Homework } from '@/features/homework/types/homework.types';
 import { useMeetings, useUpcomingMeetingsWithSeats } from '@/features/meeting';
-import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
+import type {
+    PermissionRequestCreate,
+    PermissionRequestResponse,
+} from '@/features/activity/types/activity.types';
+import type { MeetingResponse } from '@/features/meeting/types/meeting.types';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -13,8 +18,37 @@ interface PermissionFormModalProps {
     editingItem: PermissionRequestResponse | null;
     confirmLoading: boolean;
     onClose: () => void;
-    onSubmit: (values: any) => Promise<void>;
+    onSubmit: (values: PermissionRequestCreate) => Promise<void>;
 }
+
+interface PermissionFormValues {
+    category: PermissionRequestCreate['category'];
+    note: string;
+    homework_id?: number;
+    meeting_id?: number;
+    old_meeting_id?: number;
+    start_time?: Dayjs | null;
+}
+
+const buildLateArrivalTime = (meeting: MeetingResponse | undefined, timeValue: Dayjs): Dayjs => {
+    if (!meeting?.start_time) return timeValue;
+    return dayjs(meeting.start_time)
+        .hour(timeValue.hour())
+        .minute(timeValue.minute())
+        .second(timeValue.second() || 0)
+        .millisecond(0);
+};
+
+const extractApiErrorMessage = (error: unknown): string | null => {
+    const err = error as {
+        errorFields?: unknown;
+        response?: { data?: { message?: string; detail?: string } };
+        message?: string;
+    };
+    if (err?.errorFields) return null;
+    const raw = err?.response?.data?.message || err?.response?.data?.detail || err?.message;
+    return typeof raw === 'string' && raw.trim() ? raw : 'Thao tác thất bại. Vui lòng thử lại.';
+};
 
 export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
     isOpen,
@@ -24,33 +58,74 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
     onSubmit,
 }) => {
     const screens = Grid.useBreakpoint();
-    const [form] = Form.useForm();
+    const [form] = Form.useForm<PermissionFormValues>();
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     // Chỉ kích hoạt query khi modal thực sự mở
     const { data: homeworksData } = useHomeworks({ enabled: isOpen });
-    const homeworks = homeworksData || [];
+    const homeworks: Homework[] = homeworksData || [];
     const { data: meetingsResult } = useMeetings({ enabled: isOpen });
-    const meetings = meetingsResult?.data ?? [];
+    const meetings = useMemo(() => meetingsResult?.data ?? [], [meetingsResult?.data]);
     const { data: upcomingMeetings = [] } = useUpcomingMeetingsWithSeats(undefined, isOpen);
+
+    const eligibleMeetings = useMemo(
+        () => meetings.filter((m) => m.start_time && dayjs().isBefore(dayjs(m.start_time))),
+        [meetings],
+    );
+    const eligibleUpcomingMeetings = useMemo(
+        () => upcomingMeetings.filter((m) => m.start_time && dayjs().isBefore(dayjs(m.start_time))),
+        [upcomingMeetings],
+    );
+
+    const displayedMeetings = editingItem ? meetings : eligibleMeetings;
+    const displayedUpcomingMeetings = editingItem ? upcomingMeetings : eligibleUpcomingMeetings;
 
     useEffect(() => {
         if (isOpen) {
             if (editingItem) {
                 form.setFieldsValue({
-                    ...editingItem,
+                    category: editingItem.category,
+                    note: editingItem.note,
+                    homework_id: editingItem.homework_id ?? undefined,
+                    meeting_id: editingItem.meeting_id ?? undefined,
+                    old_meeting_id: editingItem.old_meeting_id ?? undefined,
                     start_time: editingItem.start_time ? dayjs(editingItem.start_time) : null,
                 });
             } else {
                 form.resetFields();
                 form.setFieldsValue({
-                    date: dayjs(),
                     category: 'ABSENCE',
                 });
             }
         }
     }, [isOpen, editingItem, form]);
 
+    const handleClose = () => {
+        setSubmitError(null);
+        onClose();
+    };
+
+    const validateLateArrival = (
+        meetingId: number | undefined,
+        timeValue: Dayjs | null | undefined,
+    ): string | null => {
+        if (!meetingId || !timeValue) return null;
+        const meeting = meetings.find((m) => m.id === meetingId);
+        if (!meeting?.start_time || !meeting?.end_time) return null;
+        const meetingStart = dayjs(meeting.start_time);
+        const meetingEnd = dayjs(meeting.end_time);
+        const arrival = buildLateArrivalTime(meeting, timeValue);
+        if (!arrival.isAfter(meetingStart)) {
+            return `Giờ dự kiến đến phải sau giờ bắt đầu (${meetingStart.format('HH:mm')})!`;
+        }
+        if (arrival.isAfter(meetingEnd)) {
+            return `Giờ dự kiến đến không được vượt quá giờ kết thúc (${meetingEnd.format('HH:mm')})!`;
+        }
+        return null;
+    };
+
     const handleOk = async () => {
+        setSubmitError(null);
         try {
             const values = await form.validateFields();
 
@@ -66,39 +141,48 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                 }
             }
 
+            if (values.category === 'LATE') {
+                const lateError = validateLateArrival(values.meeting_id, values.start_time);
+                if (lateError) {
+                    form.setFields([{ name: 'start_time', errors: [lateError] }]);
+                    return;
+                }
+            }
+
             let finalStartTime: string | undefined = undefined;
             if (values.start_time) {
                 if (values.category === 'POSTPONE') {
                     finalStartTime = values.start_time.toISOString();
                 } else if (values.category === 'LATE' && values.meeting_id) {
-                    const meeting = meetings.find((m: any) => m.id === values.meeting_id);
-                    if (meeting && meeting.start_time) {
-                        const meetingDate = dayjs(meeting.start_time);
-                        const combined = meetingDate
-                            .hour(values.start_time.hour())
-                            .minute(values.start_time.minute())
-                            .second(values.start_time.second() || 0)
-                            .millisecond(0);
-                        finalStartTime = combined.toISOString();
-                    } else {
-                        finalStartTime = values.start_time.toISOString();
-                    }
+                    const meeting = meetings.find((m) => m.id === values.meeting_id);
+                    finalStartTime = buildLateArrivalTime(meeting, values.start_time).toISOString();
                 } else {
                     finalStartTime = values.start_time.toISOString();
                 }
             }
 
-            const formattedValues = {
-                ...values,
+            const formattedValues: PermissionRequestCreate = {
+                category: values.category,
+                note: values.note,
+                homework_id: values.homework_id ? Number(values.homework_id) : undefined,
                 start_time: values.category === 'CHANGE_MEETING' ? undefined : finalStartTime,
-                old_meeting_id: values.category === 'CHANGE_MEETING' ? (values.old_meeting_id ? Number(values.old_meeting_id) : undefined) : undefined,
+                old_meeting_id:
+                    values.category === 'CHANGE_MEETING'
+                        ? values.old_meeting_id
+                            ? Number(values.old_meeting_id)
+                            : undefined
+                        : undefined,
                 meeting_id: values.meeting_id ? Number(values.meeting_id) : undefined,
             };
 
             await onSubmit(formattedValues);
+            setSubmitError(null);
             form.resetFields();
-        } catch {
-            // Validation failed or onSubmit error
+        } catch (err: unknown) {
+            const apiError = extractApiErrorMessage(err);
+            if (apiError) {
+                setSubmitError(apiError);
+            }
         }
     };
 
@@ -106,7 +190,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
         <Modal
             title={editingItem ? 'Chỉnh sửa Đơn xin phép' : 'Tạo Đơn xin phép mới'}
             open={isOpen}
-            onCancel={onClose}
+            onCancel={handleClose}
             onOk={handleOk}
             centered
             confirmLoading={confirmLoading}
@@ -115,7 +199,25 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
             cancelText="Hủy"
             width={screens.md ? 500 : '100%'}
         >
-            <Form form={form} layout="vertical" className="mt-6">
+            <Form
+                form={form}
+                layout="vertical"
+                className="mt-6"
+                onValuesChange={() => {
+                    if (submitError) setSubmitError(null);
+                }}
+            >
+                {submitError && (
+                    <Alert
+                        type="error"
+                        showIcon
+                        closable
+                        message={submitError}
+                        onClose={() => setSubmitError(null)}
+                        className="mb-4"
+                    />
+                )}
+
                 <Form.Item name="category" label="Loại đơn" rules={[{ required: true }]}>
                     <Select onChange={() => form.setFieldsValue({ homework_id: undefined, meeting_id: undefined, old_meeting_id: undefined, start_time: undefined })}>
                         <Option value="ABSENCE">Vắng sinh hoạt</Option>
@@ -140,7 +242,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                                     rules={[{ required: true, message: 'Vui lòng chọn bài tập!' }]}
                                 >
                                     <Select placeholder="Chọn bài tập">
-                                        {(homeworks || []).map((hw: any) => (
+                                        {homeworks.map((hw) => (
                                             <Option key={hw.id} value={hw.id}>{hw.title}</Option>
                                         ))}
                                     </Select>
@@ -149,34 +251,68 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                         }
                         if (category === 'ABSENCE' || category === 'LATE') {
                             return (
-                                <Form.Item
-                                    name="meeting_id"
-                                    label="Buổi sinh hoạt"
-                                    rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt!' }]}
-                                >
-                                    <Select placeholder="Chọn buổi sinh hoạt">
-                                        {(meetings || []).map((m: any) => (
-                                            <Option key={m.id} value={m.id}>
-                                                {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY')})
-                                            </Option>
-                                        ))}
-                                    </Select>
-                                </Form.Item>
+                                <>
+                                    {!editingItem && displayedMeetings.length === 0 && (
+                                        <Alert
+                                            type="info"
+                                            showIcon
+                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra (đơn phép buổi họp phải được nộp trước giờ bắt đầu)."
+                                            className="mb-3"
+                                        />
+                                    )}
+                                    <Form.Item
+                                        name="meeting_id"
+                                        label="Buổi sinh hoạt"
+                                        rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt!' }]}
+                                        extra={!editingItem ? 'Chỉ hiển thị các buổi sinh hoạt chưa bắt đầu.' : undefined}
+                                    >
+                                        <Select
+                                            placeholder="Chọn buổi sinh hoạt"
+                                            notFoundContent={
+                                                <div className="py-3 text-center text-gray-400 text-xs">
+                                                    Không có buổi sinh hoạt nào chưa bắt đầu.
+                                                </div>
+                                            }
+                                        >
+                                            {displayedMeetings.map((m) => (
+                                                <Option key={m.id} value={m.id}>
+                                                    {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})
+                                                </Option>
+                                            ))}
+                                        </Select>
+                                    </Form.Item>
+                                </>
                             );
                         }
                         if (category === 'CHANGE_MEETING') {
                             return (
                                 <>
+                                    {!editingItem && displayedMeetings.length === 0 && (
+                                        <Alert
+                                            type="info"
+                                            showIcon
+                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra để đổi ca (cả buổi cũ và buổi đích phải chưa bắt đầu)."
+                                            className="mb-3"
+                                        />
+                                    )}
                                     <Form.Item
                                         name="old_meeting_id"
                                         label="Buổi sinh hoạt hiện tại"
                                         rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt hiện tại!' }]}
                                         tooltip="Chọn buổi sinh hoạt bạn đang tham gia cần đổi sang ca khác"
+                                        extra={!editingItem ? 'Chỉ hiển thị các buổi sinh hoạt chưa bắt đầu.' : undefined}
                                     >
-                                        <Select placeholder="Chọn buổi sinh hoạt hiện tại">
-                                            {(meetings || []).map((m: any) => (
+                                        <Select
+                                            placeholder="Chọn buổi sinh hoạt hiện tại"
+                                            notFoundContent={
+                                                <div className="py-3 text-center text-gray-400 text-xs">
+                                                    Không có buổi sinh hoạt nào chưa bắt đầu.
+                                                </div>
+                                            }
+                                        >
+                                            {displayedMeetings.map((m) => (
                                                 <Option key={m.id} value={m.id}>
-                                                    {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY')})
+                                                    {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})
                                                 </Option>
                                             ))}
                                         </Select>
@@ -196,7 +332,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                                                 </div>
                                             }
                                         >
-                                            {(upcomingMeetings || []).map((m: any) => (
+                                            {displayedUpcomingMeetings.map((m) => (
                                                 <Option key={m.id} value={m.id} disabled={m.is_full}>
                                                     <div className="flex items-center justify-between">
                                                         <span>{m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})</span>
@@ -230,11 +366,11 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                                     label="Deadline mới (ngày và giờ)"
                                     rules={[
                                         { required: true, message: 'Vui lòng chọn deadline mới!' },
-                                        ({ getFieldValue }) => ({
+                                        ({ getFieldValue: getField }) => ({
                                             validator(_, value) {
-                                                const hwId = getFieldValue('homework_id');
+                                                const hwId = getField('homework_id');
                                                 if (value && hwId) {
-                                                    const homework = homeworks.find((h: any) => h.id === hwId);
+                                                    const homework = homeworks.find((h) => h.id === hwId);
                                                     if (homework) {
                                                         const deadline = dayjs(homework.deadline);
                                                         const diffDays = value.diff(deadline, 'day', true);
@@ -262,7 +398,20 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                         }
                         if (category === 'LATE') {
                             return (
-                                <Form.Item name="start_time" label="Giờ có mặt trễ nhất" rules={[{ required: true }]}>
+                                <Form.Item
+                                    name="start_time"
+                                    label="Giờ có mặt trễ nhất"
+                                    dependencies={['meeting_id']}
+                                    rules={[
+                                        { required: true, message: 'Vui lòng chọn giờ dự kiến đến!' },
+                                        ({ getFieldValue: getField }) => ({
+                                            validator(_, value) {
+                                                const lateError = validateLateArrival(getField('meeting_id'), value);
+                                                return lateError ? Promise.reject(new Error(lateError)) : Promise.resolve();
+                                            },
+                                        }),
+                                    ]}
+                                >
                                     <TimePicker format="HH:mm" className="w-full" />
                                 </Form.Item>
                             );

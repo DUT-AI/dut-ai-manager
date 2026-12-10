@@ -103,6 +103,29 @@ def to_user_time(dt: datetime, user_timezone: str) -> datetime:
     return dt.astimezone(target_tz)
 
 
+def format_user_time_with_offset(
+    dt: datetime,
+    user_timezone: str,
+    time_fmt: str = "%H:%M",
+) -> str:
+    """Format a datetime in the user's IANA timezone with an explicit UTC offset label."""
+    local_dt = to_user_time(dt, user_timezone)
+    offset = local_dt.utcoffset()
+    if offset is None:
+        return f"{local_dt.strftime(time_fmt)} UTC"
+
+    total_seconds = int(offset.total_seconds())
+    sign = "+" if total_seconds >= 0 else "-"
+    abs_seconds = abs(total_seconds)
+    hours, remainder = divmod(abs_seconds, 3600)
+    minutes = remainder // 60
+
+    offset_label = (
+        f"UTC{sign}{hours}" if minutes == 0 else f"UTC{sign}{hours}:{minutes:02d}"
+    )
+    return f"{local_dt.strftime(time_fmt)} {offset_label}"
+
+
 def to_vietnam_time(dt: datetime) -> datetime:
     """Convert UTC aware or naive datetime to Vietnam timezone aware datetime."""
     if dt.tzinfo is None:

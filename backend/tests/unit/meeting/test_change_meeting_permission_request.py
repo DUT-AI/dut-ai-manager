@@ -14,20 +14,34 @@ from app.meeting.application.get_upcoming_meetings_with_seats_use_case import (
     GetUpcomingMeetingsWithSeatsUseCase,
 )
 from app.meeting.domain.entity import Meeting, MeetingParticipant
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    CheckInMethod,
+    ParticipantRole,
+    PunctualityStatus,
+)
 from app.permission_request.application.create_permission_request_use_case import (
     CreatePermissionRequestUseCase,
 )
+from app.permission_request.application.delete_permission_request_use_case import (
+    DeletePermissionRequestUseCase,
+)
 from app.permission_request.application.event_handlers import (
     MeetingParticipantTransferredNotificationHandler,
+)
+from app.permission_request.application.restore_permission_request_use_case import (
+    RestorePermissionRequestUseCase,
 )
 from app.permission_request.application.strategies import (
     ChangeMeetingStrategy,
     PermissionStrategyRegistry,
 )
+from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.events import (
     MeetingParticipantTransferred,
     PermissionRequestCreated,
 )
+from app.permission_request.domain.payloads import ChangeMeetingPayload
 from app.permission_request.domain.value_objects import RequestCategory
 from app.user.domain.entity import UserEntity as User
 
@@ -63,13 +77,20 @@ async def test_change_meeting_success_from_a_to_b():
     start_b = now + timedelta(days=2)
     end_b = start_b + timedelta(hours=2)
 
-    # Meeting A cũ
+    # Meeting A cũ (chưa bắt đầu)
     meeting_a = Meeting(
         id=101,
         title="Meeting A (Ca Sáng T7)",
-        start_time=now - timedelta(days=1),  # Có thể đã qua
-        end_time=now - timedelta(days=1) + timedelta(hours=2),
-        participants=[MeetingParticipant(id=1, user_id=10, meeting_id=101)],
+        start_time=now + timedelta(days=1),
+        end_time=now + timedelta(days=1, hours=2),
+        participants=[
+            MeetingParticipant(
+                id=1,
+                user_id=10,
+                meeting_id=101,
+                role=ParticipantRole.TRAINER,
+            )
+        ],
     )
 
     # Meeting B đích
@@ -84,6 +105,7 @@ async def test_change_meeting_success_from_a_to_b():
     meeting_repo.get_meeting_with_lock.return_value = meeting_b
     meeting_repo.get_by_id.return_value = meeting_a
     meeting_repo.get_with_participants.return_value = meeting_a
+    participant_repo.get_by_meeting_and_user.return_value = meeting_a.participants[0]
     permission_repo.get_absence_user_ids_by_meeting.return_value = set()
 
     def _save_req(req):
@@ -118,11 +140,14 @@ async def test_change_meeting_success_from_a_to_b():
         meeting_id=101, user_id=10
     )
 
-    # 3. Kiểm tra thêm vào Meeting B qua participant_repo
+    # 3. Kiểm tra thêm vào Meeting B qua participant_repo (bảo toàn role TRAINER)
     participant_repo.add_participant.assert_called_once()
     added_p = participant_repo.add_participant.call_args[0][0]
     assert added_p.user_id == 10
     assert added_p.meeting_id == 102
+    assert added_p.role == ParticipantRole.TRAINER
+    assert added_p.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+    assert added_p.punctuality_status == PunctualityStatus.PENDING
 
     # 4. Kiểm tra hủy đơn cũ
     permission_repo.cancel_active_requests_by_meeting.assert_called_once_with(
@@ -293,6 +318,7 @@ async def test_change_meeting_considers_absence_requests_as_available_seats():
     )
     meeting_repo.get_by_id.return_value = meeting_a
     meeting_repo.get_meeting_with_lock.return_value = meeting_b
+    participant_repo.get_by_meeting_and_user.return_value = meeting_a.participants[0]
     # User 100 và 101 có đơn ABSENCE
     permission_repo.get_absence_user_ids_by_meeting.return_value = {100, 101}
 
@@ -461,6 +487,7 @@ async def test_meeting_participant_transferred_notification_handler(monkeypatch)
         id=10,
         name="Nguyễn Văn A",
         email="test@example.com",
+        timezone="Asia/Ho_Chi_Minh",
         discord_id="discord_123",
         zalo_bot_id="zalo_123",
     )
@@ -518,6 +545,7 @@ async def test_meeting_participant_transferred_notifies_duty_schedule(monkeypatc
         id=10,
         name="Bạn A",
         email="a@example.com",
+        timezone="Asia/Ho_Chi_Minh",
     )
     user_repo.get_by_id.return_value = user
 
@@ -576,3 +604,246 @@ async def test_meeting_participant_transferred_notifies_duty_schedule(monkeypatc
     assert any("PHÂN CÔNG TRỰC NHẬT" in t for t in titles)
     # Room dispatch: 1
     assert mock_dispatcher.dispatch_room.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_change_meeting_rejects_when_old_meeting_started_or_checked_in():
+    """Chặn đổi ca nếu buổi cũ đã bắt đầu hoặc user đã check-in tại buổi cũ."""
+    permission_repo = MagicMock()
+    meeting_repo = MagicMock()
+    participant_repo = MagicMock()
+    event_bus = MagicMock()
+
+    now = datetime.now(UTC)
+    meeting_b = Meeting(
+        id=102,
+        title="Meeting B",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=2),
+        participants=[],
+    )
+    meeting_repo.get_meeting_with_lock.return_value = meeting_b
+
+    use_case = _create_change_meeting_uc(
+        permission_repo=permission_repo,
+        meeting_repo=meeting_repo,
+        participant_repo=participant_repo,
+        event_bus=event_bus,
+    )
+
+    # 1. Buổi cũ đã bắt đầu
+    meeting_a_started = Meeting(
+        id=101,
+        title="Meeting A Started",
+        start_time=now - timedelta(minutes=10),
+        end_time=now + timedelta(hours=1),
+        participants=[MeetingParticipant(id=1, user_id=10, meeting_id=101)],
+    )
+    meeting_repo.get_by_id.return_value = meeting_a_started
+    with pytest.raises(HTTPException) as exc_info:
+        await use_case.execute(
+            category=RequestCategory.CHANGE_MEETING,
+            note="Đổi muộn",
+            meeting_id=102,
+            old_meeting_id=101,
+            user_id=10,
+        )
+    assert exc_info.value.status_code == 400
+    assert "buổi sinh hoạt đã bắt đầu" in exc_info.value.detail
+
+    # 2. Buổi cũ chưa bắt đầu nhưng user đã check-in sớm
+    meeting_a_checked_in = Meeting(
+        id=101,
+        title="Meeting A Checked-in",
+        start_time=now + timedelta(minutes=15),
+        end_time=now + timedelta(hours=2),
+        participants=[
+            MeetingParticipant(
+                id=1,
+                user_id=10,
+                meeting_id=101,
+                attendance_status=AttendanceStatus.CHECKED_IN,
+                punctuality_status=PunctualityStatus.ON_TIME,
+                check_in_method=CheckInMethod.CARD,
+                check_in_at=now - timedelta(minutes=1),
+            )
+        ],
+    )
+    meeting_repo.get_by_id.return_value = meeting_a_checked_in
+    with pytest.raises(HTTPException) as exc_info2:
+        await use_case.execute(
+            category=RequestCategory.CHANGE_MEETING,
+            note="Đã check-in rồi đòi đổi",
+            meeting_id=102,
+            old_meeting_id=101,
+            user_id=10,
+        )
+    assert exc_info2.value.status_code == 400
+    assert "đã điểm danh" in exc_info2.value.detail
+
+
+def test_delete_change_meeting_rolls_back_before_start_time():
+    """Xóa đơn CHANGE_MEETING trước start_time hoàn tác user về buổi cũ và giữ nguyên role."""
+    now = datetime.now(UTC)
+    old_meeting = Meeting(
+        id=101,
+        title="Meeting A",
+        start_time=now + timedelta(days=1),
+        end_time=now + timedelta(days=1, hours=2),
+        participants=[],
+    )
+    new_participant = MeetingParticipant(
+        id=5,
+        user_id=10,
+        meeting_id=102,
+        role=ParticipantRole.TRAINER,
+    )
+    new_meeting = Meeting(
+        id=102,
+        title="Meeting B",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=2),
+        participants=[new_participant],
+    )
+
+    permission_repo = MagicMock()
+    req = PermissionRequest(
+        id=88,
+        created_by=10,
+        note="Đổi ca",
+        payload=ChangeMeetingPayload(meeting_id=102, old_meeting_id=101),
+    )
+    permission_repo.get_by_id.return_value = req
+    permission_repo.get_absence_user_ids_by_meeting.return_value = set()
+    permission_repo.delete.return_value = True
+
+    meeting_repo = MagicMock()
+    meeting_repo.get_meeting_with_lock.return_value = old_meeting
+    meeting_repo.get_by_id.return_value = new_meeting
+
+    participant_repo = MagicMock()
+    participant_repo.get_by_meeting_and_user.return_value = new_participant
+
+    strategy = ChangeMeetingStrategy(
+        permission_repo=permission_repo,
+        meeting_repo=meeting_repo,
+        participant_repo=participant_repo,
+    )
+    uc = DeletePermissionRequestUseCase(
+        repo=permission_repo,
+        strategy_registry=PermissionStrategyRegistry([strategy]),
+    )
+
+    assert uc.execute(88) is True
+    participant_repo.remove_participant.assert_called_once_with(
+        meeting_id=102, user_id=10
+    )
+    participant_repo.add_participant.assert_called_once()
+    restored_p = participant_repo.add_participant.call_args[0][0]
+    assert restored_p.meeting_id == 101
+    assert restored_p.user_id == 10
+    assert restored_p.role == ParticipantRole.TRAINER
+    assert restored_p.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+
+
+def test_delete_change_meeting_rejects_after_start_time():
+    """Xóa đơn CHANGE_MEETING sau giờ bắt đầu bị từ chối với HTTP 400."""
+    now = datetime.now(UTC)
+    old_meeting = Meeting(
+        id=101,
+        title="Meeting A",
+        start_time=now - timedelta(hours=1),
+        end_time=now + timedelta(hours=1),
+        participants=[],
+    )
+    new_meeting = Meeting(
+        id=102,
+        title="Meeting B",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=2),
+        participants=[MeetingParticipant(user_id=10, meeting_id=102)],
+    )
+
+    permission_repo = MagicMock()
+    req = PermissionRequest(
+        id=89,
+        created_by=10,
+        note="Đổi ca",
+        payload=ChangeMeetingPayload(meeting_id=102, old_meeting_id=101),
+    )
+    permission_repo.get_by_id.return_value = req
+    meeting_repo = MagicMock()
+    meeting_repo.get_meeting_with_lock.return_value = old_meeting
+    meeting_repo.get_by_id.return_value = new_meeting
+    participant_repo = MagicMock()
+    participant_repo.get_by_meeting_and_user.return_value = new_meeting.participants[0]
+
+    strategy = ChangeMeetingStrategy(
+        permission_repo=permission_repo,
+        meeting_repo=meeting_repo,
+        participant_repo=participant_repo,
+    )
+    uc = DeletePermissionRequestUseCase(
+        repo=permission_repo,
+        strategy_registry=PermissionStrategyRegistry([strategy]),
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        uc.execute(89)
+    assert exc_info.value.status_code == 400
+    permission_repo.delete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_restore_change_meeting_checks_seats():
+    """Khôi phục đơn CHANGE_MEETING kiểm tra lại số chỗ trống ở buổi đích."""
+    now = datetime.now(UTC)
+    old_meeting = Meeting(
+        id=101,
+        title="Meeting A",
+        start_time=now + timedelta(days=1),
+        end_time=now + timedelta(days=1, hours=2),
+        participants=[MeetingParticipant(user_id=10, meeting_id=101)],
+    )
+    full_participants = [
+        MeetingParticipant(id=i, user_id=200 + i, meeting_id=102)
+        for i in range(settings.MAX_SEATS)
+    ]
+    new_meeting_full = Meeting(
+        id=102,
+        title="Meeting B Full",
+        start_time=now + timedelta(days=2),
+        end_time=now + timedelta(days=2, hours=2),
+        participants=full_participants,
+    )
+
+    deleted_req = PermissionRequest(
+        id=90,
+        created_by=10,
+        note="Đổi ca",
+        payload=ChangeMeetingPayload(meeting_id=102, old_meeting_id=101),
+        is_deleted=True,
+    )
+    permission_repo = MagicMock()
+    permission_repo.get_by_id_including_deleted.return_value = deleted_req
+    permission_repo.get_absence_user_ids_by_meeting.return_value = set()
+
+    meeting_repo = MagicMock()
+    meeting_repo.get_by_id.return_value = old_meeting
+    meeting_repo.get_meeting_with_lock.return_value = new_meeting_full
+
+    strategy = ChangeMeetingStrategy(
+        permission_repo=permission_repo,
+        meeting_repo=meeting_repo,
+        participant_repo=MagicMock(),
+    )
+    uc = RestorePermissionRequestUseCase(
+        repo=permission_repo,
+        strategy_registry=PermissionStrategyRegistry([strategy]),
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await uc.execute(90)
+    assert exc_info.value.status_code == 400
+    assert "hết chỗ ngồi" in exc_info.value.detail
+    permission_repo.restore.assert_not_called()

@@ -1,3 +1,6 @@
+from app.meeting.application.batch_check_in_participants_use_case import (
+    BatchCheckInParticipantsUseCase,
+)
 from app.meeting.application.calculate_current_capacity_use_case import (
     CalculateCurrentCapacityUseCase,
 )
@@ -37,6 +40,7 @@ from app.meeting.application.update_participant_status_use_case import (
 )
 
 __all__ = [
+    "BatchCheckInParticipantsUseCase",
     "CreateMeetingUseCase",
     "GetMeetingsUseCase",
     "GetUpcomingMeetingsWithSeatsUseCase",

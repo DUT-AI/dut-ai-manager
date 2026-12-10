@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { meetingService } from '@/features/meeting/services/meeting.service';
-import type { MeetingCreate, MeetingUpdate, UpdateParticipantStatusPayload } from '@/features/meeting/types/meeting.types';
+import type {
+  BatchCheckInParticipantsPayload,
+  MeetingCreate,
+  MeetingUpdate,
+  UpdateParticipantStatusPayload,
+} from '@/features/meeting/types/meeting.types';
 
 // Query Keys
 const meetingKeys = {
@@ -87,7 +92,26 @@ export const useUpdateParticipantStatus = () => {
   return useMutation({
     mutationFn: ({ meetingId, userId, payload }: { meetingId: number; userId: number; payload: UpdateParticipantStatusPayload }) =>
       meetingService.updateParticipantStatus(meetingId, userId, payload),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: meetingKeys.detail(variables.meetingId) });
+      queryClient.invalidateQueries({ queryKey: meetingKeys.all });
+    },
+  });
+};
+
+export const useBatchCheckInParticipants = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      meetingId,
+      payload = {},
+    }: {
+      meetingId: number;
+      payload?: BatchCheckInParticipantsPayload;
+    }) => meetingService.batchCheckInParticipants(meetingId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: meetingKeys.detail(variables.meetingId) });
       queryClient.invalidateQueries({ queryKey: meetingKeys.all });
     },
   });
