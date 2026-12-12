@@ -65,6 +65,16 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
             ),
         },
         {
+            title: 'Lý do',
+            dataIndex: 'note',
+            key: 'note',
+            render: (note: string) => (
+                <div className="text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
+                    {note || '—'}
+                </div>
+            ),
+        },
+        {
             title: 'Thao tác',
             key: 'actions',
             width: 120,

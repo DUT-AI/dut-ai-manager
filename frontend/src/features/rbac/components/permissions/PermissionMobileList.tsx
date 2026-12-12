@@ -48,7 +48,7 @@ export const PermissionMobileList: React.FC<PermissionMobileListProps> = ({
                                 </Tag>
                             </div>
 
-                            <div className="flex items-center gap-3 mb-4">
+                            <div className="flex items-center gap-3 mb-3">
                                 <Avatar
                                     src={record.creator?.avatar_url}
                                     icon={<UserOutlined />}
@@ -61,6 +61,12 @@ export const PermissionMobileList: React.FC<PermissionMobileListProps> = ({
                                     </Text>
                                 </div>
                             </div>
+
+                            {record.note && (
+                                <div className="mb-4 bg-gray-50 px-3 py-2 rounded-lg border border-gray-100 text-sm text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
+                                    {record.note}
+                                </div>
+                            )}
 
                             <div
                                 role="presentation"
