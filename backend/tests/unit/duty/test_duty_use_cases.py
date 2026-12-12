@@ -952,12 +952,16 @@ async def test_duty_notification_handler_submitted_event(
     monkeypatch.setattr(
         "app.duty.notification_handler.settings.DISCORD_PERMISSION_ROOM_ID", "123456789"
     )
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     event = DutySubmitted(
@@ -990,12 +994,16 @@ async def test_duty_notification_handler_handles_exceptions_gracefully(
     mock_notification_service.dispatch_room.side_effect = Exception(
         "Discord network error"
     )
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     event = DutySubmitted(
@@ -1219,12 +1227,16 @@ async def test_duty_notification_handler_scheduled_event_with_meeting_includes_t
     )
     mock_duty_repo.get_by_id.return_value = duty
 
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     event = DutyScheduled(
@@ -1279,12 +1291,16 @@ async def test_duty_notification_handler_scheduled_event_standalone_free_duty(
     )
     mock_duty_repo.get_by_id.return_value = duty
 
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     event = DutyScheduled(
@@ -1405,12 +1421,16 @@ async def test_duty_notification_handler_meeting_updated_reschedules_duty_and_no
     mock_duty_repo.get_by_meeting_id.return_value = [linked_duty]
     mock_duty_repo.save.return_value = linked_duty
 
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     # Meeting được đổi sang ngày 2026-10-23 từ 18:00 đến 20:00
@@ -1472,12 +1492,16 @@ async def test_duty_notification_handler_duty_updated_free_schedule(
     )
     mock_duty_repo.get_by_id.return_value = duty
 
+    mock_perm_repo = MagicMock()
+    mock_perm_repo.get_all_excused_or_transferred_out_user_ids.return_value = set()
+    mock_perm_repo.get_transferred_in_user_ids_by_meeting.return_value = []
     handler = DutyNotificationHandler(
         dispatcher=mock_notification_service,
         user_repo=mock_user_repo,
         team_repo=mock_team_repo,
         meeting_repo=mock_meeting_repo,
         duty_repo=mock_duty_repo,
+        permission_repo=mock_perm_repo,
     )
 
     event = DutyUpdated(

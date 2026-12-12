@@ -7,11 +7,9 @@ import json
 
 from loguru import logger
 
-try:
-    from pywebpush import WebPushException, webpush
-except ImportError:
-    webpush = None
-    WebPushException = Exception
+
+from pywebpush import WebPushException, webpush
+
 
 from app.core.config import Settings
 from app.reminder.domain.entity import PushSubscription
@@ -46,12 +44,14 @@ class WebPushService:
         subscription: PushSubscription,
         payload: dict,
         ttl: int = 86400,
+        timeout: int = 5,
     ) -> bool:
         """
         Gửi một thông báo đẩy tới một subscription cụ thể.
         :param subscription: Entity thông tin thiết bị
         :param payload: Dữ liệu JSON (title, body, icon, data, tag, ...)
         :param ttl: Thời gian sống của thông báo (mặc định 24 giờ)
+        :param timeout: Thời gian chờ HTTP request tối đa (giây, mặc định 5s)
         :return: True nếu gửi thành công
         """
         if not self.private_key:
@@ -80,6 +80,7 @@ class WebPushService:
                 vapid_private_key=self.private_key,
                 vapid_claims=vapid_claims,
                 ttl=ttl,
+                timeout=timeout,
             )
             logger.info(
                 f"Gửi Web Push thành công tới user={subscription.user_id}, "

@@ -316,7 +316,10 @@ def test_update_meeting_preserves_participant_attendance_status():
     repo.save.side_effect = lambda m: m
 
     use_case = UpdateMeetingUseCase(
-        repo=repo, participant_repo=participant_repo, event_bus=event_bus
+        repo=repo,
+        participant_repo=participant_repo,
+        duty_repo=MagicMock(),
+        event_bus=event_bus,
     )
 
     update_data = MeetingUpdate(
@@ -377,7 +380,10 @@ def test_update_meeting_without_user_ids_preserves_participants():
     repo.save.side_effect = lambda m: m
 
     use_case = UpdateMeetingUseCase(
-        repo=repo, participant_repo=participant_repo, event_bus=event_bus
+        repo=repo,
+        participant_repo=participant_repo,
+        duty_repo=MagicMock(),
+        event_bus=event_bus,
     )
 
     updated_meeting = asyncio.run(

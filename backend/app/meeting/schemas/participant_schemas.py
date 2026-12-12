@@ -31,6 +31,9 @@ class CheckOutRequest(BaseModel):
     checkout_time: str | None = None
     timestamp: str | None = None
     client_time: str | None = None
+    # External hardware compatibility exception (card reader / AI camera clients):
+    # DB columns are already consolidated to check_in_event_id / check_out_event_id;
+    # keep accepting client_event_id, event_id, idempotency_key on ingress until devices migrate.
     client_event_id: str | None = None
     event_id: str | None = None
     idempotency_key: str | None = None

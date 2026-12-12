@@ -149,3 +149,66 @@ def test_send_web_push_no_subscriptions(mock_push_repo, mock_web_push_service):
     assert sent == 0
     assert failed == 0
     mock_web_push_service.send_notification.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_send_web_push_async_success(
+    mock_push_repo, mock_web_push_service, sample_subscription
+):
+    mock_push_repo.get_active_by_user_id.return_value = [sample_subscription]
+    mock_web_push_service.send_notification.return_value = True
+
+    use_case = SendWebPushNotificationUseCase(mock_push_repo, mock_web_push_service)
+    sent, failed = await use_case.execute_async(
+        user_id=10,
+        title="Lịch họp Lab chiều nay",
+        body="Họp lúc 14:00 tại phòng AI.",
+        action_url="/dashboard/meetings/123",
+    )
+
+    assert sent == 1
+    assert failed == 0
+    mock_web_push_service.send_notification.assert_called_once()
+    mock_push_repo.update_last_used.assert_called_once_with(1)
+
+
+@pytest.mark.asyncio
+async def test_send_web_push_async_dead_token_auto_deactivate(
+    mock_push_repo, mock_web_push_service, sample_subscription
+):
+    mock_push_repo.get_active_by_user_id.return_value = [sample_subscription]
+    mock_web_push_service.send_notification.side_effect = DeadTokenException(
+        "Token 410 Gone"
+    )
+
+    use_case = SendWebPushNotificationUseCase(mock_push_repo, mock_web_push_service)
+    sent, failed = await use_case.execute_async(
+        user_id=10,
+        title="Nhắc nhở bài tập",
+        body="Hạn chót hôm nay",
+    )
+
+    assert sent == 0
+    assert failed == 1
+    mock_push_repo.deactivate_endpoint.assert_called_once_with(
+        sample_subscription.endpoint
+    )
+
+
+def test_web_push_service_passes_timeout(sample_subscription):
+    from unittest.mock import patch
+
+    mock_settings = MagicMock()
+    mock_settings.VAPID_PUBLIC_KEY = "pub"
+    mock_settings.VAPID_PRIVATE_KEY = "priv"
+    mock_settings.VAPID_CLAIMS_SUB = "mailto:test@example.com"
+
+    service = WebPushService(mock_settings)
+    with patch(
+        "app.reminder.infrastructure.web_push_service.webpush"
+    ) as mock_webpush:
+        mock_webpush.return_value = MagicMock(status_code=201)
+        result = service.send_notification(sample_subscription, {"title": "Hi"})
+
+    assert result is True
+    assert mock_webpush.call_args.kwargs["timeout"] == 5

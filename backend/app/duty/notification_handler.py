@@ -17,6 +17,9 @@ from app.permission_request.infrastructure.repository import (
     PermissionRequestRepository,
 )
 from app.shared.application.event_handler import EventHandler
+from app.shared.infrastructure.notification.background import (
+    background_request_container,
+)
 from app.shared.infrastructure.notification.dispatcher import (
     UnifiedNotificationDispatcher,
 )
@@ -45,7 +48,7 @@ class DutyNotificationHandler(EventHandler):
         team_repo: TeamRepository,
         meeting_repo: MeetingRepository,
         duty_repo: DutyRepository,
-        permission_repo: PermissionRequestRepository | None = None,
+        permission_repo: PermissionRequestRepository,
     ):
         self.dispatcher = dispatcher
         self.user_repo = user_repo
@@ -72,7 +75,7 @@ class DutyNotificationHandler(EventHandler):
                     f"Handling MeetingUpdated for duty adjustment, meeting_id={event.meeting_id}"
                 )
                 asyncio.create_task(
-                    self._send_meeting_rescheduled_notification_task(event)
+                    self._run_meeting_rescheduled_with_bg_session(event)
                 )
         except Exception as e:
             logger.error(f"Error in DutyNotificationHandler.handle: {e}")
@@ -123,12 +126,11 @@ class DutyNotificationHandler(EventHandler):
             return []
 
         excluded_user_ids: set[int] = set()
-        creator_id = getattr(meeting, "created_by", None)
-        if creator_id:
-            excluded_user_ids.add(creator_id)
+        if meeting.created_by is not None:
+            excluded_user_ids.add(meeting.created_by)
 
         # Lấy danh sách xin vắng hoặc đổi buổi chuyển đi từ permission_repo
-        if self.permission_repo and meeting.id:
+        if meeting.id is not None:
             excluded_user_ids.update(
                 self.permission_repo.get_all_excused_or_transferred_out_user_ids(
                     meeting.id
@@ -142,7 +144,7 @@ class DutyNotificationHandler(EventHandler):
         ]
 
         # Bổ sung các bạn đổi buổi chuyển ĐẾN meeting này
-        if self.permission_repo and meeting.id:
+        if meeting.id is not None:
             transferred_in_ids = (
                 self.permission_repo.get_transferred_in_user_ids_by_meeting(meeting.id)
             )
@@ -196,6 +198,7 @@ class DutyNotificationHandler(EventHandler):
         content_generator: Callable[[str], str],
         fields: list[dict],
         action_url: str = "/dashboard/duties",
+        wait_external: bool = False,
     ) -> None:
         """Phát thông báo đồng loạt tới danh sách học viên qua UnifiedNotificationDispatcher."""
         full_url = (
@@ -204,8 +207,11 @@ class DutyNotificationHandler(EventHandler):
             else action_url
         )
 
+        fetched_users = self.user_repo.get_by_ids(user_ids) if user_ids else []
+        users_by_id = {u.id: u for u in fetched_users if u.id is not None}
+
         for uid in user_ids:
-            user = self.user_repo.get_by_id(uid)
+            user = users_by_id.get(uid)
             user_name = user.name if user else f"Thành viên #{uid}"
             payload = NotificationPayload(
                 user_id=uid,
@@ -217,7 +223,16 @@ class DutyNotificationHandler(EventHandler):
                 fields=fields,
                 action_url=full_url,
             )
-            await self.dispatcher.dispatch(payload)
+            if wait_external:
+                if user is not None:
+                    await self.dispatcher.dispatch_now_for_user(user, payload)
+                else:
+                    await self.dispatcher.dispatch_now(payload)
+            else:
+                if user is not None:
+                    await self.dispatcher.dispatch_for_user(user, payload)
+                else:
+                    await self.dispatcher.dispatch(payload)
 
     def _resolve_gen2_team_name(
         self,
@@ -349,8 +364,21 @@ class DutyNotificationHandler(EventHandler):
         except Exception as e:
             logger.error(f"Error in _send_scheduled_notification_task: {e}")
 
-    async def _send_meeting_rescheduled_notification_task(
+    async def _run_meeting_rescheduled_with_bg_session(
         self, event: MeetingUpdated
+    ) -> None:
+        """Execute meeting reschedule duty notification in an isolated Dishka scope."""
+        try:
+            async with background_request_container() as bg_container:
+                bg_handler = await bg_container.get(DutyNotificationHandler)
+                await bg_handler._send_meeting_rescheduled_notification_task(
+                    event, wait_external=True
+                )
+        except Exception as e:
+            logger.error(f"Error in _run_meeting_rescheduled_with_bg_session: {e}")
+
+    async def _send_meeting_rescheduled_notification_task(
+        self, event: MeetingUpdated, wait_external: bool = False
     ) -> None:
         """Tự động đồng bộ ca trực nhật và gửi thông báo mới khi meeting đổi lịch."""
         try:
@@ -364,13 +392,18 @@ class DutyNotificationHandler(EventHandler):
                 f"{new_start_time.strftime('%H:%M')} – {new_end_time.strftime('%H:%M')}"
             )
 
-            # 1. Tự động đồng bộ các ca trực gắn với meeting trong DB
+            # 1. Tự động đồng bộ các ca trực gắn với meeting trong DB (chỉ ghi khi có thay đổi)
             linked_duties = self.duty_repo.get_by_meeting_id(event.meeting_id)
             for d in linked_duties:
-                d.duty_date = new_date
-                d.start_time = new_start_time
-                d.end_time = new_end_time
-                self.duty_repo.save(d)
+                if (
+                    d.duty_date != new_date
+                    or d.start_time != new_start_time
+                    or d.end_time != new_end_time
+                ):
+                    d.duty_date = new_date
+                    d.start_time = new_start_time
+                    d.end_time = new_end_time
+                    self.duty_repo.save(d)
 
             # 2. Thu thập danh sách học viên cần thông báo
             meeting = self.meeting_repo.get_by_id(event.meeting_id)
@@ -460,6 +493,7 @@ class DutyNotificationHandler(EventHandler):
                 title=title,
                 content_generator=build_content,
                 fields=fields,
+                wait_external=wait_external,
             )
             logger.info(
                 f"Successfully sent duty rescheduled notifications to {len(target_user_ids)} users for meeting_id={event.meeting_id}"
@@ -545,9 +579,7 @@ class DutyNotificationHandler(EventHandler):
                 event.team_id if isinstance(event.team_id, list) else [event.team_id]
             )
             t_names = [
-                getattr(t, "team_name", None)
-                or getattr(t, "name", None)
-                or f"Nhóm #{tid}"
+                t.team_name or f"Nhóm #{tid}"
                 for tid in t_ids
                 if (t := self.team_repo.get_by_id(tid))
             ]

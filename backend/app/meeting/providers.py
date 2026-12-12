@@ -1,6 +1,7 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.orm import Session
 
+from app.duty.infrastructure.repository import DutyRepository
 from app.meeting.application import (
     BatchCheckInParticipantsUseCase,
     CalculateCurrentCapacityUseCase,
@@ -128,9 +129,12 @@ class MeetingModuleProvider(Provider):
 
     @provide
     def update_meeting_uc(
-        self, repo: MeetingRepository, participant_repo: ParticipantRepository
+        self,
+        repo: MeetingRepository,
+        participant_repo: ParticipantRepository,
+        duty_repo: DutyRepository,
     ) -> UpdateMeetingUseCase:
-        return UpdateMeetingUseCase(repo, participant_repo)
+        return UpdateMeetingUseCase(repo, participant_repo, duty_repo)
 
     @provide
     def update_participant_status_uc(

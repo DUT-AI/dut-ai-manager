@@ -34,6 +34,7 @@ from app.report.providers import ReportModuleProvider
 from app.shared.application.response import BadRequestException
 from app.shared.infrastructure.request_context import (
     _request_container_context,
+    set_app_container,
     set_request_container,
 )
 from app.shared.providers import InfrastructureProvider
@@ -121,6 +122,7 @@ def create_app():
         ReminderModuleProvider(),
         ChatbotModuleProvider(),
     )
+    set_app_container(container)
     setup_dishka(container, _app)
 
     # CORS middleware

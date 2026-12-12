@@ -43,7 +43,7 @@ class WebPushNotificationChannel(NotificationChannel):
                 else str(payload.category)
             )
 
-            sent_count, failed_count = self.send_web_push_use_case.execute(
+            sent_count, failed_count = await self.send_web_push_use_case.execute_async(
                 user_id=user.id,
                 title=payload.title,
                 body=payload.content,

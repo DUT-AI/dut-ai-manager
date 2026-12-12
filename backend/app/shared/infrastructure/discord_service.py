@@ -1,5 +1,6 @@
 """Discord Bot Service for sending messages."""
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Optional
 
@@ -22,6 +23,8 @@ class DiscordService:
     """Service for sending messages via Discord Bot API."""
 
     BASE_URL = "https://discord.com/api/v10"
+    MAX_CONCURRENT_REQUESTS = 5
+    REQUEST_TIMEOUT_SECONDS = 10
     _instance: Optional["DiscordService"] = None
 
     def __new__(cls) -> "DiscordService":
@@ -35,6 +38,31 @@ class DiscordService:
             "Authorization": f"Bot {self.bot_token}",
             "Content-Type": "application/json",
         }
+        self._session: aiohttp.ClientSession | None = None
+        self._session_loop: asyncio.AbstractEventLoop | None = None
+        self._semaphore: asyncio.Semaphore | None = None
+        self._semaphore_loop: asyncio.AbstractEventLoop | None = None
+
+    def _get_session(self) -> aiohttp.ClientSession:
+        """Reuse a single aiohttp.ClientSession per running event loop."""
+        loop = asyncio.get_running_loop()
+        if (
+            self._session is None
+            or self._session.closed
+            or self._session_loop is not loop
+        ):
+            timeout = aiohttp.ClientTimeout(total=self.REQUEST_TIMEOUT_SECONDS)
+            self._session = aiohttp.ClientSession(timeout=timeout)
+            self._session_loop = loop
+        return self._session
+
+    def _get_semaphore(self) -> asyncio.Semaphore:
+        """Limit concurrent outbound Discord requests per running event loop."""
+        loop = asyncio.get_running_loop()
+        if self._semaphore is None or self._semaphore_loop is not loop:
+            self._semaphore = asyncio.Semaphore(self.MAX_CONCURRENT_REQUESTS)
+            self._semaphore_loop = loop
+        return self._semaphore
 
     async def send_message_to_user(
         self,
@@ -53,7 +81,8 @@ class DiscordService:
             file_path: Optional local file path to attach directly to Discord.
         """
         try:
-            async with aiohttp.ClientSession() as session:
+            session = self._get_session()
+            async with self._get_semaphore():
                 # First, create a DM channel with the user
                 create_dm_url = f"{self.BASE_URL}/users/@me/channels"
                 payload = {"recipient_id": user_id}
@@ -103,7 +132,8 @@ class DiscordService:
             file_path: Optional local file path to attach directly to Discord.
         """
         try:
-            async with aiohttp.ClientSession() as session:
+            session = self._get_session()
+            async with self._get_semaphore():
                 return await self._send_to_channel(
                     session=session,
                     channel_id=channel_id,
@@ -139,35 +169,36 @@ class DiscordService:
             message_payload["embeds"] = [embed]
 
         if file_path and Path(file_path).is_file():
-            data = aiohttp.FormData()
-            data.add_field(
-                "payload_json",
-                json.dumps(message_payload),
-                content_type="application/json",
-            )
-            data.add_field(
-                "files[0]",
-                open(file_path, "rb"),
-                filename=Path(file_path).name,
-            )
-            headers = {"Authorization": f"Bot {self.bot_token}"}
-            async with session.post(
-                send_message_url, data=data, headers=headers
-            ) as response:
-                if response.status not in [200, 201]:
-                    error_text = await response.text()
-                    logger.error(
-                        f"Failed to send multipart message to channel {channel_id}: {error_text}"
-                    )
-                    raise DiscordServiceError(
-                        f"Failed to send message: {error_text}",
-                        status_code=response.status,
-                    )
-                result = await response.json()
-                logger.info(
-                    f"Successfully sent multipart message to channel {channel_id}"
+            with open(file_path, "rb") as file_obj:
+                data = aiohttp.FormData()
+                data.add_field(
+                    "payload_json",
+                    json.dumps(message_payload),
+                    content_type="application/json",
                 )
-                return result
+                data.add_field(
+                    "files[0]",
+                    file_obj,
+                    filename=Path(file_path).name,
+                )
+                headers = {"Authorization": f"Bot {self.bot_token}"}
+                async with session.post(
+                    send_message_url, data=data, headers=headers
+                ) as response:
+                    if response.status not in [200, 201]:
+                        error_text = await response.text()
+                        logger.error(
+                            f"Failed to send multipart message to channel {channel_id}: {error_text}"
+                        )
+                        raise DiscordServiceError(
+                            f"Failed to send message: {error_text}",
+                            status_code=response.status,
+                        )
+                    result = await response.json()
+                    logger.info(
+                        f"Successfully sent multipart message to channel {channel_id}"
+                    )
+                    return result
         else:
             async with session.post(
                 send_message_url, json=message_payload, headers=self.headers

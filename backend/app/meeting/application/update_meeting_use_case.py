@@ -1,5 +1,6 @@
 from typing import cast
 
+from app.duty.infrastructure.repository import DutyRepository
 from app.meeting.domain.entity import Meeting
 from app.meeting.domain.events import MeetingUpdated
 from app.meeting.infrastructure.repository import (
@@ -18,16 +19,21 @@ class UpdateMeetingUseCase:
         self,
         repo: MeetingRepository,
         participant_repo: ParticipantRepository,
+        duty_repo: DutyRepository,
         event_bus: type[EventBus] = EventBus,
     ):
         self.repo = repo
         self.participant_repo = participant_repo
+        self.duty_repo = duty_repo
         self.event_bus = event_bus
 
     async def execute(self, meeting_id: int, data: MeetingUpdate) -> Meeting:
         meeting = self.repo.get_with_participants(meeting_id)
         if not meeting:
             raise BadRequestException("Không tìm thấy buổi họp")
+
+        old_start_time = meeting.start_time
+        old_end_time = meeting.end_time
 
         if data.title is not None:
             meeting.title = data.title
@@ -65,16 +71,43 @@ class UpdateMeetingUseCase:
         saved = self.repo.save(meeting)
         refreshed = self.repo.get_with_participants(meeting.id) or saved
 
-        await self.event_bus.publish(
-            cast(
-                DomainEvent,
-                MeetingUpdated(
-                    meeting_id=cast(int, refreshed.id),
-                    title=refreshed.title,
-                    user_ids=[p.user_id for p in refreshed.participants],
-                    start_time=refreshed.start_time.isoformat(),
-                    end_time=refreshed.end_time.isoformat(),
-                ),
-            )
+        schedule_changed = (
+            old_start_time != refreshed.start_time
+            or old_end_time != refreshed.end_time
         )
+
+        if schedule_changed:
+            # Sync linked cleaning duties atomically within the main request transaction
+            self._sync_linked_duties(refreshed)
+
+            await self.event_bus.publish(
+                cast(
+                    DomainEvent,
+                    MeetingUpdated(
+                        meeting_id=cast(int, refreshed.id),
+                        title=refreshed.title,
+                        user_ids=[p.user_id for p in refreshed.participants],
+                        start_time=refreshed.start_time.isoformat(),
+                        end_time=refreshed.end_time.isoformat(),
+                    ),
+                )
+            )
         return refreshed
+
+    def _sync_linked_duties(self, meeting: Meeting) -> None:
+        if meeting.id is None:
+            return
+        linked_duties = self.duty_repo.get_by_meeting_id(meeting.id)
+        new_date = meeting.start_time.date()
+        new_start_time = meeting.start_time.time()
+        new_end_time = meeting.end_time.time()
+        for duty in linked_duties:
+            if (
+                duty.duty_date != new_date
+                or duty.start_time != new_start_time
+                or duty.end_time != new_end_time
+            ):
+                duty.duty_date = new_date
+                duty.start_time = new_start_time
+                duty.end_time = new_end_time
+                self.duty_repo.save(duty)

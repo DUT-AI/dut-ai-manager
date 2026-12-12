@@ -170,7 +170,7 @@ async def test_zalo_channel_retry_success(sample_user, sample_payload):
 @pytest.mark.asyncio
 async def test_web_push_channel_success(sample_user, sample_payload):
     mock_uc = MagicMock()
-    mock_uc.execute.return_value = (1, 0)  # (sent=1, failed=0)
+    mock_uc.execute_async = AsyncMock(return_value=(1, 0))  # (sent=1, failed=0)
 
     channel = WebPushNotificationChannel(send_web_push_use_case=mock_uc)
     result = await channel.send(sample_user, sample_payload)
@@ -182,7 +182,7 @@ async def test_web_push_channel_success(sample_user, sample_payload):
 @pytest.mark.asyncio
 async def test_web_push_channel_no_subscriptions(sample_user, sample_payload):
     mock_uc = MagicMock()
-    mock_uc.execute.return_value = (0, 0)  # (sent=0, failed=0)
+    mock_uc.execute_async = AsyncMock(return_value=(0, 0))  # (sent=0, failed=0)
 
     channel = WebPushNotificationChannel(send_web_push_use_case=mock_uc)
     result = await channel.send(sample_user, sample_payload)

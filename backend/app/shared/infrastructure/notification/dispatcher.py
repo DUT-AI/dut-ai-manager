@@ -81,6 +81,12 @@ class UnifiedNotificationDispatcher:
                 error_message=f"User {payload.user_id} not found",
             )
 
+        return await self.dispatch_for_user(user, payload)
+
+    async def dispatch_for_user(
+        self, user: UserEntity, payload: NotificationPayload
+    ) -> DispatchResult:
+        """Phát thông báo khi caller đã load sẵn UserEntity (tránh query N+1)."""
         # 1. Luôn lưu In-App (DB) trước tiên để đảm bảo tính toàn vẹn dữ liệu
         in_app_res = await self.in_app_channel.send(user, payload)
 
@@ -109,6 +115,12 @@ class UnifiedNotificationDispatcher:
             )
             return {}
 
+        return await self.dispatch_now_for_user(user, payload)
+
+    async def dispatch_now_for_user(
+        self, user: UserEntity, payload: NotificationPayload
+    ) -> dict[str, ChannelDeliveryResult]:
+        """Phát thông báo đồng thời khi caller đã load sẵn UserEntity (background worker / CLI)."""
         results: dict[str, ChannelDeliveryResult] = {}
 
         # 1. In-App
