@@ -5,6 +5,7 @@ import {
     EditOutlined,
     DeleteOutlined,
 } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from './constants';
 
@@ -42,10 +43,13 @@ export const PermissionMobileList: React.FC<PermissionMobileListProps> = ({
                             styles={{ body: { padding: '16px' } }}
                             onClick={() => onViewDetail(record)}
                         >
-                            <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center justify-between gap-2 mb-4">
                                 <Tag color={CATEGORY_COLORS[record.category.toLowerCase()] || 'default'} className="m-0 font-medium px-3 rounded-full">
                                     {CATEGORY_LABELS[record.category.toLowerCase()] || record.category}
                                 </Tag>
+                                <Text type="secondary" className="text-xs whitespace-nowrap">
+                                    {dayjs(record.created_at).isValid() ? dayjs(record.created_at).format('DD/MM/YYYY HH:mm') : '—'}
+                                </Text>
                             </div>
 
                             <div className="flex items-center gap-3 mb-3">

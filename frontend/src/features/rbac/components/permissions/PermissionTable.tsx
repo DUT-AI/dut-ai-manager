@@ -5,6 +5,7 @@ import {
     EditOutlined,
     DeleteOutlined,
 } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from './constants';
 
@@ -72,6 +73,17 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
                 <div className="text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
                     {note || '—'}
                 </div>
+            ),
+        },
+        {
+            title: 'Ngày tạo',
+            dataIndex: 'created_at',
+            key: 'created_at',
+            width: 150,
+            render: (createdAt: string) => (
+                <Text type="secondary" className="whitespace-nowrap">
+                    {dayjs(createdAt).isValid() ? dayjs(createdAt).format('DD/MM/YYYY HH:mm') : '—'}
+                </Text>
             ),
         },
         {
