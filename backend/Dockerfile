@@ -14,6 +14,9 @@ ENV UV_COMPILE_BYTECODE=1
 # uv Cache
 ENV UV_LINK_MODE=copy
 
+# Increase HTTP timeout for large package downloads
+ENV UV_HTTP_TIMEOUT=300
+
 # Install dependencies
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-install-project
