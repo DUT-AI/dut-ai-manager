@@ -13,6 +13,7 @@ from app.permission_request.domain.payloads import (
     AbsencePayload,
     BasePermissionPayload,
     ChangeMeetingPayload,
+    JoinMeetingPayload,
     LatePayload,
     OtherPayload,
     PostponePayload,
@@ -94,6 +95,15 @@ class CreatePermissionRequestUseCase:
             old_meeting_id=old_meeting_id,
         )
 
+    @staticmethod
+    def _build_join_meeting(meeting_id: int | None) -> JoinMeetingPayload:
+        if not meeting_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Vui lòng chọn buổi sinh hoạt muốn tham gia",
+            )
+        return JoinMeetingPayload(meeting_id=meeting_id)
+
     def _build_payload(
         self,
         category: RequestCategory,
@@ -111,6 +121,8 @@ class CreatePermissionRequestUseCase:
                 return self._build_postpone(homework_id, start_time)
             case RequestCategory.CHANGE_MEETING:
                 return self._build_change_meeting(meeting_id, old_meeting_id)
+            case RequestCategory.JOIN_MEETING:
+                return self._build_join_meeting(meeting_id)
             case _:
                 return OtherPayload()
 

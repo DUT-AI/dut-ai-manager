@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -284,6 +284,10 @@ async def test_create_permission_request_use_case_late_keeps_not_checked_in():
         meeting_id=5,
         participants=[MeetingParticipant(user_id=12, meeting_id=5)],
     )
+    # Dùng mốc thời gian tương lai để không phụ thuộc ngày chạy test.
+    now = datetime.now(UTC)
+    meeting.start_time = now + timedelta(hours=1)
+    meeting.end_time = now + timedelta(hours=3)
 
     def mock_save(req):
         req.id = 99
@@ -309,7 +313,7 @@ async def test_create_permission_request_use_case_late_keeps_not_checked_in():
         category=RequestCategory.LATE,
         note="Đến muộn 20p",
         meeting_id=5,
-        start_time=datetime(2026, 12, 15, 8, 50, tzinfo=UTC),
+        start_time=now + timedelta(hours=1, minutes=20),
         user_id=12,
     )
 
@@ -403,6 +407,9 @@ async def test_restore_absence_request_valid_applies_on_created():
     """Khôi phục đơn ABSENCE hợp lệ khôi phục và đồng bộ ABSENT_EXCUSED."""
     participant = MeetingParticipant(id=1, user_id=1, meeting_id=10)
     future_meeting = _build_future_meeting(meeting_id=10, participants=[participant])
+    now = datetime.now(UTC)
+    future_meeting.start_time = now + timedelta(days=1)
+    future_meeting.end_time = now + timedelta(days=1, hours=2)
     deleted_req = PermissionRequest(
         id=51,
         created_by=1,

@@ -4,6 +4,7 @@ from app.permission_request.domain.payloads import (
     AbsencePayload,
     BasePermissionPayload,
     ChangeMeetingPayload,
+    JoinMeetingPayload,
     LatePayload,
     PermissionPayloadUnion,
     PostponePayload,
@@ -43,12 +44,13 @@ class PermissionRequest[TPayload: BasePermissionPayload](BaseEntity):
 
     @property
     def meeting_id(self) -> int | None:
-        """ID buổi học liên kết nếu là đơn vắng, trễ, hoặc đổi ca."""
+        """ID buổi học liên kết nếu là đơn vắng, trễ, đổi ca, hoặc xin tham gia."""
         match self.payload:
             case (
                 AbsencePayload(meeting_id=mid)
                 | LatePayload(meeting_id=mid)
                 | ChangeMeetingPayload(meeting_id=mid)
+                | JoinMeetingPayload(meeting_id=mid)
             ):
                 return mid
             case _:

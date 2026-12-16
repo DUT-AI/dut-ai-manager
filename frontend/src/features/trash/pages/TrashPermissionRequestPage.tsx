@@ -74,6 +74,9 @@ export const TrashPermissionRequestPage: React.FC = () => {
                 if (rec.category === 'POSTPONE' && rec.homework) {
                     return <Text strong className="text-indigo-600">{rec.homework.title}</Text>;
                 }
+                if (rec.category === 'JOIN_MEETING' && rec.meeting) {
+                    return <Text strong className="text-cyan-600">{rec.meeting.title}</Text>;
+                }
                 if ((rec.category === 'ABSENCE' || rec.category === 'LATE') && rec.meeting) {
                     return <Text strong className="text-purple-600">{rec.meeting.title}</Text>;
                 }

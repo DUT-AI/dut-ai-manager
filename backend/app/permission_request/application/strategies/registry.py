@@ -2,6 +2,7 @@ from app.permission_request.application.strategies.base import PermissionStrateg
 from app.permission_request.domain.payloads import (
     AbsencePayload,
     ChangeMeetingPayload,
+    JoinMeetingPayload,
     LatePayload,
     OtherPayload,
     PostponePayload,
@@ -13,6 +14,7 @@ type StrategyInstance = (
     | PermissionStrategy[LatePayload]
     | PermissionStrategy[PostponePayload]
     | PermissionStrategy[ChangeMeetingPayload]
+    | PermissionStrategy[JoinMeetingPayload]
     | PermissionStrategy[OtherPayload]
 )
 

@@ -38,10 +38,12 @@ from app.meeting.domain.events import (
     ParticipantLateRecorded,
 )
 from app.permission_request.application.event_handlers import (
+    MeetingParticipantJoinedNotificationHandler,
     MeetingParticipantTransferredNotificationHandler,
     PermissionRequestNotificationHandler,
 )
 from app.permission_request.domain.events import (
+    MeetingParticipantJoined,
     MeetingParticipantTransferred,
     PermissionRequestCreated,
 )
@@ -80,6 +82,10 @@ async def bootstrap_events(container: AsyncContainer):
     EventBus.subscribe(
         MeetingParticipantTransferred,
         MeetingParticipantTransferredNotificationHandler,
+    )
+    EventBus.subscribe(
+        MeetingParticipantJoined,
+        MeetingParticipantJoinedNotificationHandler,
     )
     EventBus.subscribe(HomeworkOverdueDetected, AutomatedViolationHandler)
 

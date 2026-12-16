@@ -25,12 +25,14 @@ from app.permission_request.application import (
     UpdatePermissionRequestUseCase,
 )
 from app.permission_request.application.event_handlers import (
+    MeetingParticipantJoinedNotificationHandler,
     MeetingParticipantTransferredNotificationHandler,
     PermissionRequestNotificationHandler,
 )
 from app.permission_request.application.strategies import (
     AbsenceStrategy,
     ChangeMeetingStrategy,
+    JoinMeetingStrategy,
     LateStrategy,
     OtherStrategy,
     PermissionStrategyRegistry,
@@ -71,6 +73,7 @@ class PermissionRequestModuleProvider(Provider):
                 homework_exercise_repo,
             ),
             ChangeMeetingStrategy(repo, meeting_repo, participant_repo),
+            JoinMeetingStrategy(repo, meeting_repo, participant_repo),
             OtherStrategy(),
         ]
         return PermissionStrategyRegistry(strategies)
@@ -156,6 +159,21 @@ class PermissionRequestModuleProvider(Provider):
         duty_repo: DutyRepository,
     ) -> MeetingParticipantTransferredNotificationHandler:
         return MeetingParticipantTransferredNotificationHandler(
+            dispatcher=dispatcher,
+            user_repo=user_repo,
+            meeting_repo=meeting_repo,
+            duty_repo=duty_repo,
+        )
+
+    @provide
+    def get_meeting_participant_joined_notification_handler(
+        self,
+        dispatcher: UnifiedNotificationDispatcher,
+        user_repo: UserRepository,
+        meeting_repo: MeetingRepository,
+        duty_repo: DutyRepository,
+    ) -> MeetingParticipantJoinedNotificationHandler:
+        return MeetingParticipantJoinedNotificationHandler(
             dispatcher=dispatcher,
             user_repo=user_repo,
             meeting_repo=meeting_repo,

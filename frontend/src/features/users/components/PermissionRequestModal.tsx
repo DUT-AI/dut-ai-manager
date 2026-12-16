@@ -7,6 +7,7 @@ import type {
     PermissionRequestResponse,
 } from '@/features/activity/types/activity.types';
 import type { Homework } from '@/features/homework/types/homework.types';
+import { useUpcomingMeetingsWithSeats } from '@/features/meeting';
 import type { MeetingResponse } from '@/features/meeting/types/meeting.types';
 
 const { Option } = Select;
@@ -73,6 +74,14 @@ export const PermissionRequestModal = ({
     );
     const displayedMeetings = editingItem ? (meetings || []) : eligibleMeetings;
 
+    const { data: upcomingMeetings = [] } = useUpcomingMeetingsWithSeats(undefined, open);
+    const joinableUpcomingMeetings = useMemo(() => {
+        const base = editingItem
+            ? upcomingMeetings
+            : upcomingMeetings.filter((m) => m.start_time && dayjs().isBefore(dayjs(m.start_time)));
+        return base.filter((m) => !m.is_participating);
+    }, [upcomingMeetings, editingItem]);
+
     useEffect(() => {
         if (open) {
             if (editingItem) {
@@ -137,7 +146,7 @@ export const PermissionRequestModal = ({
         }
 
         let finalStartTime: string | undefined = undefined;
-        if (values.start_time && values.category !== 'CHANGE_MEETING') {
+        if (values.start_time && values.category !== 'CHANGE_MEETING' && values.category !== 'JOIN_MEETING') {
             const timeDayjs = dayjs(values.start_time);
             const meeting =
                 values.category === 'LATE' && values.meeting_id
@@ -207,6 +216,7 @@ export const PermissionRequestModal = ({
                         <Option value="POSTPONE">Tạm hoãn bài tập</Option>
                         <Option value="LATE">Đi trễ sinh hoạt</Option>
                         <Option value="CHANGE_MEETING">Đổi buổi sinh hoạt</Option>
+                        <Option value="JOIN_MEETING">Xin tham gia buổi sinh hoạt</Option>
                         <Option value="OTHER">Khác</Option>
                     </Select>
                 </Form.Item>
@@ -256,6 +266,46 @@ export const PermissionRequestModal = ({
                                             {displayedMeetings.map((m) => (
                                                 <Option key={m.id} value={m.id}>
                                                     {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})
+                                                </Option>
+                                            ))}
+                                        </Select>
+                                    </Form.Item>
+                                </>
+                            );
+                        }
+                        if (category === 'JOIN_MEETING') {
+                            return (
+                                <>
+                                    {!editingItem && joinableUpcomingMeetings.length === 0 && (
+                                        <Alert
+                                            type="info"
+                                            showIcon
+                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra mà bạn chưa tham gia."
+                                            className="mb-3"
+                                        />
+                                    )}
+                                    <Form.Item
+                                        name="meeting_id"
+                                        label="Buổi sinh hoạt muốn tham gia"
+                                        rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt muốn tham gia!' }]}
+                                        extra="Chỉ hiển thị các buổi sinh hoạt chưa bắt đầu mà bạn chưa có tên trong danh sách tham gia."
+                                    >
+                                        <Select
+                                            placeholder="Chọn buổi sinh hoạt sắp tới"
+                                            notFoundContent={
+                                                <div className="py-3 text-center text-gray-400 text-xs">
+                                                    Không có buổi sinh hoạt nào sắp tới (chưa bắt đầu).
+                                                </div>
+                                            }
+                                        >
+                                            {joinableUpcomingMeetings.map((m) => (
+                                                <Option key={m.id} value={m.id} disabled={m.is_full}>
+                                                    <div className="flex items-center justify-between">
+                                                        <span>{m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})</span>
+                                                        <Tag color={m.is_full ? 'error' : 'success'} className="ml-2 mr-0 font-medium text-xs">
+                                                            {m.is_full ? 'Hết chỗ' : `Còn ${m.available_seats}/${m.max_seats} chỗ`}
+                                                        </Tag>
+                                                    </div>
                                                 </Option>
                                             ))}
                                         </Select>
@@ -334,7 +384,7 @@ export const PermissionRequestModal = ({
                     >
                         {({ getFieldValue }) => {
                             const category = getFieldValue('category');
-                            if (category === 'ABSENCE' || category === 'OTHER' || category === 'CHANGE_MEETING') return null;
+                            if (category === 'ABSENCE' || category === 'OTHER' || category === 'CHANGE_MEETING' || category === 'JOIN_MEETING') return null;
 
                             if (category === 'POSTPONE') {
                                 return (

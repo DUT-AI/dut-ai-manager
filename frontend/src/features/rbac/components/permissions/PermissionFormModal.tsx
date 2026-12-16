@@ -79,6 +79,10 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
 
     const displayedMeetings = editingItem ? meetings : eligibleMeetings;
     const displayedUpcomingMeetings = editingItem ? upcomingMeetings : eligibleUpcomingMeetings;
+    const joinableUpcomingMeetings = useMemo(
+        () => displayedUpcomingMeetings.filter((m) => !m.is_participating),
+        [displayedUpcomingMeetings],
+    );
 
     useEffect(() => {
         if (isOpen) {
@@ -165,7 +169,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                 category: values.category,
                 note: values.note,
                 homework_id: values.homework_id ? Number(values.homework_id) : undefined,
-                start_time: values.category === 'CHANGE_MEETING' ? undefined : finalStartTime,
+                start_time: values.category === 'CHANGE_MEETING' || values.category === 'JOIN_MEETING' ? undefined : finalStartTime,
                 old_meeting_id:
                     values.category === 'CHANGE_MEETING'
                         ? values.old_meeting_id
@@ -224,6 +228,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                         <Option value="LATE">Đi trễ sinh hoạt</Option>
                         <Option value="POSTPONE">Tạm hoãn bài tập</Option>
                         <Option value="CHANGE_MEETING">Đổi buổi sinh hoạt</Option>
+                        <Option value="JOIN_MEETING">Xin tham gia buổi sinh hoạt</Option>
                         <Option value="OTHER">Khác</Option>
                     </Select>
                 </Form.Item>
@@ -277,6 +282,46 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                                             {displayedMeetings.map((m) => (
                                                 <Option key={m.id} value={m.id}>
                                                     {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})
+                                                </Option>
+                                            ))}
+                                        </Select>
+                                    </Form.Item>
+                                </>
+                            );
+                        }
+                        if (category === 'JOIN_MEETING') {
+                            return (
+                                <>
+                                    {!editingItem && joinableUpcomingMeetings.length === 0 && (
+                                        <Alert
+                                            type="info"
+                                            showIcon
+                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra mà bạn chưa tham gia."
+                                            className="mb-3"
+                                        />
+                                    )}
+                                    <Form.Item
+                                        name="meeting_id"
+                                        label="Buổi sinh hoạt muốn tham gia"
+                                        rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt muốn tham gia!' }]}
+                                        extra="Chỉ hiển thị các buổi sinh hoạt chưa bắt đầu mà bạn chưa có tên trong danh sách tham gia."
+                                    >
+                                        <Select
+                                            placeholder="Chọn buổi sinh hoạt sắp tới"
+                                            notFoundContent={
+                                                <div className="py-3 text-center text-gray-400 text-xs">
+                                                    Không có buổi sinh hoạt nào sắp tới (chưa bắt đầu).
+                                                </div>
+                                            }
+                                        >
+                                            {joinableUpcomingMeetings.map((m) => (
+                                                <Option key={m.id} value={m.id} disabled={m.is_full}>
+                                                    <div className="flex items-center justify-between">
+                                                        <span>{m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})</span>
+                                                        <Tag color={m.is_full ? 'error' : 'success'} className="ml-2 mr-0 font-medium text-xs">
+                                                            {m.is_full ? 'Hết chỗ' : `Còn ${m.available_seats}/${m.max_seats} chỗ`}
+                                                        </Tag>
+                                                    </div>
                                                 </Option>
                                             ))}
                                         </Select>
@@ -357,7 +402,7 @@ export const PermissionFormModal: React.FC<PermissionFormModalProps> = ({
                 >
                     {({ getFieldValue }) => {
                         const category = getFieldValue('category');
-                        if (category === 'ABSENCE' || category === 'OTHER' || category === 'CHANGE_MEETING') return null;
+                        if (category === 'ABSENCE' || category === 'OTHER' || category === 'CHANGE_MEETING' || category === 'JOIN_MEETING') return null;
 
                         if (category === 'POSTPONE') {
                             return (

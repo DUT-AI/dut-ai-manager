@@ -3,6 +3,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
     late: 'gold',
     postpone: 'geekblue',
     change_meeting: 'purple',
+    join_meeting: 'cyan',
     other: 'default',
 };
 
@@ -11,6 +12,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
     late: 'Đi trễ sinh hoạt',
     postpone: 'Tạm hoãn bài tập',
     change_meeting: 'Đổi buổi sinh hoạt',
+    join_meeting: 'Xin tham gia buổi sinh hoạt',
     other: 'Khác',
 };
 

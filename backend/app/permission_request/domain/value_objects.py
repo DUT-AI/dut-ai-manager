@@ -9,3 +9,4 @@ class RequestCategory(StrEnum):
     LATE = "LATE"  # Xin đi trễ
     OTHER = "OTHER"  # Khác
     CHANGE_MEETING = "CHANGE_MEETING"  # Xin đổi buổi sinh hoạt
+    JOIN_MEETING = "JOIN_MEETING"  # Xin tham gia buổi sinh hoạt

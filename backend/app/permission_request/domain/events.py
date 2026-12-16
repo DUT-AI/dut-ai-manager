@@ -28,3 +28,12 @@ class MeetingParticipantTransferred(DomainEvent):
     old_meeting_id: int | None
     new_meeting_id: int
     note: str = ""
+
+
+class MeetingParticipantJoined(DomainEvent):
+    """Sự kiện thành viên xin tham gia buổi sinh hoạt thành công (JOIN_MEETING)."""
+
+    request_id: int
+    user_id: int
+    meeting_id: int
+    note: str = ""

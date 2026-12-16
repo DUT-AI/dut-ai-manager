@@ -37,11 +37,11 @@ router = APIRouter(prefix="/meetings", tags=["Meetings"])
 @inject
 async def get_upcoming_meetings_with_seats(
     uc: FromDishka[GetUpcomingMeetingsWithSeatsUseCase],
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
     from_date: datetime | None = None,
 ):
     """Lấy danh sách các buổi họp sắp tới kèm số lượng ghế khả dụng"""
-    results = uc.execute(from_date=from_date)
+    results = uc.execute(from_date=from_date, user_id=current_user.id)
     return ApiResponse.success(data=results)
 
 

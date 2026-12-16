@@ -170,6 +170,7 @@ class MeetingSeatAvailabilityDto(BaseModel):
     occupied_seats: int
     available_seats: int
     is_full: bool
+    is_participating: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

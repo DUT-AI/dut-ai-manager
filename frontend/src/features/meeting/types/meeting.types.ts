@@ -131,6 +131,7 @@ export interface MeetingSeatAvailabilityDto {
   occupied_seats: number;
   available_seats: number;
   is_full: boolean;
+  is_participating: boolean;
 }
 
 

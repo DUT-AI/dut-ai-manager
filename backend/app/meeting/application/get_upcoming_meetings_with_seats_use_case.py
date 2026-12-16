@@ -20,27 +20,15 @@ class GetUpcomingMeetingsWithSeatsUseCase:
         self.permission_repo = permission_repo
 
     def execute(
-        self, from_date: datetime | None = None
+        self,
+        from_date: datetime | None = None,
+        user_id: int | None = None,
     ) -> list[MeetingSeatAvailabilityDto]:
         start_threshold = from_date or datetime.now(UTC)
 
-        # Ưu tiên query tối ưu get_upcoming_meetings, hỗ trợ fallback khi mock get_all_with_participants
-        upcoming: list = []
-        if hasattr(self.meeting_repo, "get_upcoming_meetings"):
-            res = self.meeting_repo.get_upcoming_meetings(
-                start_threshold=start_threshold, limit=50
-            )
-            if isinstance(res, list) and len(res) > 0:
-                upcoming = res
-
-        if not upcoming and hasattr(self.meeting_repo, "get_all_with_participants"):
-            all_meetings = self.meeting_repo.get_all_with_participants(limit=100)
-            if isinstance(all_meetings, list):
-                upcoming = [
-                    m
-                    for m in all_meetings
-                    if m.start_time and m.start_time >= start_threshold
-                ]
+        upcoming = self.meeting_repo.get_upcoming_meetings(
+            start_threshold=start_threshold, limit=50
+        )
 
         upcoming.sort(key=lambda m: m.start_time)
         results = []
@@ -54,6 +42,10 @@ class GetUpcomingMeetingsWithSeatsUseCase:
                 absence_user_ids=absence_ids,
             )
             occupied = max(0, settings.MAX_SEATS - available)
+            is_participating = (
+                user_id is not None
+                and any(p.user_id == user_id for p in m.participants)
+            )
 
             results.append(
                 MeetingSeatAvailabilityDto(
@@ -65,6 +57,7 @@ class GetUpcomingMeetingsWithSeatsUseCase:
                     occupied_seats=occupied,
                     available_seats=available,
                     is_full=(available <= 0),
+                    is_participating=is_participating,
                 )
             )
 

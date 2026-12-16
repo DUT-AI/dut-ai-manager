@@ -7,6 +7,7 @@ from app.duty.domain.entity import DutyStatus
 from app.duty.infrastructure.repository import DutyRepository
 from app.meeting.infrastructure.repository import MeetingRepository
 from app.permission_request.domain.events import (
+    MeetingParticipantJoined,
     MeetingParticipantTransferred,
     PermissionRequestCreated,
 )
@@ -70,6 +71,8 @@ class PermissionRequestNotificationHandler(EventHandler[PermissionRequestCreated
                     category_text = "Xin đi trễ"
                 case RequestCategory.CHANGE_MEETING:
                     category_text = "Đổi buổi sinh hoạt"
+                case RequestCategory.JOIN_MEETING:
+                    category_text = "Xin tham gia buổi sinh hoạt"
                 case RequestCategory.OTHER:
                     category_text = "Khác"
                 case _:
@@ -294,3 +297,136 @@ class MeetingParticipantTransferredNotificationHandler(
 
         except Exception as e:
             logger.error(f"Error sending transferred background notifications: {e}")
+
+
+class MeetingParticipantJoinedNotificationHandler(
+    EventHandler[MeetingParticipantJoined]
+):
+    """
+    Xử lý gửi thông báo đa kênh khi học viên xin tham gia buổi sinh hoạt thành công:
+    1. Gửi tin nhắn xác nhận cho cá nhân thành viên qua Zalo Bot / Discord DM.
+    2. Gửi tin nhắn thông báo biến động sĩ số tới room quản lý.
+    """
+
+    def __init__(
+        self,
+        dispatcher: UnifiedNotificationDispatcher,
+        user_repo: UserRepository,
+        meeting_repo: MeetingRepository,
+        duty_repo: DutyRepository,
+    ):
+        self.dispatcher = dispatcher
+        self.user_repo = user_repo
+        self.meeting_repo = meeting_repo
+        self.duty_repo = duty_repo
+
+    async def handle(self, event: MeetingParticipantJoined) -> None:
+        try:
+            logger.info(
+                f"Handling MeetingParticipantJoined notification: User {event.user_id} -> Meeting {event.meeting_id}"
+            )
+            user = self.user_repo.get_by_id(event.user_id)
+            if not user:
+                return
+
+            meeting = self.meeting_repo.get_by_id(event.meeting_id)
+            if not meeting:
+                return
+
+            asyncio.create_task(
+                self._send_joined_notifications(event, user, meeting)
+            )
+        except Exception as e:
+            logger.error(
+                f"Error in MeetingParticipantJoinedNotificationHandler: {e}"
+            )
+
+    async def _send_joined_notifications(
+        self,
+        event: MeetingParticipantJoined,
+        user,
+        meeting,
+    ) -> None:
+        try:
+            time_format = "%d/%m/%Y %H:%M"
+            local_start = to_user_time(meeting.start_time, user.timezone)
+            time_str = local_start.strftime(time_format)
+
+            # Kiểm tra buổi sinh hoạt có ca trực nhật phòng Lab hay không
+            active_duties = []
+            duty_team_name = ""
+            if meeting.id is not None:
+                duties = self.duty_repo.get_by_meeting_id(meeting.id)
+                active_duties = [
+                    d
+                    for d in duties
+                    if d.status in (DutyStatus.PENDING, DutyStatus.AWAITING_APPROVAL)
+                ]
+                if active_duties:
+                    duty_team_name = ", ".join(
+                        d.team_name or "Nhóm trực" for d in active_duties if d.team_name
+                    )
+
+            fields = [
+                {
+                    "name": "📅 Buổi sinh hoạt",
+                    "value": f"{meeting.title} ({time_str})",
+                    "inline": False,
+                },
+                {
+                    "name": "👥 Vai trò",
+                    "value": "Học viên tham gia",
+                    "inline": True,
+                },
+            ]
+            if active_duties:
+                fields.append(
+                    {
+                        "name": "🧹 Lịch trực nhật phòng Lab",
+                        "value": f"Buổi này có phân công trực nhật phòng Lab ({duty_team_name or 'Theo phân công'}). Bạn cùng tham gia trực nhật với nhóm nhé!",
+                        "inline": False,
+                    }
+                )
+
+            # 1. Gửi thông báo xác nhận cho cá nhân học viên
+            user_payload = NotificationPayload(
+                user_id=event.user_id,
+                title="✅ XÁC NHẬN THAM GIA BUỔI SINH HOẠT THÀNH CÔNG",
+                content=(
+                    f"Chào {user.name}, bạn đã được thêm vào danh sách tham gia buổi sinh hoạt "
+                    f"{meeting.title} diễn ra vào lúc {time_str}."
+                ),
+                category=NotificationCategory.MEETING,
+                level=NotificationLevel.SUCCESS,
+                fields=fields,
+                action_url=f"{settings.FRONTEND_URL}/dashboard/meetings",
+            )
+            await self.dispatcher.dispatch(user_payload)
+
+            # 2. Gửi thông báo biến động sĩ số tới room quản lý
+            room_id = settings.DISCORD_PERMISSION_ROOM_ID
+            if room_id:
+                room_payload = NotificationPayload(
+                    user_id=event.user_id,
+                    title="📊 BIẾN ĐỘNG SĨ SỐ: THÀNH VIÊN THAM GIA BUỔI SINH HOẠT",
+                    content=(
+                        f"Thành viên {user.name} vừa xin tham gia buổi sinh hoạt:\n"
+                        f"- Buổi sinh hoạt: {meeting.title} ({time_str})"
+                    ),
+                    category=NotificationCategory.MEETING,
+                    level=NotificationLevel.INFO,
+                    fields=[
+                        {"name": "👤 Học viên", "value": user.name, "inline": True},
+                        {
+                            "name": "📝 Ghi chú",
+                            "value": event.note or "Không có ghi chú",
+                            "inline": True,
+                        },
+                    ],
+                )
+                await self.dispatcher.dispatch_room(
+                    room_id=room_id, payload=room_payload
+                )
+
+        except Exception as e:
+            logger.error(f"Error sending joined background notifications: {e}")

@@ -79,7 +79,28 @@ export const PermissionDetailDrawer: React.FC<PermissionDetailDrawerProps> = ({
                         )}
                     </Descriptions>
 
-                    {item.category === 'CHANGE_MEETING' ? (
+                    {item.category === 'JOIN_MEETING' ? (
+                        <>
+                            <Divider style={{ textAlign: 'left' }} className="mb-4!">Tham gia buổi sinh hoạt</Divider>
+                            <div className="mb-6">
+                                <Card size="small" className="bg-cyan-50/40 border-cyan-200 rounded-lg">
+                                    <Text type="secondary" className="text-xs block mb-1">Buổi sinh hoạt muốn tham gia:</Text>
+                                    {item.meeting ? (
+                                        <>
+                                            <Title level={5} className="mb-1! text-cyan-700">
+                                                <Space><ClockCircleOutlined /> {item.meeting.title}</Space>
+                                            </Title>
+                                            <Text type="secondary" className="text-xs">
+                                                Thời gian: {dayjs(item.meeting.start_time).format('DD/MM/YYYY HH:mm')}
+                                            </Text>
+                                        </>
+                                    ) : (
+                                        <Text strong className="text-cyan-700">#{item.meeting_id}</Text>
+                                    )}
+                                </Card>
+                            </div>
+                        </>
+                    ) : item.category === 'CHANGE_MEETING' ? (
                         <>
                             <Divider style={{ textAlign: 'left' }} className="mb-4!">Chuyển ca sinh hoạt</Divider>
                             <div className="mb-6 space-y-3">

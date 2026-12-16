@@ -5087,6 +5087,11 @@ export interface components {
             available_seats: number;
             /** Is Full */
             is_full: boolean;
+            /**
+             * Is Participating
+             * @default false
+             */
+            is_participating: boolean;
         };
         /** MeetingUpdate */
         MeetingUpdate: {
@@ -5666,7 +5671,7 @@ export interface components {
          * @description Phân loại yêu cầu xin phép (Domain Value Object)
          * @enum {string}
          */
-        RequestCategory: "ABSENCE" | "POSTPONE" | "LATE" | "OTHER" | "CHANGE_MEETING";
+        RequestCategory: "ABSENCE" | "POSTPONE" | "LATE" | "OTHER" | "CHANGE_MEETING" | "JOIN_MEETING";
         /** RoleApiKeyCreate */
         RoleApiKeyCreate: {
             /** Name */

@@ -45,6 +45,13 @@ class ChangeMeetingPayload(BasePermissionPayload):
     old_meeting_id: int
 
 
+class JoinMeetingPayload(BasePermissionPayload):
+    """Payload cho đơn xin tham gia buổi sinh hoạt (JOIN_MEETING)."""
+
+    category: Literal[RequestCategory.JOIN_MEETING] = RequestCategory.JOIN_MEETING
+    meeting_id: int
+
+
 class OtherPayload(BasePermissionPayload):
     """Payload cho đơn loại khác (OTHER)."""
 
@@ -57,6 +64,7 @@ PermissionPayloadUnion = Annotated[
     | LatePayload
     | PostponePayload
     | ChangeMeetingPayload
+    | JoinMeetingPayload
     | OtherPayload,
     Field(discriminator="category"),
 ]
