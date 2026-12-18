@@ -522,6 +522,70 @@ def test_phase1_upgrade_backfill_and_downgrade(
         connection.execute(
             text("ALTER TABLE meeting_participants DROP COLUMN excused_late_until")
         )
+        # Phase 5 models mirror schema head 052/053; strip those columns and
+        # restore legacy soft-delete flags so the seeded rows match revision 049.
+        connection.execute(
+            text(
+                "ALTER TABLE permission_requests "
+                "ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )
+        for column in (
+            "status",
+            "decided_by",
+            "decided_at",
+            "decision_note",
+            "cancelled_by",
+            "cancelled_at",
+            "cancel_reason",
+        ):
+            connection.execute(
+                text(f"ALTER TABLE permission_requests DROP COLUMN {column}")
+            )
+        connection.execute(
+            text(
+                "ALTER TABLE violations "
+                "ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )
+        for column in (
+            "entry_type",
+            "weight_delta",
+            "reference_entry_id",
+            "source_type",
+            "source_id",
+        ):
+            connection.execute(
+                text(f"ALTER TABLE violations DROP COLUMN {column}")
+            )
+        connection.execute(
+            text(
+                "ALTER TABLE bonus_points "
+                "ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )
+        for column in (
+            "entry_type",
+            "reference_entry_id",
+            "source_type",
+            "source_id",
+        ):
+            connection.execute(
+                text(f"ALTER TABLE bonus_points DROP COLUMN {column}")
+            )
+        connection.execute(
+            text(
+                "ALTER TABLE bonus_points ALTER COLUMN date "
+                "TYPE TIMESTAMP WITHOUT TIME ZONE "
+                "USING date AT TIME ZONE 'UTC'"
+            )
+        )
+        connection.execute(
+            text("ALTER TABLE bonus_points ALTER COLUMN type DROP NOT NULL")
+        )
+        connection.execute(
+            text("ALTER TABLE bonus_points ALTER COLUMN type DROP DEFAULT")
+        )
         # The outbox table is created by migration 050 itself (and its ORM model
         # is now registered in metadata by the Phase 2 shared providers).
         connection.execute(text("DROP TABLE IF EXISTS outbox_events CASCADE"))

@@ -1,12 +1,13 @@
-"""
-Permission Request ORM Model — SQLAlchemy 2.0, infrastructure layer.
-"""
+"""Isolated ORM model for ``permission_requests`` (schema head 052)."""
 
-from typing import TYPE_CHECKING, Any
+from __future__ import annotations
+
+from datetime import UTC, datetime
 
 from pydantic import TypeAdapter
-from sqlalchemy import Index, String, literal_column
-from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
+from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy.engine import Dialect
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import JSON, TypeDecorator
 
 from app.permission_request.domain.entity import (
@@ -16,35 +17,20 @@ from app.permission_request.domain.payloads import (
     BasePermissionPayload,
     PermissionPayloadUnion,
 )
-from app.permission_request.domain.value_objects import RequestCategory
-from app.shared.domain.value_objects import UserRef
-from app.shared.infrastructure.base_model import Base, SQLAlchemyTimestampMixin
-
-if TYPE_CHECKING:
-    from app.user.infrastructure.model import UserModel
-
-
-def _normalize_payload_dict(d: dict[str, Any]) -> dict[str, Any]:
-    """Tự động suy diễn discriminator category nếu dict thiếu key này."""
-    if "category" in d and d["category"]:
-        return d
-    result = dict(d)
-    if "old_meeting_id" in result:
-        result["category"] = RequestCategory.CHANGE_MEETING.value
-        result.pop("start_time", None)
-    elif "homework_id" in result:
-        result["category"] = RequestCategory.POSTPONE.value
-    elif "start_time" in result and "meeting_id" in result:
-        result["category"] = RequestCategory.LATE.value
-    elif "meeting_id" in result:
-        result["category"] = RequestCategory.ABSENCE.value
-    else:
-        result["category"] = RequestCategory.OTHER.value
-    return result
+from app.permission_request.domain.value_objects import (
+    PermissionCategory,
+    PermissionStatus,
+)
+from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.exceptions import ValidationDomainError
+from app.shared.infrastructure.base_model import (
+    Base,
+    SQLAlchemyAuditTimestampMixin,
+)
 
 
-class PydanticPayloadType(TypeDecorator[PermissionPayloadUnion]):
-    """SQLAlchemy TypeDecorator tự động serialize/deserialize Pydantic discriminated union payload."""
+class PermissionPayloadJSON(TypeDecorator[PermissionPayloadUnion]):
+    """TypeDecorator serializing/deserializing the discriminated payload union."""
 
     impl = JSON
     cache_ok = True
@@ -52,119 +38,108 @@ class PydanticPayloadType(TypeDecorator[PermissionPayloadUnion]):
     _adapter = TypeAdapter(PermissionPayloadUnion)
 
     def process_bind_param(
-        self, value: object, dialect: object
-    ) -> dict[str, Any] | None:
+        self, value: object, dialect: Dialect
+    ) -> dict[str, object] | None:
         if value is None:
             return None
         if isinstance(value, BasePermissionPayload):
             return value.model_dump(mode="json")
         if isinstance(value, dict):
-            normalized = _normalize_payload_dict(value)
-            parsed = self._adapter.validate_python(normalized)
+            parsed = self._adapter.validate_python(value)
             return self._adapter.dump_python(parsed, mode="json")
-        return None
+        raise ValidationDomainError("Payload không hợp lệ cho đơn xin phép")
 
     def process_result_value(
-        self, value: object, dialect: object
+        self, value: object, dialect: Dialect
     ) -> PermissionPayloadUnion | None:
-        if value is None or isinstance(value, BasePermissionPayload):
-            return value
+        if value is None:
+            return None
         if isinstance(value, dict):
-            normalized = _normalize_payload_dict(value)
-            return self._adapter.validate_python(normalized)
-        return None
+            return self._adapter.validate_python(value)
+        if isinstance(value, BasePermissionPayload):
+            return self._adapter.validate_python(value.model_dump(mode="json"))
+        raise ValidationDomainError("Payload lưu trong DB không hợp lệ")
 
 
-class PermissionRequest(SQLAlchemyTimestampMixin, Base):
-    """Permission Request model"""
+class PermissionRequestModel(SQLAlchemyAuditTimestampMixin, Base):
+    """ORM mapping for ``permission_requests`` without soft-delete."""
 
     __tablename__ = "permission_requests"
-    __table_args__ = (
-        Index("ix_permission_requests_created_by", "created_by"),
-        Index(
-            "ix_permission_requests_payload_meeting_id",
-            literal_column("((payload ->> 'meeting_id'::text)::integer)"),
-        ),
-        Index(
-            "ix_permission_requests_payload_old_meeting_id",
-            literal_column("((payload ->> 'old_meeting_id'::text)::integer)"),
-        ),
-        Index(
-            "ix_permission_requests_payload_homework_id",
-            literal_column("((payload ->> 'homework_id'::text)::integer)"),
-        ),
-    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    category: Mapped[RequestCategory] = mapped_column(String(100), index=True)
+    category: Mapped[str] = mapped_column(String(100), index=True)
     note: Mapped[str] = mapped_column(String(500))
-
-    # Pydantic Typed Payload (Single Source of Truth, 100% Type-Safe)
     payload: Mapped[PermissionPayloadUnion] = mapped_column(
-        PydanticPayloadType, nullable=False
+        PermissionPayloadJSON, nullable=False
     )
-
-    # Relationships
-    creator: Mapped["UserModel | None"] = relationship(
-        foreign_keys="PermissionRequest.created_by",
+    status: Mapped[str] = mapped_column(String(30))
+    decided_by: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True
     )
-    updater: Mapped["UserModel | None"] = relationship(
-        foreign_keys="PermissionRequest.updated_by",
+    decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
-
-    @validates("payload")
-    def validate_payload(self, key: str, value: object) -> PermissionPayloadUnion:
-        if isinstance(value, BasePermissionPayload):
-            return value
-        if isinstance(value, dict):
-            normalized = _normalize_payload_dict(value)
-            return PydanticPayloadType._adapter.validate_python(normalized)
-        raise ValueError(f"Invalid permission request payload: {value}")
+    decision_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cancelled_by: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id"), nullable=True
+    )
+    cancelled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     def to_entity(self) -> PermissionRequestEntity:
         if self.created_by is None:
-            raise ValueError("permission request missing created_by")
-
-        creator_ref = None
-        if "creator" in self.__dict__ and self.creator:
-            creator_ref = UserRef(
-                id=self.creator.id,
-                name=self.creator.name,
-                avatar_url=self.creator.avatar_url,
+            raise ValidationDomainError(
+                "Đơn xin phép thiếu created_by",
+                details={"request_id": self.id},
             )
-
-        updater_ref = None
-        if "updater" in self.__dict__ and self.updater:
-            updater_ref = UserRef(
-                id=self.updater.id,
-                name=self.updater.name,
-                avatar_url=self.updater.avatar_url,
+        if self.payload is None:
+            raise ValidationDomainError(
+                "Đơn xin phép thiếu payload",
+                details={"request_id": self.id},
             )
-
         return PermissionRequestEntity(
             id=self.id,
             created_by=self.created_by,
-            updated_by=self.updated_by,
-            note=self.note,
+            category=PermissionCategory(self.category),
+            status=PermissionStatus(self.status),
             payload=self.payload,
-            created_at=self.created_at,
-            updated_at=self.updated_at,
-            creator=creator_ref,
-            updater=updater_ref,
-            is_deleted=bool(self.is_deleted),
+            note=self.note,
+            decided_by=self.decided_by,
+            decided_at=ensure_utc(self.decided_at)
+            if self.decided_at is not None
+            else None,
+            decision_note=self.decision_note,
+            cancelled_by=self.cancelled_by,
+            cancelled_at=ensure_utc(self.cancelled_at)
+            if self.cancelled_at is not None
+            else None,
+            cancel_reason=self.cancel_reason,
+            updated_by=self.updated_by,
+            created_at=self.created_at or datetime.now(UTC),
+            updated_at=self.updated_at or datetime.now(UTC),
         )
 
     @classmethod
-    def from_entity(cls, entity: PermissionRequestEntity) -> "PermissionRequest":
-        """Convert PermissionRequest domain entity to ORM model"""
+    def from_entity(cls, entity: PermissionRequestEntity) -> PermissionRequestModel:
         return cls(
             id=entity.id,
-            category=entity.category,
+            category=entity.category.value,
             note=entity.note,
             payload=entity.payload,
             created_by=entity.created_by,
             updated_by=entity.updated_by,
+            status=entity.status.value,
+            decided_by=entity.decided_by,
+            decided_at=entity.decided_at,
+            decision_note=entity.decision_note,
+            cancelled_by=entity.cancelled_by,
+            cancelled_at=entity.cancelled_at,
+            cancel_reason=entity.cancel_reason,
             created_at=entity.created_at,
             updated_at=entity.updated_at,
-            is_deleted=entity.is_deleted,
         )
+
+
+__all__ = ["PermissionPayloadJSON", "PermissionRequestModel"]

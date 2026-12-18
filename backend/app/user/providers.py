@@ -26,8 +26,9 @@ from app.user.application.queries import (
     ListUsersQueryHandler,
 )
 from app.user.application.user_import_parser import UserImportParser
-from app.user.contracts import UserQueryPort
+from app.user.contracts import UserMonthlyStatsPort, UserQueryPort
 from app.user.infrastructure.avatar_storage import MinioAvatarStorageAdapter
+from app.user.infrastructure.monthly_stats_port import SqlUserMonthlyStatsPort
 from app.user.infrastructure.monthly_stats_repository import MonthlyUserStatsRepository
 from app.user.infrastructure.query_port import SqlUserQueryPort
 from app.user.infrastructure.repository import AsyncUserRepository
@@ -63,6 +64,18 @@ class UserProvider(Provider):
         self, session: AsyncSession
     ) -> MonthlyUserStatsRepository:
         return MonthlyUserStatsRepository(session)
+
+    @provide(scope=Scope.REQUEST)
+    def sql_user_monthly_stats_port(
+        self, session: AsyncSession
+    ) -> SqlUserMonthlyStatsPort:
+        return SqlUserMonthlyStatsPort(session)
+
+    @provide(scope=Scope.REQUEST)
+    def user_monthly_stats_port(
+        self, port: SqlUserMonthlyStatsPort
+    ) -> UserMonthlyStatsPort:
+        return port
 
     @provide(scope=Scope.REQUEST)
     def avatar_storage(self, minio: MinioService) -> AvatarStoragePort:

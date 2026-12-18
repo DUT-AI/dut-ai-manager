@@ -1,57 +1,33 @@
-"""
-Violation Schemas — Pydantic DTOs for request/response.
+"""Frozen API request schemas for the ``violation`` module."""
 
-These are separate from Domain Entities. Schemas are for API serialization.
-"""
+from __future__ import annotations
 
-from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
 
-from pydantic import BaseModel, ConfigDict
-
-from app.shared.domain.value_objects import UserRef
-
-# --- Request DTOs ---
+from app.shared.domain.datetime_types import UtcDateTime
 
 
-class ViolationCreate(BaseModel):
-    """Request body for creating violations."""
-
-    reason: str
-    date: datetime
-    user_ids: list[int]
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
 
 
-class ViolationUpdate(BaseModel):
-    """Request body for updating a violation."""
-
-    reason: str | None = None
-    date: datetime | None = None
-
-
-class BulkDeleteViolationsIn(BaseModel):
-    """Request body for bulk deleting violations."""
-
-    ids: list[int]
+class ViolationChargeCreateSchema(_FrozenDto):
+    user_ids: list[int] = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=500)
+    occurred_at: UtcDateTime
 
 
-# --- Response DTOs ---
+class ViolationWaiveSchema(_FrozenDto):
+    reason: str = Field(min_length=1, max_length=500)
 
 
-class ViolationResponse(BaseModel):
-    """Response DTO for a violation."""
+class BulkWaiveSchema(_FrozenDto):
+    entry_ids: list[int] = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=500)
 
-    model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    reason: str
-    date: datetime
-    user_id: int
-    created_by: int | None = None
-    updated_by: int | None = None
-    created_at: datetime
-    updated_at: datetime
-
-    # Embedded user refs (Standardized)
-    owner: UserRef | None = None
-    creator: UserRef | None = None
-    updater: UserRef | None = None
+__all__ = [
+    "BulkWaiveSchema",
+    "ViolationChargeCreateSchema",
+    "ViolationWaiveSchema",
+]

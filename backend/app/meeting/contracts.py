@@ -33,6 +33,12 @@ class ParticipantEnrollmentDto(_FrozenDto):
     excused_late_until: datetime | None
 
 
+class CompletedActivityDto(_FrozenDto):
+    user_id: int
+    check_in_at: datetime
+    check_out_at: datetime
+
+
 class MeetingQueryPort(Protocol):
     async def get_meeting_summary(self, meeting_id: int) -> MeetingSummaryDto | None: ...
 
@@ -43,6 +49,10 @@ class MeetingQueryPort(Protocol):
     async def list_upcoming_for_actor(
         self, principal: AuthPrincipal, from_time: datetime
     ) -> list[MeetingSummaryDto]: ...
+
+    async def list_completed_participants_since(
+        self, since: datetime
+    ) -> list[CompletedActivityDto]: ...
 
 
 class MeetingEnrollmentPort(Protocol):

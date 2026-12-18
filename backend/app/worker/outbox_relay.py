@@ -51,7 +51,7 @@ class OutboxRelayRunner:
             for record in records:
                 try:
                     await self._dispatch(record)
-                except Exception as exc:  # noqa: BLE001 - retry any handler failure
+                except Exception as exc:
                     logger.warning(
                         f"Outbox event {record.id} failed "
                         f"({record.event_type}): {exc}"
@@ -73,7 +73,7 @@ class OutboxRelayRunner:
         while not stop_event.is_set():
             try:
                 processed = await self.run_once()
-            except Exception as exc:  # noqa: BLE001 - keep the worker alive
+            except Exception as exc:
                 logger.error(f"Outbox relay batch failed: {exc}")
                 processed = 0
 

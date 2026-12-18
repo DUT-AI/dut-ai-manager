@@ -50,6 +50,15 @@ class PermissionQueryPort(Protocol):
         user_id: int | None = None,
     ) -> list[PermissionRequestSummaryDto]: ...
 
+    async def has_approved_request_for_target(
+        self,
+        user_id: int,
+        *,
+        category: PermissionCategoryLiteral,
+        meeting_id: int | None = None,
+        homework_id: int | None = None,
+    ) -> bool: ...
+
 
 class PermissionRequestSubmittedEvent(IntegrationEvent):
     request_id: int

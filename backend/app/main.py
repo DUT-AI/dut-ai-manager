@@ -22,6 +22,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth.controller import router as auth_router
 from app.auth.providers import AuthProvider
+from app.bonus_point.controller import router as bonus_point_router
+from app.bonus_point.providers import BonusPointProvider
 from app.core.logging_config import setup_logging
 from app.duty.controller import router as duty_router
 from app.duty.providers import DutyProvider
@@ -29,6 +31,8 @@ from app.homework.controller import router as homework_router
 from app.homework.providers import HomeworkProvider
 from app.meeting.controller import router as meeting_router
 from app.meeting.providers import MeetingProvider
+from app.permission_request.controller import router as permission_request_router
+from app.permission_request.providers import PermissionRequestProvider
 from app.rbac.controller import router as rbac_router
 from app.rbac.providers import RbacProvider
 from app.shared.application.response import BadRequestException
@@ -42,6 +46,8 @@ from app.team.controller import router as team_router
 from app.team.providers import TeamProvider
 from app.user.controller import router as user_router
 from app.user.providers import UserProvider
+from app.violation.controller import router as violation_router
+from app.violation.providers import ViolationProvider
 
 
 @asynccontextmanager
@@ -183,6 +189,9 @@ def _build_container() -> AsyncContainer:
         MeetingProvider(),
         HomeworkProvider(),
         DutyProvider(),
+        PermissionRequestProvider(),
+        ViolationProvider(),
+        BonusPointProvider(),
     )
 
 
@@ -194,6 +203,9 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(meeting_router, prefix="/api/v1")
     app.include_router(homework_router, prefix="/api/v1")
     app.include_router(duty_router, prefix="/api/v1")
+    app.include_router(permission_request_router, prefix="/api/v1")
+    app.include_router(violation_router, prefix="/api/v1")
+    app.include_router(bonus_point_router, prefix="/api/v1")
 
 
 def _configure_middleware(app: FastAPI) -> None:

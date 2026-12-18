@@ -32,6 +32,8 @@ class SqlAlchemyAsyncUnitOfWork(AsyncUnitOfWork):
         self._tracked: list[tuple[AggregateRoot, str]] = []
         self._staged: list[OutboxEventRecord] = []
         self._committed = False
+        self._depth = 0
+        self._depth_committed: list[bool] = []
 
     @property
     def session(self) -> AsyncSession:
@@ -40,16 +42,25 @@ class SqlAlchemyAsyncUnitOfWork(AsyncUnitOfWork):
         return self._session
 
     async def __aenter__(self) -> SqlAlchemyAsyncUnitOfWork:
-        if self._external_session is not None:
-            self._session = self._external_session
-            self._owns_session = False
+        self._depth += 1
+        if self._depth == 1:
+            if self._external_session is not None:
+                self._session = self._external_session
+                self._owns_session = False
+            else:
+                self._session = self._session_factory()
+                self._owns_session = True
+            self._outbox = AsyncOutboxRepository(self._session)
+            self._tracked.clear()
+            self._staged.clear()
+            self._committed = False
+            self._depth_committed = [False]
+        elif self._session is None:
+            raise RuntimeError("Unit of Work has not been entered yet")
         else:
-            self._session = self._session_factory()
-            self._owns_session = True
-        self._outbox = AsyncOutboxRepository(self._session)
-        self._tracked.clear()
-        self._staged.clear()
-        self._committed = False
+            if self._outbox is None:
+                self._outbox = AsyncOutboxRepository(self._session)
+            self._depth_committed.append(False)
         return self
 
     async def __aexit__(
@@ -59,16 +70,24 @@ class SqlAlchemyAsyncUnitOfWork(AsyncUnitOfWork):
         tb: object,
     ) -> None:
         try:
-            if exc_type is not None or not self._committed:
+            committed = (
+                self._depth_committed.pop()
+                if self._depth_committed
+                else self._committed
+            )
+            if exc_type is not None or not committed:
                 await self.rollback()
         finally:
-            if self._owns_session and self._session is not None:
-                await self._session.close()
-            if self._owns_session:
-                self._session = None
-            self._outbox = None
-            self._tracked.clear()
-            self._staged.clear()
+            self._depth -= 1
+            if self._depth == 0:
+                if self._owns_session and self._session is not None:
+                    await self._session.close()
+                if self._owns_session:
+                    self._session = None
+                self._outbox = None
+                self._tracked.clear()
+                self._staged.clear()
+                self._depth_committed.clear()
 
     def track(self, aggregate: AggregateRoot, *, aggregate_type: str) -> None:
         self._tracked.append((aggregate, aggregate_type))
@@ -97,6 +116,12 @@ class SqlAlchemyAsyncUnitOfWork(AsyncUnitOfWork):
         if self._outbox is None:
             raise RuntimeError("Unit of Work has not been entered yet")
 
+        if self._depth > 1:
+            await self.session.flush()
+            if self._depth_committed:
+                self._depth_committed[-1] = True
+            return
+
         records = list(self._staged)
         for aggregate, aggregate_type in self._tracked:
             if aggregate.id is None:
@@ -122,6 +147,8 @@ class SqlAlchemyAsyncUnitOfWork(AsyncUnitOfWork):
             raise
 
         self._committed = True
+        if self._depth_committed:
+            self._depth_committed[-1] = True
         self._tracked.clear()
         self._staged.clear()
 

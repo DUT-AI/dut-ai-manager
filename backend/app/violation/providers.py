@@ -1,83 +1,135 @@
+"""Dishka provider for the ``violation`` module (Tier 7)."""
+
+from __future__ import annotations
+
 from dishka import Provider, Scope, provide
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.permission_request.infrastructure.repository import PermissionRequestRepository
-from app.shared.infrastructure.notification.dispatcher import (
-    UnifiedNotificationDispatcher,
+from app.permission_request.contracts import PermissionQueryPort
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
 )
-from app.user.infrastructure.repository import UserRepository
-from app.violation.application import (
-    BulkDeleteViolationsUseCase,
-    CreateViolationUseCase,
-    DeleteViolationUseCase,
-    GetViolationsUseCase,
-    RestoreViolationUseCase,
-    UpdateViolationUseCase,
+from app.user.contracts import UserMonthlyStatsPort, UserQueryPort
+from app.violation.application.commands import (
+    BulkWaiveViolationsCommandHandler,
+    CreateViolationChargeCommandHandler,
+    WaiveViolationCommandHandler,
 )
-from app.violation.application.event_handlers import AutomatedViolationHandler
-from app.violation.infrastructure.repository import ViolationRepository
-from app.violation.notification_handler import ViolationNotificationHandler
-from app.violation.permission_handler import PermissionViolationHandler
+from app.violation.application.event_handlers import (
+    OnViolationNotificationHandler,
+    OnViolationSourceDetectedHandler,
+)
+from app.violation.application.ports import (
+    ViolationReadPort,
+    ViolationRepositoryPort,
+)
+from app.violation.application.queries import (
+    GetUserViolationBalanceQueryHandler,
+    ListViolationsQueryHandler,
+)
+from app.violation.contracts import ViolationQueryPort
+from app.violation.infrastructure.query_port import SqlViolationQueryPort
+from app.violation.infrastructure.repository import AsyncViolationRepository
 
 
-class ViolationModuleProvider(Provider):
-    scope = Scope.REQUEST
+class ViolationProvider(Provider):
+    """Wires violation ledger repositories, ports, handlers and consumers."""
 
-    @provide
-    def get_violation_repo(self, session: Session) -> ViolationRepository:
-        return ViolationRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def violation_repository(
+        self, session: AsyncSession
+    ) -> AsyncViolationRepository:
+        return AsyncViolationRepository(session)
 
-    @provide
-    def create_violation_uc(self, repo: ViolationRepository) -> CreateViolationUseCase:
-        return CreateViolationUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def violation_repository_port(
+        self, repository: AsyncViolationRepository
+    ) -> ViolationRepositoryPort:
+        return repository
 
-    @provide
-    def get_violations_uc(self, repo: ViolationRepository) -> GetViolationsUseCase:
-        return GetViolationsUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def sql_violation_query_port(
+        self, session: AsyncSession
+    ) -> SqlViolationQueryPort:
+        return SqlViolationQueryPort(session)
 
-    @provide
-    def update_violation_uc(self, repo: ViolationRepository) -> UpdateViolationUseCase:
-        return UpdateViolationUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def violation_query_port(
+        self, port: SqlViolationQueryPort
+    ) -> ViolationQueryPort:
+        return port
 
-    @provide
-    def delete_violation_uc(self, repo: ViolationRepository) -> DeleteViolationUseCase:
-        return DeleteViolationUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def violation_read_port(
+        self, port: SqlViolationQueryPort
+    ) -> ViolationReadPort:
+        return port
 
-    @provide
-    def bulk_delete_violations_uc(
-        self, repo: ViolationRepository
-    ) -> BulkDeleteViolationsUseCase:
-        return BulkDeleteViolationsUseCase(repo)
-
-    @provide
-    def restore_violation_uc(
-        self, repo: ViolationRepository
-    ) -> RestoreViolationUseCase:
-        return RestoreViolationUseCase(repo)
-
-    @provide
-    def get_permission_handler(
+    @provide(scope=Scope.REQUEST)
+    def create_violation_charge_handler(
         self,
-        create_violation_uc: CreateViolationUseCase,
-        permission_repo: PermissionRequestRepository,
-    ) -> PermissionViolationHandler:
-        return PermissionViolationHandler(create_violation_uc, permission_repo)
-
-    @provide
-    def get_automated_violation_handler(
-        self,
-        create_violation_uc: CreateViolationUseCase,
-        permission_repo: PermissionRequestRepository,
-        user_repo: UserRepository,
-        violation_repo: ViolationRepository,
-    ) -> AutomatedViolationHandler:
-        return AutomatedViolationHandler(
-            create_violation_uc, permission_repo, user_repo, violation_repo
+        repository_port: ViolationRepositoryPort,
+        uow: AsyncUnitOfWork,
+        monthly_stats: UserMonthlyStatsPort,
+    ) -> CreateViolationChargeCommandHandler:
+        return CreateViolationChargeCommandHandler(
+            repository_port, uow, monthly_stats
         )
 
-    @provide
-    def get_violation_notification_handler(
+    @provide(scope=Scope.REQUEST)
+    def waive_violation_handler(
         self,
-        dispatcher: UnifiedNotificationDispatcher,
-    ) -> ViolationNotificationHandler:
-        return ViolationNotificationHandler(dispatcher)
+        repository_port: ViolationRepositoryPort,
+        uow: AsyncUnitOfWork,
+        monthly_stats: UserMonthlyStatsPort,
+    ) -> WaiveViolationCommandHandler:
+        return WaiveViolationCommandHandler(
+            repository_port, uow, monthly_stats
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def bulk_waive_violations_handler(
+        self,
+        repository_port: ViolationRepositoryPort,
+        uow: AsyncUnitOfWork,
+        monthly_stats: UserMonthlyStatsPort,
+    ) -> BulkWaiveViolationsCommandHandler:
+        return BulkWaiveViolationsCommandHandler(
+            repository_port, uow, monthly_stats
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def list_violations_handler(
+        self, read_port: ViolationReadPort
+    ) -> ListViolationsQueryHandler:
+        return ListViolationsQueryHandler(read_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_user_violation_balance_handler(
+        self, query_port: ViolationQueryPort
+    ) -> GetUserViolationBalanceQueryHandler:
+        return GetUserViolationBalanceQueryHandler(query_port)
+
+    @provide(scope=Scope.REQUEST)
+    def on_violation_source_detected_handler(
+        self,
+        repository_port: ViolationRepositoryPort,
+        uow: AsyncUnitOfWork,
+        monthly_stats: UserMonthlyStatsPort,
+        permission_query: PermissionQueryPort,
+    ) -> OnViolationSourceDetectedHandler:
+        return OnViolationSourceDetectedHandler(
+            repository_port, uow, monthly_stats, permission_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def on_violation_notification_handler(
+        self,
+        user_query: UserQueryPort,
+        dispatcher: AsyncNotificationDispatcher,
+    ) -> OnViolationNotificationHandler:
+        return OnViolationNotificationHandler(user_query, dispatcher)
+
+
+__all__ = ["ViolationProvider"]

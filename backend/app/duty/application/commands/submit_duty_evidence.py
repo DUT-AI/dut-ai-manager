@@ -46,9 +46,8 @@ class SubmitDutyEvidenceCommandHandler:
 
     @staticmethod
     def _is_admin(actor: AuthPrincipal) -> bool:
-        roles = {role.lower() for role in actor.role_names}
         return (
-            bool(roles & {"admin", "superadmin", "hr"})
+            actor.has_any_role(("admin", "superadmin", "hr"))
             or actor.has_permission("duty:update")
             or actor.has_permission("duty:create")
         )

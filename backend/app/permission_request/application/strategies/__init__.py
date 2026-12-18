@@ -1,3 +1,5 @@
+"""Permission request strategies."""
+
 from app.permission_request.application.strategies.absence_strategy import (
     AbsenceStrategy,
 )

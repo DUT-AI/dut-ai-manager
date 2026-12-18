@@ -280,6 +280,9 @@ STRICT_MODULE_PATHS: tuple[str, ...] = (
     "app/meeting",
     "app/homework",
     "app/duty",
+    "app/permission_request",
+    "app/violation",
+    "app/bonus_point",
 )
 SHARED_UTILITY_IMPORT_PREFIXES = ("app.core.", "app.shared.", "app.utils.")
 

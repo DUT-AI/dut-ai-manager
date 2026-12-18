@@ -94,6 +94,7 @@ class SqlUserQueryPort(UserQueryPort, UserReadPort):
             UserModel.email,
             UserModel.discord_id,
             UserModel.zalo_id,
+            UserModel.zalo_bot_id,
             UserModel.timezone,
             UserModel.status,
             UserModel.is_deleted,
@@ -107,6 +108,7 @@ class SqlUserQueryPort(UserQueryPort, UserReadPort):
             email=row.email,
             discord_id=row.discord_id,
             zalo_id=row.zalo_id,
+            zalo_bot_id=row.zalo_bot_id,
             timezone=row.timezone,
             is_active=_is_active(row.status, row.is_deleted),
         )

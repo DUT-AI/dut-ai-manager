@@ -27,6 +27,10 @@ from app.auth.application.event_handlers import (
     OnUserRegisteredHandler,
 )
 from app.auth.providers import AuthProvider
+from app.bonus_point.application.event_handlers import (
+    OnBonusPointNotificationHandler,
+)
+from app.bonus_point.providers import BonusPointProvider
 from app.core.config import settings
 from app.duty.application.commands import CheckOverdueDutiesCommandHandler
 from app.duty.application.event_handlers import (
@@ -48,10 +52,19 @@ from app.meeting.application.event_handlers import (
     OnMeetingCreatedNotificationHandler,
 )
 from app.meeting.providers import MeetingProvider
+from app.permission_request.application.event_handlers import (
+    OnPermissionStatusNotificationHandler,
+)
+from app.permission_request.providers import PermissionRequestProvider
 from app.rbac.providers import RbacProvider
 from app.shared.providers import InfrastructureProvider
 from app.team.providers import TeamProvider
 from app.user.providers import UserProvider
+from app.violation.application.event_handlers import (
+    OnViolationNotificationHandler,
+    OnViolationSourceDetectedHandler,
+)
+from app.violation.providers import ViolationProvider
 from app.worker.cron_runner import WorkerCronCoordinator
 from app.worker.outbox_relay import OutboxRelayRunner
 from app.worker.registry import OutboxHandlerRegistry
@@ -94,6 +107,54 @@ def build_registry() -> OutboxHandlerRegistry:
     registry.register(
         "homework.assigned.v1", OnHomeworkAssignedNotificationHandler
     )
+    registry.register(
+        "meeting.unexcused_absence_detected.v1",
+        OnViolationSourceDetectedHandler,
+    )
+    registry.register(
+        "meeting.unexcused_late_detected.v1",
+        OnViolationSourceDetectedHandler,
+    )
+    registry.register(
+        "meeting.evaluation_overdue.v1",
+        OnViolationSourceDetectedHandler,
+    )
+    registry.register(
+        "homework.overdue_detected.v1",
+        OnViolationSourceDetectedHandler,
+    )
+    registry.register(
+        "duty.overdue_detected.v1",
+        OnViolationSourceDetectedHandler,
+    )
+    registry.register(
+        "permission_request.submitted.v1",
+        OnPermissionStatusNotificationHandler,
+    )
+    registry.register(
+        "permission_request.approved.v1",
+        OnPermissionStatusNotificationHandler,
+    )
+    registry.register(
+        "permission_request.rejected.v1",
+        OnPermissionStatusNotificationHandler,
+    )
+    registry.register(
+        "permission_request.cancelled.v1",
+        OnPermissionStatusNotificationHandler,
+    )
+    registry.register(
+        "violation.charged.v1", OnViolationNotificationHandler
+    )
+    registry.register(
+        "violation.waived.v1", OnViolationNotificationHandler
+    )
+    registry.register(
+        "bonus_point.awarded.v1", OnBonusPointNotificationHandler
+    )
+    registry.register(
+        "bonus_point.reversed.v1", OnBonusPointNotificationHandler
+    )
     return registry
 
 
@@ -119,7 +180,7 @@ async def _cron_job_loop(
     while not stop_event.is_set():
         try:
             await run_cron_job(name, container)
-        except Exception as exc:  # noqa: BLE001 - keep the leader alive
+        except Exception as exc:
             logger.error(f"Cron job '{name}' failed: {exc}")
         try:
             await asyncio.wait_for(
@@ -170,6 +231,9 @@ async def build_container() -> AsyncContainer:
         MeetingProvider(),
         HomeworkProvider(),
         DutyProvider(),
+        PermissionRequestProvider(),
+        ViolationProvider(),
+        BonusPointProvider(),
     )
 
 

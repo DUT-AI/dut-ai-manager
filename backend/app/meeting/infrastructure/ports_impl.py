@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.core.permissions import MeetingPermission
 from app.core.principal import AuthPrincipal
 from app.meeting.contracts import (
+    CompletedActivityDto,
     MeetingEnrollmentPort,
     MeetingQueryPort,
     MeetingSummaryDto,
@@ -35,11 +36,9 @@ from app.shared.domain.datetime_types import ensure_utc
 from app.shared.domain.exceptions import EntityNotFoundError, ForbiddenError
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 
-_MANAGER_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
-
 
 def _is_manager(actor: AuthPrincipal, meeting: Meeting | None = None) -> bool:
-    if any(role.lower() in _MANAGER_ROLES for role in actor.role_names):
+    if actor.is_manager:
         return True
     if actor.has_permission(MeetingPermission.UPDATE) or actor.has_permission(
         MeetingPermission.CREATE
@@ -141,6 +140,32 @@ class SqlMeetingQueryPort(MeetingQueryPort):
             occupied = await _occupied_seats(self._session, model.id)
             summaries.append(_summary(meeting, occupied, max_seats))
         return summaries
+
+    async def list_completed_participants_since(
+        self, since: datetime
+    ) -> list[CompletedActivityDto]:
+        stmt = (
+            select(MeetingParticipantModel)
+            .where(
+                MeetingParticipantModel.check_in_at.is_not(None),
+                MeetingParticipantModel.check_out_at.is_not(None),
+                MeetingParticipantModel.check_out_at >= ensure_utc(since),
+            )
+            .order_by(MeetingParticipantModel.check_out_at.asc())
+        )
+        models = (await self._session.scalars(stmt)).all()
+        result: list[CompletedActivityDto] = []
+        for model in models:
+            if model.check_in_at is None or model.check_out_at is None:
+                continue
+            result.append(
+                CompletedActivityDto(
+                    user_id=model.user_id,
+                    check_in_at=ensure_utc(model.check_in_at),
+                    check_out_at=ensure_utc(model.check_out_at),
+                )
+            )
+        return result
 
 
 class SqlMeetingEnrollmentPort(MeetingEnrollmentPort):

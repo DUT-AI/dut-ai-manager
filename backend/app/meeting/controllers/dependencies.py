@@ -9,14 +9,6 @@ from app.core.permissions import MeetingPermission
 from app.meeting.application.ports import MeetingRepositoryPort
 from app.shared.domain.exceptions import EntityNotFoundError, ForbiddenError
 
-_ADMIN_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
-
-
-def _is_admin(current_user: CurrentUser) -> bool:
-    return any(
-        role.lower() in _ADMIN_ROLES for role in (current_user.role_names or [])
-    )
-
 
 @inject
 async def check_meeting_ownership(
@@ -25,7 +17,7 @@ async def check_meeting_ownership(
     meeting_repo: FromDishka[MeetingRepositoryPort],
 ) -> None:
     """Allow Admin/Leader, the creator, or an assigned trainer."""
-    if _is_admin(current_user):
+    if current_user.is_manager:
         return
 
     meeting = await meeting_repo.get_by_id(meeting_id)
@@ -54,7 +46,7 @@ async def check_meeting_evaluation_permission(
     meeting_repo: FromDishka[MeetingRepositoryPort],
 ) -> None:
     """Allow Admin/Leader, Creator, Trainer, or principals with CREATE/UPDATE."""
-    if _is_admin(current_user):
+    if current_user.is_manager:
         return
     if (
         current_user.has_permission(MeetingPermission.CREATE)

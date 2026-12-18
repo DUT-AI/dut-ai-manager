@@ -27,8 +27,21 @@ class UserContactDto(_FrozenDto):
     email: str
     discord_id: str | None
     zalo_id: str | None
+    zalo_bot_id: str | None = None
     timezone: str
     is_active: bool
+
+
+class UserMonthlyStatsPort(Protocol):
+    """Atomic monthly-statistics adjustments owned by the ``user`` module."""
+
+    async def adjust_violation_count(
+        self, user_id: int, year: int, month: int, delta: int
+    ) -> None: ...
+
+    async def adjust_bonus_points(
+        self, user_id: int, year: int, month: int, delta: int
+    ) -> None: ...
 
 
 class UserQueryPort(Protocol):

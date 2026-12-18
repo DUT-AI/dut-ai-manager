@@ -3,11 +3,14 @@ Auth Principal Model — pure Pydantic model representing an authenticated actor
 Decoupled from UserEntity domain entity.
 """
 
+from collections.abc import Iterable
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.domain.exceptions import ForbiddenError
+
+_MANAGER_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
 
 
 class PrincipalType(StrEnum):
@@ -30,6 +33,16 @@ class AuthPrincipal(BaseModel):
     timezone: str = "Asia/Ho_Chi_Minh"
     role_names: list[str] = Field(default_factory=list)
     permissions: set[str] = Field(default_factory=set)
+
+    def has_any_role(self, roles: Iterable[str]) -> bool:
+        """Return True if any of the principal's roles matches ``roles`` (case-insensitive)."""
+        normalized = {role.lower() for role in roles}
+        return any(role.lower() in normalized for role in self.role_names)
+
+    @property
+    def is_manager(self) -> bool:
+        """Return True if the principal holds an administrative or manager role."""
+        return self.has_any_role(_MANAGER_ROLES)
 
     def has_permission(self, permission_name: str) -> bool:
         """

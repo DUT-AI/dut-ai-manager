@@ -32,12 +32,6 @@ from app.shared.domain.exceptions import (
 )
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 
-_ADMIN_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
-
-
-def _is_admin(actor: AuthPrincipal) -> bool:
-    return any(role.lower() in _ADMIN_ROLES for role in actor.role_names)
-
 
 class SqlHomeworkQueryPort(HomeworkQueryPort):
     """Read projection over homework tables implementing ``HomeworkQueryPort``."""
@@ -65,7 +59,7 @@ class SqlHomeworkQueryPort(HomeworkQueryPort):
     async def list_unsubmitted_for_actor(
         self, principal: AuthPrincipal, target_user_id: int
     ) -> list[UserHomeworkComplianceDto]:
-        if not _is_admin(principal) and principal.id != target_user_id:
+        if not principal.is_manager and principal.id != target_user_id:
             raise ForbiddenError(
                 "Bạn không có quyền xem bài tập của người dùng khác"
             )
@@ -124,7 +118,7 @@ class SqlHomeworkDeadlinePort(HomeworkDeadlinePort):
 
     @staticmethod
     def _authorize(actor: AuthPrincipal) -> None:
-        if _is_admin(actor):
+        if actor.is_manager:
             return
         if actor.has_permission("permission_request:update") or actor.has_permission(
             "permission_request:create"

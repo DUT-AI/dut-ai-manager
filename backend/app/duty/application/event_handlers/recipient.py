@@ -38,7 +38,7 @@ async def build_recipient(
         email=email,
         avatar_url=avatar_url,
         discord_id=contact.discord_id if contact is not None else None,
-        zalo_bot_id=contact.zalo_id if contact is not None else None,
+        zalo_bot_id=contact.zalo_bot_id if contact is not None else None,
     )
 
 
