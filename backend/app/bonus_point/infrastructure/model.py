@@ -38,7 +38,6 @@ class BonusPointModel(SQLAlchemyTimestampMixin, Base):
 
     # Relationships (ORM concern only)
     user: Mapped["UserModel"] = relationship(
-        back_populates="bonus_points",
         foreign_keys=[user_id],
     )
     creator: Mapped["UserModel | None"] = relationship(

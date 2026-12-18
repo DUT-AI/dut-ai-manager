@@ -1,26 +1,23 @@
+"""Async repository for ``MeetingParticipant`` queries and persistence (T004)."""
+
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, asc, case, desc, extract, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import and_, asc, case, desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.meeting.domain.participant import MeetingParticipant as DomainParticipant
-from app.meeting.domain.value_objects import (
-    AttendanceStatus,
-    ParticipantRole,
-    PunctualityStatus,
-)
-from app.meeting.infrastructure.model import Meeting as ORMMeeting
-from app.meeting.infrastructure.model import MeetingParticipant as ORMParticipant
+from app.meeting.application.ports import ParticipantRepositoryPort
+from app.meeting.domain.participant import MeetingParticipant
+from app.meeting.infrastructure.model import MeetingModel, MeetingParticipantModel
 from app.shared.domain.datetime_types import ensure_utc
-from app.shared.infrastructure.base_repository import BaseRepository
 
 
-class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
-    def __init__(self, session: Session):
-        super().__init__(session, ORMParticipant)
+class AsyncParticipantRepository(ParticipantRepositoryPort):
+    """Async SQLAlchemy adapter for the participant entity."""
 
-    def _to_domain(self, orm: ORMParticipant) -> DomainParticipant:
-        return orm.to_entity()
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
     def _build_check_in_window_stmt(
         self,
@@ -30,324 +27,126 @@ class ParticipantRepository(BaseRepository[ORMParticipant, DomainParticipant]):
     ):
         ci = ensure_utc(check_in_time)
         ongoing_expr = and_(
-            ORMMeeting.start_time <= ci,
-            ORMMeeting.end_time >= ci,
+            MeetingModel.start_time <= ci,
+            MeetingModel.end_time >= ci,
         )
         return (
-            select(ORMParticipant)
-            .join(ORMMeeting, ORMMeeting.id == ORMParticipant.meeting_id)
+            select(MeetingParticipantModel)
+            .join(MeetingModel, MeetingModel.id == MeetingParticipantModel.meeting_id)
             .where(
-                ORMParticipant.user_id == user_id,
-                ORMMeeting.start_time <= ci + timedelta(minutes=early_window_minutes),
-                ORMMeeting.end_time >= ci,
+                MeetingParticipantModel.user_id == user_id,
+                MeetingModel.start_time
+                <= ci + timedelta(minutes=early_window_minutes),
+                MeetingModel.end_time >= ci,
             )
-            .options(
-                joinedload(ORMParticipant.user),
-                joinedload(ORMParticipant.meeting),
-            )
-            .order_by(case({ongoing_expr: 0}, else_=1), asc(ORMMeeting.start_time))
+            .order_by(case((ongoing_expr, 0), else_=1), asc(MeetingModel.start_time))
         )
 
-    def find_check_in_participation(
+    async def find_check_in_participation(
         self,
         user_id: int,
         check_in_time: datetime,
         early_window_minutes: int = 30,
-    ) -> DomainParticipant | None:
-        """Find highest-priority meeting participation in [start_time - 30m, end_time]."""
+    ) -> MeetingParticipant | None:
         stmt = self._build_check_in_window_stmt(
             user_id=user_id,
             check_in_time=check_in_time,
             early_window_minutes=early_window_minutes,
         ).limit(1)
-        orm = self.session.scalars(stmt).first()
-        return self._to_domain(orm) if orm else None
+        model = (await self._session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
 
-    def find_all_check_in_participations(
+    async def find_all_check_in_participations(
         self,
         user_id: int,
         check_in_time: datetime,
         early_window_minutes: int = 30,
-    ) -> list[DomainParticipant]:
-        """Find all meeting participations valid for check-in at check_in_time."""
+    ) -> list[MeetingParticipant]:
         stmt = self._build_check_in_window_stmt(
             user_id=user_id,
             check_in_time=check_in_time,
             early_window_minutes=early_window_minutes,
         )
-        orms = self.session.scalars(stmt).all()
-        return [self._to_domain(orm) for orm in orms]
+        models = (await self._session.scalars(stmt)).all()
+        return [model.to_entity() for model in models]
 
-    def find_participation_in_time_window(
+    def _time_window_stmt(
         self,
         user_id: int,
         window_start: datetime,
         window_end: datetime,
         now: datetime,
-    ) -> DomainParticipant | None:
-        """Find priority participation intersecting [window_start, window_end] for check-out."""
+    ):
+        now_utc = ensure_utc(now)
         ongoing_expr = and_(
-            ORMMeeting.start_time <= now,
-            ORMMeeting.end_time >= now,
+            MeetingModel.start_time <= now_utc,
+            MeetingModel.end_time >= now_utc,
         )
-        stmt = (
-            select(ORMParticipant)
-            .join(ORMMeeting, ORMMeeting.id == ORMParticipant.meeting_id)
+        return (
+            select(MeetingParticipantModel)
+            .join(MeetingModel, MeetingModel.id == MeetingParticipantModel.meeting_id)
             .where(
-                ORMParticipant.user_id == user_id,
-                ORMMeeting.start_time < window_end,
-                ORMMeeting.end_time > window_start,
+                MeetingParticipantModel.user_id == user_id,
+                MeetingModel.start_time < ensure_utc(window_end),
+                MeetingModel.end_time > ensure_utc(window_start),
             )
-            .options(
-                joinedload(ORMParticipant.user),
-                joinedload(ORMParticipant.meeting),
-            )
-            .order_by(case({ongoing_expr: 0}, else_=1), desc(ORMMeeting.start_time))
-            .limit(1)
+            .order_by(case((ongoing_expr, 0), else_=1), desc(MeetingModel.start_time))
         )
-        orm = self.session.scalars(stmt).first()
-        return self._to_domain(orm) if orm else None
 
-    def find_all_participations_in_time_window(
+    async def find_all_participations_in_time_window(
         self,
         user_id: int,
         window_start: datetime,
         window_end: datetime,
         now: datetime,
-    ) -> list[DomainParticipant]:
-        """Find all participations intersecting [window_start, window_end] (used by CheckOutUseCase)."""
-        ongoing_expr = and_(
-            ORMMeeting.start_time <= now,
-            ORMMeeting.end_time >= now,
-        )
-        stmt = (
-            select(ORMParticipant)
-            .join(ORMMeeting, ORMMeeting.id == ORMParticipant.meeting_id)
-            .where(
-                ORMParticipant.user_id == user_id,
-                ORMMeeting.start_time < window_end,
-                ORMMeeting.end_time > window_start,
-            )
-            .options(
-                joinedload(ORMParticipant.user),
-                joinedload(ORMParticipant.meeting),
-            )
-            .order_by(case({ongoing_expr: 0}, else_=1), desc(ORMMeeting.start_time))
-        )
-        orms = self.session.scalars(stmt).all()
-        return [self._to_domain(orm) for orm in orms]
+    ) -> list[MeetingParticipant]:
+        stmt = self._time_window_stmt(user_id, window_start, window_end, now)
+        models = (await self._session.scalars(stmt)).all()
+        return [model.to_entity() for model in models]
 
-    def get_by_meeting_and_user(
+    async def get_by_meeting_and_user(
         self, meeting_id: int, user_id: int
-    ) -> DomainParticipant | None:
-        stmt = select(ORMParticipant).where(
-            and_(
-                ORMParticipant.user_id == user_id,
-                ORMParticipant.meeting_id == meeting_id,
-            )
+    ) -> MeetingParticipant | None:
+        stmt = select(MeetingParticipantModel).where(
+            MeetingParticipantModel.meeting_id == meeting_id,
+            MeetingParticipantModel.user_id == user_id,
         )
-        orm = self.session.scalars(stmt).first()
-        return self._to_domain(orm) if orm else None
+        model = (await self._session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
 
-    def _apply_domain_fields(
-        self, orm: ORMParticipant, domain: DomainParticipant
-    ) -> None:
-        orm.role = (
-            domain.role.value
-            if isinstance(domain.role, ParticipantRole)
-            else str(domain.role)
-        )
-        orm.attendance_status = domain.attendance_status
-        orm.punctuality_status = domain.punctuality_status
-        orm.check_in_method = domain.check_in_method
-        orm.is_manual_override = domain.is_manual_override
-        orm.check_in_at = domain.check_in_at
-        orm.check_out_at = domain.check_out_at
-        orm.link_image = domain.link_image
-        orm.check_in_event_id = domain.check_in_event_id
-        orm.check_out_event_id = domain.check_out_event_id
-
-    def save(self, domain: DomainParticipant) -> DomainParticipant:
-        if domain.id:
-            orm = self.session.get(ORMParticipant, domain.id)
-            if not orm:
-                assert domain.meeting_id is not None
-                orm = ORMParticipant(
-                    id=domain.id,
-                    meeting_id=domain.meeting_id,
-                    user_id=domain.user_id,
-                )
+    async def save(self, participant: MeetingParticipant) -> MeetingParticipant:
+        if participant.id is not None:
+            model = await self._session.get(MeetingParticipantModel, participant.id)
         else:
-            assert domain.meeting_id is not None
-            orm = ORMParticipant(
-                meeting_id=domain.meeting_id,
-                user_id=domain.user_id,
+            model = None
+
+        if model is None:
+            model = MeetingParticipantModel.from_entity(participant)
+            if participant.meeting_id is not None:
+                model.meeting_id = participant.meeting_id
+            self._session.add(model)
+        else:
+            model.user_id = participant.user_id
+            model.role = participant.role.value
+            model.attendance_status = participant.attendance_status.value
+            model.punctuality_status = participant.punctuality_status.value
+            model.check_in_method = (
+                participant.check_in_method.value
+                if participant.check_in_method is not None
+                else None
             )
+            model.is_manual_override = participant.is_manual_override
+            model.check_in_at = participant.check_in_at
+            model.check_out_at = participant.check_out_at
+            model.link_image = participant.link_image
+            model.check_in_event_id = participant.check_in_event_id
+            model.check_out_event_id = participant.check_out_event_id
+            model.has_excused_absence = participant.has_excused_absence
+            model.excused_late_until = participant.excused_late_until
 
-        self._apply_domain_fields(orm, domain)
-
-        self.session.add(orm)
-        self.session.flush()
-        domain.id = orm.id
-        return domain
-
-    def get_completed_since(self, since: datetime) -> list[DomainParticipant]:
-        """Lấy participants đã check-out sau thời điểm since."""
-        stmt = (
-            select(ORMParticipant)
-            .where(
-                ORMParticipant.check_out_at.is_not(None),
-                ORMParticipant.check_out_at >= since,
-            )
-            .options(joinedload(ORMParticipant.user))
-        )
-        orms = self.session.scalars(stmt).all()
-        return [self._to_domain(orm) for orm in orms]
-
-    def delete_by_meeting(self, meeting_id: int) -> bool:
-        statement = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id
-        )
-        orms = self.session.scalars(statement).all()
-        for orm in orms:
-            self.session.delete(orm)
-        return True
-
-    def remove_participant(self, meeting_id: int, user_id: int) -> bool:
-        """Xóa trực tiếp (hard delete) bản ghi participant khỏi buổi họp."""
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id,
-            ORMParticipant.user_id == user_id,
-        )
-        orm = self.session.scalars(stmt).first()
-        if not orm:
-            return False
-        self.session.delete(orm)
-        self.session.flush()
-        return True
-
-    def add_participant(self, domain: DomainParticipant) -> DomainParticipant:
-        """Thêm mới hoặc cập nhật participant trong buổi họp."""
-        assert domain.meeting_id is not None
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == domain.meeting_id,
-            ORMParticipant.user_id == domain.user_id,
-        )
-        orm = self.session.scalars(stmt).first()
-        if not orm:
-            orm = ORMParticipant(
-                meeting_id=domain.meeting_id,
-                user_id=domain.user_id,
-            )
-        self._apply_domain_fields(orm, domain)
-        self.session.add(orm)
-        self.session.flush()
-        return self._to_domain(orm)
-
-    def bulk_create(
-        self, meeting_id: int, participants: list[DomainParticipant]
-    ) -> list[DomainParticipant]:
-        """Tạo danh sách participants ban đầu khi tạo meeting mới."""
-        created_orms: list[ORMParticipant] = []
-        for dp in participants:
-            po = ORMParticipant(
-                meeting_id=meeting_id,
-                user_id=dp.user_id,
-            )
-            self._apply_domain_fields(po, dp)
-            self.session.add(po)
-            created_orms.append(po)
-        self.session.flush()
-        return [self._to_domain(po) for po in created_orms]
-
-    def sync_meeting_participants(
-        self,
-        meeting_id: int,
-        new_trainers: set[int],
-        new_trainees: set[int],
-    ) -> None:
-        """Đồng bộ danh sách Trainer và Trainee của meeting theo set user_id."""
-        stmt = select(ORMParticipant).where(
-            ORMParticipant.meeting_id == meeting_id,
-        )
-        existing_participants = self.session.scalars(stmt).all()
-        existing_map = {p.user_id: p for p in existing_participants}
-
-        all_target_user_ids = new_trainers | new_trainees
-
-        # 1. Hard delete các participant không còn trong danh sách mới
-        for old_user_id, old_p in existing_map.items():
-            if old_user_id not in all_target_user_ids:
-                self.session.delete(old_p)
-
-        # 2. Cập nhật hoặc thêm mới Trainer
-        for uid in new_trainers:
-            if uid in existing_map:
-                existing = existing_map[uid]
-                existing.role = ParticipantRole.TRAINER.value
-                self.session.add(existing)
-            else:
-                po = ORMParticipant(
-                    meeting_id=meeting_id,
-                    user_id=uid,
-                    role=ParticipantRole.TRAINER.value,
-                    attendance_status=AttendanceStatus.NOT_CHECKED_IN,
-                    punctuality_status=PunctualityStatus.PENDING,
-                    is_manual_override=False,
-                )
-                self.session.add(po)
-
-        # 3. Cập nhật hoặc thêm mới Trainee
-        for uid in new_trainees:
-            if uid in existing_map:
-                existing = existing_map[uid]
-                existing.role = ParticipantRole.TRAINEE.value
-                self.session.add(existing)
-            else:
-                po = ORMParticipant(
-                    meeting_id=meeting_id,
-                    user_id=uid,
-                    role=ParticipantRole.TRAINEE.value,
-                    attendance_status=AttendanceStatus.NOT_CHECKED_IN,
-                    punctuality_status=PunctualityStatus.PENDING,
-                    is_manual_override=False,
-                )
-                self.session.add(po)
-
-        self.session.flush()
-
-    def get_by_user_and_month(
-        self, user_id: int, month: int, year: int
-    ) -> list[DomainParticipant]:
-        """Lấy tất cả session đã check-in của user trong tháng."""
-        stmt = (
-            select(ORMParticipant)
-            .join(ORMMeeting, ORMParticipant.meeting_id == ORMMeeting.id)
-            .where(
-                ORMParticipant.user_id == user_id,
-                ORMParticipant.check_in_at.is_not(None),
-                extract("month", ORMMeeting.start_time) == month,
-                extract("year", ORMMeeting.start_time) == year,
-            )
-            .order_by(ORMMeeting.start_time.asc())
-            .options(joinedload(ORMParticipant.user))
-        )
-        return [self._to_domain(orm) for orm in self.session.scalars(stmt).all()]
-
-    def get_all_by_month(self, month: int, year: int) -> list[DomainParticipant]:
-        """Lấy tất cả session đã check-in của user trong tháng."""
-        stmt = (
-            select(ORMParticipant)
-            .join(ORMMeeting, ORMParticipant.meeting_id == ORMMeeting.id)
-            .where(
-                ORMParticipant.check_in_at.is_not(None),
-                extract("month", ORMMeeting.start_time) == month,
-                extract("year", ORMMeeting.start_time) == year,
-            )
-            .order_by(ORMMeeting.start_time.asc())
-            .options(joinedload(ORMParticipant.user))
-        )
-        return [self._to_domain(orm) for orm in self.session.scalars(stmt).all()]
+        await self._session.flush()
+        participant.id = model.id
+        return model.to_entity()
 
 
-__all__ = ["ParticipantRepository"]
+__all__ = ["AsyncParticipantRepository"]

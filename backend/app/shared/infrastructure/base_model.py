@@ -18,8 +18,16 @@ from sqlalchemy import UUID as SQLAlchemyUUID
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.core.context import get_current_user_id
 from app.shared.domain.uuid_utils import uuid7
+
+
+def get_current_user_id() -> int | None:
+    """Return the acting user id for audit columns.
+
+    Phase 2 removes the legacy ``ContextVar`` bridge from the persistence layer.
+    The authenticated principal is propagated explicitly again in Phases 3-6.
+    """
+    return None
 
 
 class Base(DeclarativeBase):

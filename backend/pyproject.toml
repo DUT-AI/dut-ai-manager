@@ -13,6 +13,7 @@ dependencies = [
     "bcrypt<4.0.0",
     "fastapi>=0.128.0",
     "gunicorn>=24.1.1",
+    "greenlet>=3.0.0",
     "loguru>=0.7.3",
     "openpyxl>=3.1.5",
     "pandas>=3.0.0",
@@ -64,6 +65,7 @@ select = [
     "B",   # flake8-bugbear
     "UP",  # pyupgrade
     "DTZ", # flake8-datetimez (Enterprise UTC requirement: bans naive datetimes)
+    "ASYNC", # flake8-async (bans blocking calls inside async code)
 ]
 ignore = [
     "B008", # do not perform function calls in argument defaults (common in FastAPI)

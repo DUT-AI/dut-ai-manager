@@ -7,19 +7,21 @@ class HomeworkExerciseRepositoryPort(ABC):
     """Cổng giao tiếp quản lý danh mục bài tập lập trình con chính thức của từng bài tập."""
 
     @abstractmethod
-    def get_active_by_homework(self, homework_id: int) -> list[HomeworkExercise]:
+    async def get_active_by_homework(
+        self, homework_id: int
+    ) -> list[HomeworkExercise]:
         """Lấy danh sách các bài tập con đang hiệu lực của một bài tập, sắp theo order_index."""
         ...
 
     @abstractmethod
-    def get_active_by_homework_ids(
+    async def get_active_by_homework_ids(
         self, homework_ids: list[int]
     ) -> dict[int, list[HomeworkExercise]]:
         """Lấy bản đồ danh sách bài tập con đang hiệu lực theo nhiều homework_id."""
         ...
 
     @abstractmethod
-    def sync_exercises(
+    async def sync_exercises(
         self, homework_id: int, exercises: list[HomeworkExercise]
     ) -> list[HomeworkExercise]:
         """
@@ -28,3 +30,6 @@ class HomeworkExerciseRepositoryPort(ABC):
         - Đặt is_active=False cho các bài tập con cũ không còn trong danh sách mới.
         """
         ...
+
+
+__all__ = ["HomeworkExerciseRepositoryPort"]

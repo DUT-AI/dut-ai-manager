@@ -1,73 +1,174 @@
-"""
-Duty Repository — Data Access Layer.
-"""
+"""Async SQL repository for the ``duty`` aggregate."""
 
-from datetime import date
+from __future__ import annotations
 
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, time
 
+from sqlalchemy import desc, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.duty.application.ports import DutyReadPort, DutyRepositoryPort
 from app.duty.domain.entity import CleaningDuty, DutyStatus
 from app.duty.infrastructure.model import CleaningDutyModel
 
 
-class DutyRepository:
-    def __init__(self, session: Session):
+def _ensure_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+class AsyncDutyRepository(DutyRepositoryPort, DutyReadPort):
+    def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    def get_by_id(self, duty_id: int) -> CleaningDuty | None:
-        stmt = select(CleaningDutyModel).where(
-            CleaningDutyModel.id == duty_id,
-        )
-        model = self.session.scalars(stmt).first()
-        return model.to_entity() if model else None
+    async def add(self, duty: CleaningDuty) -> CleaningDuty:
+        model = CleaningDutyModel.from_entity(duty)
+        self.session.add(model)
+        await self.session.flush()
+        if model.id is not None:
+            duty.assign_id(model.id)
+        return model.to_entity()
 
-    def get_by_meeting_id(self, meeting_id: int) -> list[CleaningDuty]:
-        stmt = (
-            select(CleaningDutyModel)
-            .where(
-                CleaningDutyModel.meeting_id == meeting_id,
+    async def update(self, duty: CleaningDuty) -> CleaningDuty:
+        if duty.id is None:
+            return await self.add(duty)
+        model = await self.session.get(CleaningDutyModel, duty.id)
+        if model is None:
+            from app.shared.domain.exceptions import EntityNotFoundError
+
+            raise EntityNotFoundError(
+                "Ca trực nhật không tồn tại", details={"duty_id": duty.id}
             )
-            .order_by(CleaningDutyModel.id.asc())
-        )
-        models = self.session.scalars(stmt).all()
+        model.duty_date = duty.duty_date
+        model.start_time = duty.start_time
+        model.end_time = duty.end_time
+        model.team_id = list(duty.team_ids)
+        model.meeting_id = duty.meeting_id
+        model.status = duty.status.value
+        model.responsible_ids = list(duty.responsible_ids)
+        model.random_round = duty.random_round or 1
+        model.checklist = list(duty.checklist)
+        model.note = duty.note
+        model.evidence_image_urls = list(duty.evidence_image_urls)
+        model.submitted_by = duty.submitted_by
+        model.submitted_at = duty.submitted_at
+        model.rejection_reason = duty.rejection_reason
+        model.approved_by = duty.approved_by
+        model.approved_at = duty.approved_at
+        model.rejected_by = duty.rejected_by
+        model.rejected_at = duty.rejected_at
+        model.updated_at = duty.updated_at
+        await self.session.flush()
+        return model.to_entity()
+
+    async def delete(self, duty_id: int) -> bool:
+        model = await self.session.get(CleaningDutyModel, duty_id)
+        if model is None:
+            return False
+        await self.session.delete(model)
+        await self.session.flush()
+        return True
+
+    async def get_by_id(self, duty_id: int) -> CleaningDuty | None:
+        model = await self.session.get(CleaningDutyModel, duty_id)
+        return model.to_entity() if model is not None else None
+
+    async def get_by_meeting_id(self, meeting_id: int) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel)
+                .where(CleaningDutyModel.meeting_id == meeting_id)
+                .order_by(CleaningDutyModel.id.asc())
+            )
+        ).all()
         return [m.to_entity() for m in models]
 
-    def get_by_date_and_team(
-        self, duty_date: date, team_id: int | list[int]
+    async def get_by_date_and_team(
+        self, duty_date: date, team_ids: Sequence[int]
     ) -> CleaningDuty | None:
-        target_ids = [team_id] if isinstance(team_id, int) else team_id
+        target_ids = list(team_ids)
         stmt = select(CleaningDutyModel).where(
-            CleaningDutyModel.duty_date == duty_date,
+            CleaningDutyModel.duty_date == duty_date
         )
         if target_ids:
-            if len(target_ids) == 1:
-                stmt = stmt.where(CleaningDutyModel.team_id.contains([target_ids[0]]))
-            else:
-                stmt = stmt.where(
-                    or_(*[CleaningDutyModel.team_id.contains([t]) for t in target_ids])
+            stmt = stmt.where(
+                or_(
+                    *[
+                        CleaningDutyModel.team_id.contains([tid])
+                        for tid in target_ids
+                    ]
                 )
-        model = self.session.scalars(stmt).first()
-        return model.to_entity() if model else None
+            )
+        model = (await self.session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
 
-    def get_duties(
+    async def get_by_date_range(
+        self, start_date: date, end_date: date
+    ) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel)
+                .where(
+                    CleaningDutyModel.duty_date >= start_date,
+                    CleaningDutyModel.duty_date <= end_date,
+                )
+                .order_by(
+                    CleaningDutyModel.duty_date.asc(),
+                    CleaningDutyModel.id.asc(),
+                )
+            )
+        ).all()
+        return [m.to_entity() for m in models]
+
+    async def list_pending_overdue(
+        self, reference_date: date, reference_time: time
+    ) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel).where(
+                    CleaningDutyModel.duty_date == reference_date,
+                    CleaningDutyModel.status.in_(
+                        [DutyStatus.PENDING.value, DutyStatus.REJECTED.value]
+                    ),
+                )
+            )
+        ).all()
+        return [m.to_entity() for m in models]
+
+    async def list_by_date(
+        self, target_date: date
+    ) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel)
+                .where(CleaningDutyModel.duty_date == target_date)
+                .order_by(CleaningDutyModel.id.asc())
+            )
+        ).all()
+        return [m.to_entity() for m in models]
+
+    async def get_duty(self, duty_id: int) -> CleaningDuty | None:
+        return await self.get_by_id(duty_id)
+
+    async def list_duties(
         self,
-        start_date: date | None = None,
-        end_date: date | None = None,
-        team_id: int | None = None,
-        status: str | None = None,
-        page: int = 1,
-        page_size: int = 20,
+        *,
+        start_date: date | None,
+        end_date: date | None,
+        team_id: int | None,
+        status: str | None,
+        page: int,
+        page_size: int,
     ) -> tuple[list[CleaningDuty], int]:
         stmt = select(CleaningDutyModel)
-
-        if start_date:
+        if start_date is not None:
             stmt = stmt.where(CleaningDutyModel.duty_date >= start_date)
-        if end_date:
+        if end_date is not None:
             stmt = stmt.where(CleaningDutyModel.duty_date <= end_date)
-        if team_id:
+        if team_id is not None:
             stmt = stmt.where(CleaningDutyModel.team_id.contains([team_id]))
-        # Tab lịch sử CHỈ hiển thị các ca COMPLETED, VIOLATED, CANCELLED (loại trừ PENDING, AWAITING_APPROVAL)
         if status:
             stmt = stmt.where(CleaningDutyModel.status == status)
         else:
@@ -80,141 +181,77 @@ class DutyRepository:
                     ]
                 )
             )
-
-        # Count total
-        count_stmt = select(func.count()).select_from(stmt.subquery())
-        total = self.session.scalar(count_stmt) or 0
-
-        # Pagination & ordering (newest date first)
+        total = int(
+            await self.session.scalar(
+                select(func.count()).select_from(stmt.subquery())
+            )
+            or 0
+        )
+        safe_page = max(1, page)
+        safe_size = max(1, page_size)
         stmt = (
             stmt.order_by(
-                CleaningDutyModel.duty_date.desc(), CleaningDutyModel.id.desc()
+                desc(CleaningDutyModel.duty_date), desc(CleaningDutyModel.id)
             )
-            .offset((page - 1) * page_size)
-            .limit(page_size)
+            .offset((safe_page - 1) * safe_size)
+            .limit(safe_size)
         )
-
-        models = self.session.scalars(stmt).all()
+        models = (await self.session.scalars(stmt)).all()
         return [m.to_entity() for m in models], total
 
-    def get_pending_duties_for_date(self, target_date: date) -> list[CleaningDuty]:
-        """
-        Lấy các ca trực chưa hoàn thành vào cuối ngày (PENDING hoặc REJECTED).
-        AWAITING_APPROVAL (đang chờ duyệt) không bị phạt vì học viên đã nộp đúng hạn.
-        """
-        stmt = select(CleaningDutyModel).where(
-            CleaningDutyModel.duty_date == target_date,
-            CleaningDutyModel.status.in_(
-                [DutyStatus.PENDING.value, DutyStatus.REJECTED.value]
-            ),
-        )
-        models = self.session.scalars(stmt).all()
+    async def list_all_duties(self) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel).order_by(
+                    desc(CleaningDutyModel.duty_date), desc(CleaningDutyModel.id)
+                )
+            )
+        ).all()
         return [m.to_entity() for m in models]
 
-    def get_by_date_range(self, start_date: date, end_date: date) -> list[CleaningDuty]:
-        stmt = (
-            select(CleaningDutyModel)
-            .where(
-                CleaningDutyModel.duty_date >= start_date,
-                CleaningDutyModel.duty_date <= end_date,
+    async def list_active_by_meeting(self, meeting_id: int) -> list[CleaningDuty]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel)
+                .where(
+                    CleaningDutyModel.meeting_id == meeting_id,
+                    CleaningDutyModel.status != DutyStatus.CANCELLED.value,
+                )
+                .order_by(CleaningDutyModel.id.asc())
             )
-            .order_by(CleaningDutyModel.duty_date.asc(), CleaningDutyModel.id.asc())
-        )
-        models = self.session.scalars(stmt).all()
+        ).all()
         return [m.to_entity() for m in models]
 
-    def save(self, duty: CleaningDuty) -> CleaningDuty:
-        parsed_team_id = (
-            duty.team_id
-            if isinstance(duty.team_id, list)
-            else ([duty.team_id] if duty.team_id is not None else [])
-        )
-        if duty.id:
-            model = self.session.get(CleaningDutyModel, duty.id)
-            if not model:
-                raise ValueError(f"CleaningDuty {duty.id} not found")
-            model.duty_date = duty.duty_date
-            model.start_time = duty.start_time
-            model.end_time = duty.end_time
-            model.team_id = parsed_team_id
-            model.meeting_id = duty.meeting_id
-            model.status = duty.status.value
-            model.checklist = duty.checklist
-            model.note = duty.note
-            model.evidence_image_urls = duty.evidence_image_urls
-            model.submitted_by = duty.submitted_by
-            model.submitted_at = duty.submitted_at
-            model.rejection_reason = duty.rejection_reason
-            model.approved_by = duty.approved_by
-            model.approved_at = duty.approved_at
-            model.rejected_by = duty.rejected_by
-            model.rejected_at = duty.rejected_at
-            model.responsible_ids = duty.responsible_ids or []
-            model.random_round = duty.random_round or 1
-            self.session.flush()
-            return model.to_entity()
-        else:
-            model = CleaningDutyModel(
-                duty_date=duty.duty_date,
-                start_time=duty.start_time,
-                end_time=duty.end_time,
-                team_id=parsed_team_id,
-                meeting_id=duty.meeting_id,
-                status=duty.status.value,
-                responsible_ids=duty.responsible_ids or [],
-                random_round=duty.random_round or 1,
-                checklist=duty.checklist,
-                note=duty.note,
-                evidence_image_urls=duty.evidence_image_urls,
-                submitted_by=duty.submitted_by,
-                submitted_at=duty.submitted_at,
-                rejection_reason=duty.rejection_reason,
-                approved_by=duty.approved_by,
-                approved_at=duty.approved_at,
-                rejected_by=duty.rejected_by,
-                rejected_at=duty.rejected_at,
+    async def get_team_round_info(self, team_id: int) -> tuple[int, set[int]]:
+        models = (
+            await self.session.scalars(
+                select(CleaningDutyModel).where(
+                    CleaningDutyModel.team_id.contains([team_id]),
+                    CleaningDutyModel.status != DutyStatus.CANCELLED.value,
+                )
             )
-            self.session.add(model)
-            self.session.flush()
-            return model.to_entity()
-
-    def delete(self, duty_id: int) -> bool:
-        model = self.session.get(CleaningDutyModel, duty_id)
-        if not model:
-            return False
-        self.session.delete(model)
-        self.session.flush()
-        return True
-
-    def get_team_round_info(self, team_id: int) -> tuple[int, set[int]]:
-        """Returns (current_round, set_of_served_user_ids_in_current_round)."""
-        stmt = select(CleaningDutyModel).where(
-            CleaningDutyModel.team_id.contains([team_id]),
-            CleaningDutyModel.status != DutyStatus.CANCELLED.value,
-        )
-        duties = self.session.scalars(stmt).all()
-        if not duties:
+        ).all()
+        if not models:
             return 1, set()
-
-        max_round = max((d.random_round or 1 for d in duties), default=1)
+        max_round = max((m.random_round or 1 for m in models), default=1)
         served_ids: set[int] = set()
-        for d in duties:
-            if (d.random_round or 1) == max_round and d.responsible_ids:
-                # Nếu ca này đã COMPLETED: kiểm tra từng đầu việc, chỉ tính đã trực cho bạn được duyệt APPROVED hoặc ca hoàn thành không bị REJECTED
-                duty_checklist = d.checklist or []
-                rejected_user_ids = {
-                    item.get("assignee_id")
-                    for item in duty_checklist
-                    if item.get("assignee_id") and item.get("status") == "REJECTED"
-                }
-
-                # Nếu cả ca bị REJECTED hoặc VIOLATED thì cả nhóm chưa được tính hoàn thành vòng
-                if d.status in (DutyStatus.REJECTED.value, DutyStatus.VIOLATED.value):
-                    continue
-
-                for uid in d.responsible_ids:
-                    # Nếu cá nhân bạn này bị đánh dấu REJECTED (chưa đạt/không trực) -> không tính đã hoàn thành vòng
-                    if uid not in rejected_user_ids:
-                        served_ids.add(uid)
+        for model in models:
+            if (model.random_round or 1) != max_round or not model.responsible_ids:
+                continue
+            if model.status in (
+                DutyStatus.REJECTED.value,
+                DutyStatus.VIOLATED.value,
+            ):
+                continue
+            rejected_user_ids = {
+                item.assignee_id
+                for item in (model.checklist or [])
+                if item.assignee_id is not None and item.status == "REJECTED"
+            }
+            for uid in model.responsible_ids:
+                if uid not in rejected_user_ids:
+                    served_ids.add(uid)
         return max_round, served_ids
 
+
+__all__ = ["AsyncDutyRepository"]

@@ -1,67 +1,128 @@
-from dishka import Provider, Scope, provide
-from sqlalchemy.orm import Session
+"""Dishka provider for the isolated ``user`` module (Tier 1)."""
 
-from app.rbac.infrastructure.repository import RoleRepository
+from __future__ import annotations
+
+from dishka import Provider, Scope, provide
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.shared.infrastructure.minio_service import MinioService
-from app.user.application import (
-    CreateUserUseCase,
-    DeleteUserUseCase,
-    GetUserUseCase,
-    ImportUsersUseCase,
-    UpdateAvatarUseCase,
-    UpdateUserUseCase,
+from app.user.application.commands import (
+    CreateUserCommandHandler,
+    DeactivateUserCommandHandler,
+    ImportUsersCommandHandler,
+    UpdateAvatarCommandHandler,
+    UpdateMeCommandHandler,
+    UpdateUserCommandHandler,
+)
+from app.user.application.ports import (
+    AvatarStoragePort,
+    UserReadPort,
+    UserRepositoryPort,
+)
+from app.user.application.queries import (
+    GetUserByIdQueryHandler,
+    ListUserOptionsQueryHandler,
+    ListUsersQueryHandler,
 )
 from app.user.application.user_import_parser import UserImportParser
+from app.user.contracts import UserQueryPort
+from app.user.infrastructure.avatar_storage import MinioAvatarStorageAdapter
 from app.user.infrastructure.monthly_stats_repository import MonthlyUserStatsRepository
-from app.user.infrastructure.repository import UserRepository
+from app.user.infrastructure.query_port import SqlUserQueryPort
+from app.user.infrastructure.repository import AsyncUserRepository
 
 
-class UserModuleProvider(Provider):
-    scope = Scope.REQUEST
+class UserProvider(Provider):
+    """Wires user repositories, projections, and CQRS handlers."""
 
-    @provide
-    def get_user_repo(self, session: Session) -> UserRepository:
-        return UserRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def user_repository(self, session: AsyncSession) -> AsyncUserRepository:
+        return AsyncUserRepository(session)
 
-    @provide
-    def get_monthly_stats_repo(self, session: Session) -> MonthlyUserStatsRepository:
+    @provide(scope=Scope.REQUEST)
+    def user_repository_port(
+        self, repository: AsyncUserRepository
+    ) -> UserRepositoryPort:
+        return repository
+
+    @provide(scope=Scope.REQUEST)
+    def sql_user_query_port(self, session: AsyncSession) -> SqlUserQueryPort:
+        return SqlUserQueryPort(session)
+
+    @provide(scope=Scope.REQUEST)
+    def user_read_port(self, port: SqlUserQueryPort) -> UserReadPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def user_query_port(self, port: SqlUserQueryPort) -> UserQueryPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def monthly_stats_repository(
+        self, session: AsyncSession
+    ) -> MonthlyUserStatsRepository:
         return MonthlyUserStatsRepository(session)
 
-    @provide
-    def get_role_repo(self, session: Session) -> RoleRepository:
-        return RoleRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def avatar_storage(self, minio: MinioService) -> AvatarStoragePort:
+        return MinioAvatarStorageAdapter(minio)
 
-    @provide
-    def get_user_import_parser(self) -> UserImportParser:
+    @provide(scope=Scope.REQUEST)
+    def user_import_parser(self) -> UserImportParser:
         return UserImportParser()
 
-    @provide
-    def get_user_uc(self, repo: UserRepository) -> GetUserUseCase:
-        return GetUserUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def create_user_handler(
+        self, repository: UserRepositoryPort, uow: AsyncUnitOfWork
+    ) -> CreateUserCommandHandler:
+        return CreateUserCommandHandler(repository, uow)
 
-    @provide
-    def update_user_uc(self, repo: UserRepository) -> UpdateUserUseCase:
-        return UpdateUserUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def update_user_handler(self, repository: UserRepositoryPort, uow: AsyncUnitOfWork) -> UpdateUserCommandHandler:
+        return UpdateUserCommandHandler(repository, uow)
 
-    @provide
-    def delete_user_uc(self, repo: UserRepository) -> DeleteUserUseCase:
-        return DeleteUserUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def update_me_handler(self, repository: UserRepositoryPort, uow: AsyncUnitOfWork) -> UpdateMeCommandHandler:
+        return UpdateMeCommandHandler(repository, uow)
 
-    @provide
-    def create_user_uc(self, repo: UserRepository) -> CreateUserUseCase:
-        return CreateUserUseCase(repo)
-
-    @provide
-    def import_users_uc(
+    @provide(scope=Scope.REQUEST)
+    def update_avatar_handler(
         self,
-        create_uc: CreateUserUseCase,
-        user_repo: UserRepository,
-        role_repo: RoleRepository,
-    ) -> ImportUsersUseCase:
-        return ImportUsersUseCase(create_uc, user_repo, role_repo)
+        repository: UserRepositoryPort,
+        storage: AvatarStoragePort,
+        uow: AsyncUnitOfWork,
+    ) -> UpdateAvatarCommandHandler:
+        return UpdateAvatarCommandHandler(repository, storage, uow)
 
-    @provide
-    def update_avatar_uc(
-        self, repo: UserRepository, minio: MinioService
-    ) -> UpdateAvatarUseCase:
-        return UpdateAvatarUseCase(repo, minio)
+    @provide(scope=Scope.REQUEST)
+    def deactivate_user_handler(
+        self, repository: UserRepositoryPort, uow: AsyncUnitOfWork
+    ) -> DeactivateUserCommandHandler:
+        return DeactivateUserCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def import_users_handler(
+        self,
+        repository: UserRepositoryPort,
+        uow: AsyncUnitOfWork,
+        parser: UserImportParser,
+    ) -> ImportUsersCommandHandler:
+        return ImportUsersCommandHandler(repository, uow, parser)
+
+    @provide(scope=Scope.REQUEST)
+    def list_users_handler(self, read_port: UserReadPort) -> ListUsersQueryHandler:
+        return ListUsersQueryHandler(read_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_user_by_id_handler(self, read_port: UserReadPort) -> GetUserByIdQueryHandler:
+        return GetUserByIdQueryHandler(read_port)
+
+    @provide(scope=Scope.REQUEST)
+    def list_user_options_handler(
+        self, read_port: UserReadPort
+    ) -> ListUserOptionsQueryHandler:
+        return ListUserOptionsQueryHandler(read_port)
+
+
+__all__ = ["UserProvider"]

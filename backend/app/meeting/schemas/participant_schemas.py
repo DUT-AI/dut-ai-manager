@@ -1,3 +1,7 @@
+"""Frozen Pydantic V2 schemas for meeting participants and attendance."""
+
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -8,21 +12,24 @@ from app.meeting.domain.value_objects import (
     ParticipantRole,
     PunctualityStatus,
 )
-from app.permission_request.domain.value_objects import RequestCategory
 from app.shared.domain.datetime_types import UtcDateTime
 
 if TYPE_CHECKING:
     from app.meeting.domain.participant import MeetingParticipant
-    from app.permission_request.domain.entity import PermissionRequestUnion
+    from app.user.contracts import UserSummaryDto
 
 
 class CheckInWithCardRequest(BaseModel):
     """Body check-in quẹt thẻ tại quầy (không cần đăng nhập)."""
 
+    model_config = ConfigDict(frozen=True)
+
     card_code: str = Field(..., min_length=1, description="Mã thẻ check-in")
 
 
 class CheckOutRequest(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     user_id: int = Field(..., description="ID của user cần check-out")
     occurred_at: str | None = None
     check_out_at: str | None = None
@@ -31,9 +38,6 @@ class CheckOutRequest(BaseModel):
     checkout_time: str | None = None
     timestamp: str | None = None
     client_time: str | None = None
-    # External hardware compatibility exception (card reader / AI camera clients):
-    # DB columns are already consolidated to check_in_event_id / check_out_event_id;
-    # keep accepting client_event_id, event_id, idempotency_key on ingress until devices migrate.
     client_event_id: str | None = None
     event_id: str | None = None
     idempotency_key: str | None = None
@@ -54,12 +58,12 @@ class CheckOutRequest(BaseModel):
 
 
 class ParticipantResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     user_id: int
     role: ParticipantRole = ParticipantRole.TRAINEE
-    user_name: str
+    user_name: str = ""
     user_avatar_url: str | None = None
     attendance_status: AttendanceStatus
     punctuality_status: PunctualityStatus
@@ -68,30 +72,27 @@ class ParticipantResponse(BaseModel):
     check_in_at: UtcDateTime | None = None
     check_out_at: UtcDateTime | None = None
     link_image: str | None = None
-    pending_permission_category: RequestCategory | None = None
-    expected_arrival_time: UtcDateTime | None = None
+    has_excused_absence: bool = False
+    excused_late_until: UtcDateTime | None = None
 
     @classmethod
     def from_domain(
         cls,
-        p: "MeetingParticipant",
-        pending_permission: "PermissionRequestUnion | None" = None,
-    ) -> "ParticipantResponse":
+        p: MeetingParticipant,
+        user_summary: UserSummaryDto | None = None,
+    ) -> ParticipantResponse:
         if p.id is None:
             raise ValueError("Participant thiếu id")
 
-        user_name = p.user.name if p.user else ""
-        user_avatar = p.user.avatar_url if p.user else None
-
-        pending_category = (
-            pending_permission.category if pending_permission is not None else None
-        )
-        expected_arrival = (
-            pending_permission.start_time
-            if pending_permission is not None
-            and pending_permission.category == RequestCategory.LATE
-            else None
-        )
+        if user_summary is not None:
+            user_name = user_summary.name
+            user_avatar = user_summary.avatar_url
+        elif p.user is not None:
+            user_name = p.user.name
+            user_avatar = p.user.avatar_url
+        else:
+            user_name = ""
+            user_avatar = None
 
         return cls(
             id=p.id,
@@ -106,12 +107,14 @@ class ParticipantResponse(BaseModel):
             check_in_at=p.check_in_at,
             check_out_at=p.check_out_at,
             link_image=p.link_image,
-            pending_permission_category=pending_category,
-            expected_arrival_time=expected_arrival,
+            has_excused_absence=p.has_excused_absence,
+            excused_late_until=p.excused_late_until,
         )
 
 
 class UpdateParticipantStatusRequest(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     attendance_status: AttendanceStatus
     punctuality_status: PunctualityStatus
     check_in_at: UtcDateTime | None = None
@@ -119,6 +122,8 @@ class UpdateParticipantStatusRequest(BaseModel):
 
 
 class BatchCheckInParticipantsRequest(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     user_ids: list[int] | None = None
 
 

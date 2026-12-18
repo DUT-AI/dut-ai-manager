@@ -1,155 +1,220 @@
-from sqlalchemy.orm import Session
+"""Async write repositories for the ``rbac`` module."""
 
-from app.rbac.domain.entity import Permission, Role, RoleApiKey, RolePermission
+from __future__ import annotations
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.rbac.application.ports import (
+    PermissionRepositoryPort,
+    RoleApiKeyRepositoryPort,
+    RoleRepositoryPort,
+)
+from app.rbac.domain.entity import Permission, Role, RoleApiKey
 from app.rbac.infrastructure.model import (
     PermissionModel,
     RoleApiKeyModel,
     RoleModel,
     RolePermissionModel,
+    UserRoleModel,
 )
-from app.shared.application.query_support_utils import build_query_support
-from app.shared.domain.query_support import FilterCriterion, FilterOperator
-from app.shared.infrastructure.base_repository import BaseRepository
 
 
-class RoleRepository(BaseRepository[RoleModel, Role]):
-    """Clean Architecture Repository for Role operations."""
+class AsyncRoleRepository(RoleRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def __init__(self, session: Session):
-        super().__init__(session, RoleModel)
+    async def add(self, role: Role) -> Role:
+        model = RoleModel.from_entity(role)
+        self._session.add(model)
+        await self._session.flush()
+        role.id = model.id
+        role.created_at = model.created_at
+        role.updated_at = model.updated_at
+        return role
 
-    def get_all_roles(self, skip: int = 0, limit: int = 100) -> list[Role]:
-        """Get all roles without permissions using QuerySupport."""
-        qs = build_query_support(skip=skip, limit=limit)
-        return self.get_all(qs)
+    async def update(self, role: Role) -> Role:
+        if role.id is None:
+            return role
+        model = await self._session.get(RoleModel, role.id)
+        if model is None:
+            return role
+        model.name = role.name
+        model.description = role.description
+        self._session.add(model)
+        await self._session.flush()
+        role.updated_at = model.updated_at
+        return role
 
-    def get_role_with_permissions(self, role_id: int) -> Role | None:
-        """Get role with its permissions using get_one."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(field="id", operator=FilterOperator.EQ, value=role_id)
-            ],
-            include=["role_permissions", "role_permissions.permission"],
-        )
-        return self.get_one(qs)
-
-    def get_by_name(self, name: str) -> Role | None:
-        """Get role by name."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(field="name", operator=FilterOperator.EQ, value=name)
-            ]
-        )
-        return self.get_one(qs)
-
-    def save(self, entity: Role) -> Role:
-        """Save role (add or update) using BaseRepository."""
-        if entity.id:
-            return self.update(entity)
-        else:
-            return self.add(entity)
-
-
-class PermissionRepository(BaseRepository[PermissionModel, Permission]):
-    """Clean Architecture Repository for Permission operations."""
-
-    def __init__(self, session: Session):
-        super().__init__(session, PermissionModel)
-
-    def get_all_permissions(self, skip: int = 0, limit: int = 100) -> list[Permission]:
-        """Get all permissions using QuerySupport."""
-        qs = build_query_support(skip=skip, limit=limit)
-        return self.get_all(qs)
-
-    def save(self, entity: Permission) -> Permission:
-        """Save permission (add or update) using BaseRepository."""
-        if entity.id:
-            return self.update(entity)
-        else:
-            return self.add(entity)
-
-
-class RolePermissionRepository(BaseRepository[RolePermissionModel, RolePermission]):
-    """Clean Architecture Repository for RolePermission link operations."""
-
-    def __init__(self, session: Session):
-        super().__init__(session, RolePermissionModel)
-
-    def get_by_role_and_permission(
-        self, role_id: int, permission_id: int
-    ) -> RolePermission | None:
-        """Get link by role and permission IDs."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(
-                    field="role_id", operator=FilterOperator.EQ, value=role_id
-                ),
-                FilterCriterion(
-                    field="permission_id",
-                    operator=FilterOperator.EQ,
-                    value=permission_id,
-                ),
-            ]
-        )
-        return self.get_one(qs)
-
-    def save(self, entity: RolePermission) -> RolePermission:
-        """Save role-permission link using BaseRepository."""
-        if entity.id:
-            return self.update(entity)
-        else:
-            return self.add(entity)
-
-
-class RoleApiKeyRepository(BaseRepository[RoleApiKeyModel, RoleApiKey]):
-    """Clean Architecture Repository for RoleApiKey operations."""
-
-    def __init__(self, session: Session):
-        super().__init__(session, RoleApiKeyModel)
-
-    def get_by_key_hash(self, key_hash: str) -> RoleApiKey | None:
-        """Get API key by hash."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(
-                    field="key_hash", operator=FilterOperator.EQ, value=key_hash
-                ),
-                FilterCriterion(
-                    field="is_active", operator=FilterOperator.EQ, value=True
-                ),
-            ]
-        )
-        return self.get_one(qs)
-
-    def get_by_role_id(self, role_id: int) -> list[RoleApiKey]:
-        """Get all API keys for a role."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(
-                    field="role_id", operator=FilterOperator.EQ, value=role_id
+    async def get_by_id(self, role_id: int) -> Role | None:
+        model = await self._session.get(RoleModel, role_id)
+        if model is None:
+            return None
+        permission_ids = set(
+            (
+                await self._session.scalars(
+                    select(RolePermissionModel.permission_id).where(
+                        RolePermissionModel.role_id == role_id,
+                        RolePermissionModel.is_deleted.is_(False),
+                    )
                 )
-            ]
+            ).all()
         )
-        return self.get_all(qs)
+        return model.to_entity(permission_ids)
 
-    def get_candidates_by_prefix(self, prefix: str) -> list[RoleApiKey]:
-        """Get all active API keys with matching prefix."""
-        qs = build_query_support(
-            filters=[
-                FilterCriterion(
-                    field="prefix", operator=FilterOperator.EQ, value=prefix
-                ),
-                FilterCriterion(
-                    field="is_active", operator=FilterOperator.EQ, value=True
-                ),
-            ],
-            include=["role"],
+    async def get_by_name(self, name: str) -> Role | None:
+        model = (
+            await self._session.scalars(
+                select(RoleModel).where(RoleModel.name == name)
+            )
+        ).first()
+        if model is None:
+            return None
+        permission_ids = set(
+            (
+                await self._session.scalars(
+                    select(RolePermissionModel.permission_id).where(
+                        RolePermissionModel.role_id == model.id,
+                        RolePermissionModel.is_deleted.is_(False),
+                    )
+                )
+            ).all()
         )
-        return self.get_all(qs)
+        return model.to_entity(permission_ids)
 
-    def save(self, entity: RoleApiKey) -> RoleApiKey:
-        """Save API key using BaseRepository."""
-        if entity.id:
-            return self.update(entity)
-        else:
-            return self.add(entity)
+    async def delete(self, role_id: int) -> bool:
+        model = await self._session.get(RoleModel, role_id)
+        if model is None:
+            return False
+        await self._session.execute(
+            delete(UserRoleModel).where(UserRoleModel.role_id == role_id)
+        )
+        await self._session.execute(
+            delete(RolePermissionModel).where(RolePermissionModel.role_id == role_id)
+        )
+        await self._session.execute(
+            delete(RoleApiKeyModel).where(RoleApiKeyModel.role_id == role_id)
+        )
+        await self._session.delete(model)
+        await self._session.flush()
+        return True
+
+    async def add_permission(self, role_id: int, permission_id: int) -> None:
+        self._session.add(
+            RolePermissionModel(role_id=role_id, permission_id=permission_id)
+        )
+        await self._session.flush()
+
+    async def remove_permission(self, role_id: int, permission_id: int) -> bool:
+        link = (
+            await self._session.scalars(
+                select(RolePermissionModel).where(
+                    RolePermissionModel.role_id == role_id,
+                    RolePermissionModel.permission_id == permission_id,
+                    RolePermissionModel.is_deleted.is_(False),
+                )
+            )
+        ).first()
+        if link is None:
+            return False
+        await self._session.delete(link)
+        await self._session.flush()
+        return True
+
+
+class AsyncPermissionRepository(PermissionRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(self, permission: Permission) -> Permission:
+        model = PermissionModel.from_entity(permission)
+        self._session.add(model)
+        await self._session.flush()
+        permission.id = model.id
+        permission.created_at = model.created_at
+        permission.updated_at = model.updated_at
+        return permission
+
+    async def update(self, permission: Permission) -> Permission:
+        if permission.id is None:
+            return permission
+        model = await self._session.get(PermissionModel, permission.id)
+        if model is None:
+            return permission
+        model.name = permission.name
+        model.description = permission.description
+        model.resource = permission.resource
+        model.action = permission.action
+        self._session.add(model)
+        await self._session.flush()
+        permission.updated_at = model.updated_at
+        return permission
+
+    async def get_by_id(self, permission_id: int) -> Permission | None:
+        model = await self._session.get(PermissionModel, permission_id)
+        return model.to_entity() if model is not None else None
+
+    async def get_by_name(self, name: str) -> Permission | None:
+        model = (
+            await self._session.scalars(
+                select(PermissionModel).where(PermissionModel.name == name)
+            )
+        ).first()
+        return model.to_entity() if model is not None else None
+
+    async def delete(self, permission_id: int) -> bool:
+        model = await self._session.get(PermissionModel, permission_id)
+        if model is None:
+            return False
+        await self._session.execute(
+            delete(RolePermissionModel).where(
+                RolePermissionModel.permission_id == permission_id
+            )
+        )
+        await self._session.delete(model)
+        await self._session.flush()
+        return True
+
+
+class AsyncRoleApiKeyRepository(RoleApiKeyRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def add(self, api_key: RoleApiKey) -> RoleApiKey:
+        model = RoleApiKeyModel.from_entity(api_key)
+        self._session.add(model)
+        await self._session.flush()
+        api_key.id = model.id
+        api_key.created_at = model.created_at
+        api_key.updated_at = model.updated_at
+        return api_key
+
+    async def update(self, api_key: RoleApiKey) -> RoleApiKey:
+        if api_key.id is None:
+            return api_key
+        model = await self._session.get(RoleApiKeyModel, api_key.id)
+        if model is None:
+            return api_key
+        model.name = api_key.name
+        model.key_hash = api_key.key_hash
+        model.prefix = api_key.prefix
+        model.is_active = api_key.is_active
+        model.is_deleted = api_key.is_deleted
+        model.role_id = api_key.role_id
+        self._session.add(model)
+        await self._session.flush()
+        api_key.updated_at = model.updated_at
+        return api_key
+
+    async def get_by_id(self, key_id: int) -> RoleApiKey | None:
+        model = await self._session.get(RoleApiKeyModel, key_id)
+        if model is None or model.is_deleted:
+            return None
+        return model.to_entity()
+
+
+__all__ = [
+    "AsyncPermissionRepository",
+    "AsyncRoleApiKeyRepository",
+    "AsyncRoleRepository",
+]

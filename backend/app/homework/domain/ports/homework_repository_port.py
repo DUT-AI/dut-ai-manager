@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from datetime import datetime
 
 from app.homework.domain.entity import Homework as HomeworkEntity
 
@@ -8,7 +7,7 @@ class HomeworkRepositoryPort(ABC):
     """Cổng giao tiếp trừu tượng lưu trữ và truy xuất thông tin bài tập (Homework)."""
 
     @abstractmethod
-    def get_all(
+    async def get_all(
         self,
         deleted: bool = False,
         limit: int | None = None,
@@ -18,14 +17,14 @@ class HomeworkRepositoryPort(ABC):
         ...
 
     @abstractmethod
-    def get_paged(
+    async def get_paged(
         self, page: int = 1, page_size: int = 10, deleted: bool = False
-    ) -> tuple[list[HomeworkEntity], int, dict[int, datetime | None]]:
-        """Lấy danh sách bài tập phân trang kèm tổng số lượng và deadline tương ứng."""
+    ) -> tuple[list[HomeworkEntity], int]:
+        """Lấy danh sách bài tập phân trang kèm tổng số lượng."""
         ...
 
     @abstractmethod
-    def get_all_assigned_to_user(
+    async def get_all_assigned_to_user(
         self,
         user_id: int,
         deleted: bool = False,
@@ -35,36 +34,39 @@ class HomeworkRepositoryPort(ABC):
         ...
 
     @abstractmethod
-    def get_by_id(self, homework_id: int) -> HomeworkEntity | None:
+    async def get_by_id(self, homework_id: int) -> HomeworkEntity | None:
         """Tìm bài tập theo ID."""
         ...
 
     @abstractmethod
-    def get_by_slug(self, slug: str) -> HomeworkEntity | None:
+    async def get_by_slug(self, slug: str) -> HomeworkEntity | None:
         """Tìm bài tập theo slug."""
         ...
 
     @abstractmethod
-    def create(self, homework: HomeworkEntity) -> HomeworkEntity:
+    async def create(self, homework: HomeworkEntity) -> HomeworkEntity:
         """Tạo mới một bài tập."""
         ...
 
     @abstractmethod
-    def update(self, homework: HomeworkEntity) -> HomeworkEntity | None:
+    async def update(self, homework: HomeworkEntity) -> HomeworkEntity | None:
         """Cập nhật thông tin bài tập."""
         ...
 
     @abstractmethod
-    def save(self, homework: HomeworkEntity) -> HomeworkEntity:
+    async def save(self, homework: HomeworkEntity) -> HomeworkEntity:
         """Lưu hoặc cập nhật bài tập (Upsert)."""
         ...
 
     @abstractmethod
-    def delete(self, homework_id: int) -> bool:
-        """Đánh dấu xóa mềm bài tập."""
+    async def delete(self, homework_id: int) -> bool:
+        """Xóa vĩnh viễn bài tập."""
         ...
 
     @abstractmethod
-    def delete_by_id(self, homework_id: int) -> bool:
+    async def delete_by_id(self, homework_id: int) -> bool:
         """Xóa vĩnh viễn bài tập khỏi cơ sở dữ liệu."""
         ...
+
+
+__all__ = ["HomeworkRepositoryPort"]

@@ -1,41 +1,49 @@
+"""Ownership/permission dependencies for meeting endpoints."""
+
+from __future__ import annotations
+
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import HTTPException, status
 
 from app.core.deps import CurrentUser
 from app.core.permissions import MeetingPermission
-from app.meeting.application import GetMeetingsUseCase
-from app.shared.application.response import BadRequestException
+from app.meeting.application.ports import MeetingRepositoryPort
+from app.shared.domain.exceptions import EntityNotFoundError, ForbiddenError
+
+_ADMIN_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
+
+
+def _is_admin(current_user: CurrentUser) -> bool:
+    return any(
+        role.lower() in _ADMIN_ROLES for role in (current_user.role_names or [])
+    )
 
 
 @inject
 async def check_meeting_ownership(
     meeting_id: int,
     current_user: CurrentUser,
-    uc: FromDishka[GetMeetingsUseCase],
-):
-    """Kiểm tra quyền sở hữu cuộc họp (Admin, Leader, Creator, hoặc Trainer được phân công)."""
-    is_admin = any(
-        r.lower() in ["admin", "superadmin", "leader", "manager"]
-        for r in (current_user.role_names or [])
-    )
-    if is_admin:
+    meeting_repo: FromDishka[MeetingRepositoryPort],
+) -> None:
+    """Allow Admin/Leader, the creator, or an assigned trainer."""
+    if _is_admin(current_user):
         return
 
-    meeting = uc.get_by_id(meeting_id)
-    if not meeting:
-        raise BadRequestException(
-            "Không tìm thấy buổi học", status_code=status.HTTP_404_NOT_FOUND
+    meeting = await meeting_repo.get_by_id(meeting_id)
+    if meeting is None:
+        raise EntityNotFoundError(
+            "Không tìm thấy buổi học", details={"meeting_id": meeting_id}
         )
 
+    actor_id = current_user.id
     is_creator = (
-        meeting.created_by is not None and meeting.created_by == current_user.id
+        actor_id is not None
+        and meeting.created_by is not None
+        and meeting.created_by == actor_id
     )
-    is_trainer = meeting.is_trainer(current_user.id)
-
+    is_trainer = actor_id is not None and meeting.is_trainer(actor_id)
     if not (is_creator or is_trainer):
-        raise BadRequestException(
-            message="Bạn không có quyền chỉnh sửa hoặc điều hành buổi họp này",
-            status_code=status.HTTP_403_FORBIDDEN,
+        raise ForbiddenError(
+            "Bạn không có quyền chỉnh sửa hoặc điều hành buổi họp này"
         )
 
 
@@ -43,38 +51,35 @@ async def check_meeting_ownership(
 async def check_meeting_evaluation_permission(
     meeting_id: int,
     current_user: CurrentUser,
-    uc: FromDishka[GetMeetingsUseCase],
-):
-    """Kiểm tra quyền đánh giá cuộc họp (Admin, Trainer của buổi học, hoặc Creator)."""
-    if current_user.id is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized"
-        )
-
-    is_admin = any(
-        r.lower() in ["admin", "superadmin", "leader", "manager"]
-        for r in (current_user.role_names or [])
-    ) or (
-        MeetingPermission.CREATE in (current_user.permissions or set())
-        or MeetingPermission.UPDATE in (current_user.permissions or set())
-    )
-
-    if is_admin:
+    meeting_repo: FromDishka[MeetingRepositoryPort],
+) -> None:
+    """Allow Admin/Leader, Creator, Trainer, or principals with CREATE/UPDATE."""
+    if _is_admin(current_user):
+        return
+    if (
+        current_user.has_permission(MeetingPermission.CREATE)
+        or current_user.has_permission(MeetingPermission.UPDATE)
+    ):
         return
 
-    meeting = uc.get_by_id(meeting_id)
-    if not meeting:
-        raise BadRequestException(
-            "Không tìm thấy buổi học", status_code=status.HTTP_404_NOT_FOUND
+    meeting = await meeting_repo.get_by_id(meeting_id)
+    if meeting is None:
+        raise EntityNotFoundError(
+            "Không tìm thấy buổi học", details={"meeting_id": meeting_id}
         )
 
-    is_trainer = meeting.is_trainer(current_user.id)
+    actor_id = current_user.id
+    is_trainer = actor_id is not None and meeting.is_trainer(actor_id)
     is_creator = (
-        meeting.created_by is not None and meeting.created_by == current_user.id
+        actor_id is not None
+        and meeting.created_by is not None
+        and meeting.created_by == actor_id
     )
-
     if not (is_trainer or is_creator):
-        raise BadRequestException(
-            message="Bạn không có quyền đánh giá buổi học này",
-            status_code=status.HTTP_403_FORBIDDEN,
-        )
+        raise ForbiddenError("Bạn không có quyền đánh giá buổi học này")
+
+
+__all__ = [
+    "check_meeting_evaluation_permission",
+    "check_meeting_ownership",
+]

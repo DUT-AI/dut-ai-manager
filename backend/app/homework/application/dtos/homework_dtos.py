@@ -1,8 +1,16 @@
+"""Frozen homework DTOs for the homework application layer."""
+
+from __future__ import annotations
+
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-from app.homework.application.dtos.common import ExerciseSummaryDTO, HomeworkBase
+from app.homework.application.dtos.common import (
+    ExerciseSummaryDTO,
+    HomeworkBase,
+    _FrozenModel,
+)
 from app.homework.application.dtos.submission_dtos import (
     HomeworkSubmissionDetailResponse,
     MyHomeworkExerciseStatusDTO,
@@ -21,7 +29,7 @@ class HomeworkCreate(HomeworkBase):
     assignee_ids: list[int] = Field(default_factory=list)
 
 
-class HomeworkUpdate(BaseModel):
+class HomeworkUpdate(_FrozenModel):
     title: str | None = None
     deadline: UtcDateTime | None = None
     link: str | None = None
@@ -39,8 +47,6 @@ class HomeworkResponse(HomeworkBase):
     created_at: datetime
     updated_at: datetime
     created_by: int | None = None
-
-    # Computed SSOT 2-dimensional evaluation fields
     submission_count: int = 0
     completion_status: CompletionStatus = CompletionStatus.NOT_STARTED
     timeliness_status: TimelinessStatus = TimelinessStatus.UPCOMING
@@ -48,25 +54,21 @@ class HomeworkResponse(HomeworkBase):
     is_submitted: bool | None = None
     is_late: bool = False
     is_overdue: bool | None = None
-
     has_coding: bool = False
     coding_submitted: bool = False
     coding_is_late: bool = False
     coding_status: str = "NOT_SUBMITTED"
     total_coding_required: int = 0
     total_coding_completed: int = 0
-
     has_game: bool = False
     game_submitted: bool = False
     game_is_late: bool = False
     uncompleted_items: list[str] = Field(default_factory=list)
 
-    model_config = ConfigDict(from_attributes=True)
-
     @classmethod
     def from_domain(
         cls, hw: Homework, deadline: datetime | None = None
-    ) -> "HomeworkResponse":
+    ) -> HomeworkResponse:
         assert hw.id is not None
         return cls(
             id=hw.id,
@@ -90,7 +92,7 @@ class HomeworkResponse(HomeworkBase):
         hw: Homework,
         evaluation: SubmissionEvaluation,
         deadline: datetime | None = None,
-    ) -> "HomeworkResponse":
+    ) -> HomeworkResponse:
         assert hw.id is not None
         return cls(
             id=hw.id,
@@ -124,19 +126,17 @@ class HomeworkResponse(HomeworkBase):
 
 
 class HomeworkResponseDetail(HomeworkResponse):
-    """DTO chi tiết bài tập phục vụ màn hình quản trị chỉnh sửa/chi tiết."""
-
     assignee_ids: list[int] = Field(default_factory=list)
     coding_exercises: list[ExerciseSummaryDTO] = Field(default_factory=list)
 
     @classmethod
-    def from_domain(
+    def from_domain_detail(
         cls,
         hw: Homework,
         assignee_ids: list[int] | None = None,
         deadline: datetime | None = None,
         coding_exercises: list[ExerciseSummaryDTO] | None = None,
-    ) -> "HomeworkResponseDetail":
+    ) -> HomeworkResponseDetail:
         assert hw.id is not None
         return cls(
             id=hw.id,
@@ -157,9 +157,7 @@ class HomeworkResponseDetail(HomeworkResponse):
         )
 
 
-class MyHomeworksStats(BaseModel):
-    """Thống kê tổng quan trên 100% bài tập được giao của học viên."""
-
+class MyHomeworksStats(_FrozenModel):
     total: int = 0
     completed: int = 0
     completed_on_time: int = 0
@@ -168,24 +166,18 @@ class MyHomeworksStats(BaseModel):
     overdue: int = 0
 
 
-class MyHomeworksPageResponse(BaseModel):
-    """Phản hồi chuẩn cho trang Bài tập của tôi (Server-driven filter/search/pagination + tổng stats)."""
-
+class MyHomeworksPageResponse(_FrozenModel):
     items: list[HomeworkResponse] = Field(default_factory=list)
     stats: MyHomeworksStats = Field(default_factory=MyHomeworksStats)
 
 
-class MyHomeworkDetailResponse(BaseModel):
-    """Phản hồi chi tiết bài tập cá nhân của học viên kèm hạn nộp cá nhân và tiến độ từng bài con."""
-
+class MyHomeworkDetailResponse(_FrozenModel):
     homework: HomeworkResponse
     coding_exercises: list[MyHomeworkExerciseStatusDTO] = Field(default_factory=list)
     submissions: list[HomeworkSubmissionDetailResponse] = Field(default_factory=list)
 
 
-class SyncHomeworkResult(BaseModel):
-    """Kết quả phản hồi chi tiết sau khi đồng bộ bài tập từ Quiz API."""
-
+class SyncHomeworkResult(_FrozenModel):
     homework_id: int
     title: str
     requires_coding: bool
@@ -199,12 +191,8 @@ class SyncHomeworkResult(BaseModel):
     last_synced_at: datetime | None = None
     message: str
 
-    model_config = ConfigDict(from_attributes=True)
 
-
-class SyncMyHomeworksResult(BaseModel):
-    """Kết quả đồng bộ nhanh các bài chưa hoàn thành của học viên hiện tại."""
-
+class SyncMyHomeworksResult(_FrozenModel):
     total_checked: int = 0
     synced_count: int = 0
     failed_count: int = 0
@@ -212,19 +200,30 @@ class SyncMyHomeworksResult(BaseModel):
     failed_homework_ids: list[int] = Field(default_factory=list)
 
 
-class BackfillFailedItem(BaseModel):
-    """Thông tin một bài tập thất bại trong quá trình backfill danh mục bài con."""
-
+class BackfillFailedItem(_FrozenModel):
     homework_id: int
     title: str
     error: str
 
 
-class BackfillHomeworkExercisesResult(BaseModel):
-    """Kết quả chuẩn hóa dữ liệu danh mục bài con cho toàn bộ bài tập hiện có."""
-
+class BackfillHomeworkExercisesResult(_FrozenModel):
     total_homeworks: int = 0
     succeeded: int = 0
     skipped_no_slug: int = 0
     failed: int = 0
     failed_details: list[BackfillFailedItem] = Field(default_factory=list)
+
+
+__all__ = [
+    "BackfillFailedItem",
+    "BackfillHomeworkExercisesResult",
+    "HomeworkCreate",
+    "HomeworkResponse",
+    "HomeworkResponseDetail",
+    "HomeworkUpdate",
+    "MyHomeworkDetailResponse",
+    "MyHomeworksPageResponse",
+    "MyHomeworksStats",
+    "SyncHomeworkResult",
+    "SyncMyHomeworksResult",
+]

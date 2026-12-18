@@ -107,8 +107,23 @@ class Settings(BaseSettings):
             return raw_s3.rstrip("/")
         return f"https://{raw_s3.rstrip('/')}"
 
+    # Async Database connection pool configuration
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_POOL_RECYCLE: int = 1800
+
+    # Transactional Outbox Worker configuration
+    OUTBOX_POLL_INTERVAL_SECONDS: float = 1.0
+    OUTBOX_BATCH_SIZE: int = 20
+    OUTBOX_BASE_RETRY_SECONDS: int = 15
+    OUTBOX_MAX_RETRIES: int = 5
+    OUTBOX_MAX_BACKOFF_SECONDS: int = 3600
+
     # Meeting Configuration
     MAX_SEATS: int = 31
+
+    # Violation configuration (shared so meeting/homework never import violation)
+    VIOLATION_CHECK_DELAY_DAYS: int = 1
 
     # Discord Bot Configuration
     DISCORD_BOT_TOKEN: str = ""

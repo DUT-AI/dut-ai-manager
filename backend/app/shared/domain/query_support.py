@@ -1,9 +1,13 @@
+"""Pure query Value Objects shared by every layer.
+
+This module is part of ``app/shared/domain`` and therefore MUST stay free of
+``sqlalchemy``/``fastapi``. The SQLAlchemy compilation of these value objects
+now lives in ``app.shared.infrastructure.sqlalchemy_query_builder``.
+"""
+
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, ClassVar, Union
-
-from sqlalchemy import and_, or_
-from sqlalchemy.orm import joinedload
 
 from app.core.queries.query_support.exceptions import PaginationError
 
@@ -94,106 +98,13 @@ class QuerySupport:
     include: list[str] | None = None
 
 
-def _apply_filters(model: Any, group: FilterGroup) -> Any:
-    """Recursively convert FilterGroup to SQLAlchemy clauses."""
-    clauses = []
-    for element in group.elements:
-        if isinstance(element, FilterGroup):
-            clauses.append(_apply_filters(model, element))
-        else:
-            col = getattr(model, element.field)
-            op = element.operator
-            val = element.value
-
-            if op == FilterOperator.EQ:
-                clauses.append(col == val)
-            elif op == FilterOperator.NE:
-                clauses.append(col != val)
-            elif op == FilterOperator.GT:
-                clauses.append(col > val)
-            elif op == FilterOperator.LT:
-                clauses.append(col < val)
-            elif op == FilterOperator.GTE:
-                clauses.append(col >= val)
-            elif op == FilterOperator.LTE:
-                clauses.append(col <= val)
-            elif op == FilterOperator.LIKE:
-                clauses.append(col.like(f"%{val}%"))
-            elif op == FilterOperator.IN:
-                clauses.append(col.in_(val))
-            elif op == FilterOperator.IS_NULL:
-                clauses.append(col.is_(None))
-            elif op == FilterOperator.MONTH_EQ:
-                from sqlalchemy import extract
-
-                clauses.append(extract("month", col) == val)
-            elif op == FilterOperator.YEAR_EQ:
-                from sqlalchemy import extract
-
-                clauses.append(extract("year", col) == val)
-
-    if not clauses:
-        return True
-
-    if group.logic == LogicOperator.OR:
-        return or_(*clauses)
-    return and_(*clauses)
-
-
-def apply_query_support(stmt: Any, model: Any, support: QuerySupport) -> Any:
-    """Apply filters, sorting, pagination and eager loading to a statement."""
-    # 1. Eager Loading (Include)
-    if support.include:
-        for relation_path in support.include:
-            parts = relation_path.split(".")
-            current_option = None
-            current_model = model
-
-            for part in parts:
-                rel = getattr(current_model, part)
-                if current_option is None:
-                    current_option = joinedload(rel)
-                else:
-                    current_option = current_option.joinedload(rel)
-
-                # Update current_model for next part
-                if hasattr(rel, "property") and hasattr(rel.property, "mapper"):
-                    current_model = rel.property.mapper.class_
-
-            if current_option:
-                stmt = stmt.options(current_option)
-
-    # 2. Filters
-    if support.filters:
-        if isinstance(support.filters, FilterCriterion):
-            # Convert single criterion to a group automatically
-            group = FilterGroup(logic=LogicOperator.AND, elements=[support.filters])
-            stmt = stmt.where(_apply_filters(model, group))
-        else:
-            stmt = stmt.where(_apply_filters(model, support.filters))
-
-    if support.sorting:
-        for s in support.sorting:
-            col = getattr(model, s.field)
-            if s.order == SortingOrder.DESC:
-                stmt = stmt.order_by(col.desc())
-            else:
-                stmt = stmt.order_by(col.asc())
-
-    if support.pagination:
-        stmt = stmt.offset(support.pagination.offset).limit(support.pagination.limit)
-
-    return stmt
-
-
-def apply_filters_only(
-    stmt: Any, model: Any, filters: FilterGroup | FilterCriterion | None
-) -> Any:
-    """Apply only filter criteria to statement for optimized counting."""
-    if filters:
-        if isinstance(filters, FilterCriterion):
-            group = FilterGroup(logic=LogicOperator.AND, elements=[filters])
-            stmt = stmt.where(_apply_filters(model, group))
-        else:
-            stmt = stmt.where(_apply_filters(model, filters))
-    return stmt
+__all__ = [
+    "FilterCriterion",
+    "FilterGroup",
+    "FilterOperator",
+    "LogicOperator",
+    "OffsetPaginationParams",
+    "QuerySupport",
+    "SortingOrder",
+    "SortingParams",
+]

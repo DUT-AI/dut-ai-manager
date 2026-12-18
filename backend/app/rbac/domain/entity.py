@@ -1,67 +1,145 @@
-"""
-RBAC (Role Based Access Control) Domain Entities.
+"""RBAC domain aggregates — pure Pydantic, zero framework imports."""
 
-Provides core business objects decoupled from database ORMs.
-"""
+from __future__ import annotations
 
 from enum import StrEnum
-from typing import Optional
 
-from app.shared.domain.base_entity import (
-    BaseAuditEntity,
-    BaseEntity,
-)
+from app.shared.domain.aggregate import AggregateRoot
+from app.shared.domain.exceptions import ValidationDomainError
 
 
 class RoleType(StrEnum):
-    """Role type enum"""
+    """Default role names recognised by the system."""
 
-    ADMIN = "admin"  # Chủ nhiệm
-    LEADER = "leader"  # Trưởng nhóm
-    TEAMMATE = "teammate"  # Thành viên
+    ADMIN = "admin"
+    LEADER = "leader"
+    TEAMMATE = "teammate"
 
 
-class Permission(BaseAuditEntity):
-    """Permission entity."""
+class Role(AggregateRoot[int]):
+    """Role aggregate root owning its permission assignment set."""
 
-    name: str  # e.g., "user:read", "user:write"
+    name: str
     description: str | None = None
-    resource: str  # e.g., "user", "role", "permission"
-    action: str  # e.g., "create", "read", "update", "delete"
+    permission_ids: set[int] = set()
+
+    @staticmethod
+    def _validate_name(name: str) -> str:
+        cleaned = (name or "").strip()
+        if not cleaned:
+            raise ValidationDomainError("Tên vai trò không được để trống")
+        if len(cleaned) > 255:
+            raise ValidationDomainError("Tên vai trò tối đa 255 ký tự")
+        return cleaned
+
+    @classmethod
+    def create(cls, *, name: str, description: str | None = None) -> Role:
+        return cls(name=cls._validate_name(name), description=description)
+
+    def update_info(
+        self, *, name: str | None = None, description: str | None = None
+    ) -> None:
+        if name is not None:
+            self.name = self._validate_name(name)
+        if description is not None:
+            self.description = description
+
+    def grant_permission(self, permission_id: int) -> None:
+        self.permission_ids.add(permission_id)
+
+    def revoke_permission(self, permission_id: int) -> None:
+        self.permission_ids.discard(permission_id)
 
 
-class RolePermission(BaseEntity):
-    """Link between a Role and a Permission (Giữ soft delete)."""
+class Permission(AggregateRoot[int]):
+    """Permission aggregate root (resource:action)."""
 
-    role_id: int
-    permission_id: int
-    permission: Permission | None
+    name: str
+    description: str | None = None
+    resource: str
+    action: str
+
+    @staticmethod
+    def _validate_name(name: str) -> str:
+        cleaned = (name or "").strip()
+        if not cleaned:
+            raise ValidationDomainError("Tên quyền hạn không được để trống")
+        if len(cleaned) > 100:
+            raise ValidationDomainError("Tên quyền hạn tối đa 100 ký tự")
+        return cleaned
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        name: str,
+        description: str | None,
+        resource: str,
+        action: str,
+    ) -> Permission:
+        if not (resource or "").strip() or not (action or "").strip():
+            raise ValidationDomainError("Resource và action không được để trống")
+        return cls(
+            name=cls._validate_name(name),
+            description=description,
+            resource=resource.strip(),
+            action=action.strip(),
+        )
+
+    def update_info(
+        self,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        resource: str | None = None,
+        action: str | None = None,
+    ) -> None:
+        if name is not None:
+            self.name = self._validate_name(name)
+        if description is not None:
+            self.description = description
+        if resource is not None:
+            if not resource.strip():
+                raise ValidationDomainError("Resource không được để trống")
+            self.resource = resource.strip()
+        if action is not None:
+            if not action.strip():
+                raise ValidationDomainError("Action không được để trống")
+            self.action = action.strip()
 
 
-class RoleApiKey(BaseEntity):
-    """API Key attached to a specific Role (Giữ soft delete)."""
+class RoleApiKey(AggregateRoot[int]):
+    """API Key attached to a Role (soft-revocable)."""
 
     name: str
     key_hash: str
     prefix: str
-    is_active: bool = True
     role_id: int
-    role: Optional["Role"]
+    is_active: bool = True
+    is_deleted: bool = False
+
+    @classmethod
+    def issue(
+        cls,
+        *,
+        name: str,
+        key_hash: str,
+        prefix: str,
+        role_id: int,
+    ) -> RoleApiKey:
+        cleaned = (name or "").strip()
+        if not cleaned:
+            raise ValidationDomainError("Tên API Key không được để trống")
+        return cls(
+            name=cleaned,
+            key_hash=key_hash,
+            prefix=prefix,
+            role_id=role_id,
+        )
+
+    def revoke(self) -> None:
+        self.is_active = False
+        self.is_deleted = True
 
 
-class Role(BaseAuditEntity):
-    """Role entity."""
-
-    name: str
-    description: str | None = None
-    role_permissions: list[RolePermission] = []
-    api_keys: list[RoleApiKey] = []
-
-    @property
-    def permissions(self) -> list[Permission]:
-        """Flatten related permissions for ease of access, excluding deleted ones."""
-        return [
-            rp.permission
-            for rp in self.role_permissions
-            if rp.permission and not rp.is_deleted
-        ]
+__all__ = ["Permission", "Role", "RoleApiKey", "RoleType"]

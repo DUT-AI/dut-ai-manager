@@ -258,11 +258,11 @@ class EvaluationGroupSummary(BaseModel):
         """Factory method đóng gói toàn bộ quy tắc tính toán điểm cho nhóm đánh giá."""
         from collections import defaultdict
 
-        def _get_type_str(e: "MeetingEvaluation") -> str:
-            t = e.evaluation_type
-            return t.value if hasattr(t, "value") else str(t)
-
-        relevant_evals = [e for e in evaluations if _get_type_str(e) == eval_type.value]
+        relevant_evals = [
+            evaluation
+            for evaluation in evaluations
+            if evaluation.evaluation_type == eval_type
+        ]
 
         if not relevant_evals:
             return cls(

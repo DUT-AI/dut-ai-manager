@@ -16,12 +16,14 @@ from app.shared.infrastructure.notification.channel import (
     ChannelType,
     NotificationChannel,
 )
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification_payload import (
     NotificationCategory,
     NotificationLevel,
     NotificationPayload,
 )
-from app.user.domain.entity import UserEntity as User
 
 DEFAULT_CATEGORY_COLORS: dict[NotificationCategory, int] = {
     NotificationCategory.BILLING: 0x9B59B6,  # Tím đậm
@@ -99,7 +101,7 @@ class DiscordNotificationChannel(NotificationChannel):
         return embed
 
     async def send(
-        self, user: User, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
         if not user.discord_id:
             return ChannelDeliveryResult(

@@ -1,10 +1,4 @@
-"""Meeting schemas package.
-
-Decomposed DTO schemas for the meeting domain:
-- `meeting_schemas.py`: Meeting lifecycle, CRUD, response DTOs, seats
-- `participant_schemas.py`: Attendance check-in, card check-in, checkout
-- `evaluation_schemas.py`: Evaluations, criteria breakdowns
-"""
+"""Meeting schemas package (frozen Pydantic V2 DTOs)."""
 
 from .evaluation_schemas import (
     CriteriaAverageScoreDto,

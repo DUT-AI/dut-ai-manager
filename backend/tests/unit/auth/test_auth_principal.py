@@ -1,7 +1,10 @@
 import pytest
 
 from app.core.principal import AuthPrincipal, PrincipalType
-from app.shared.application.response import BadRequestException
+from app.shared.domain.exceptions import (
+    ForbiddenError,
+    get_http_status_for_domain_error,
+)
 
 
 def test_auth_principal_user_creation():
@@ -54,7 +57,8 @@ def test_auth_principal_api_key():
     assert api_key_principal.has_permission("homework.create") is False
 
     # Calling user_id on an API Key must raise 403 Forbidden
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ForbiddenError) as exc_info:
         _ = api_key_principal.user_id
 
-    assert exc_info.value.status_code == 403
+    assert exc_info.value.error_code == "FORBIDDEN"
+    assert get_http_status_for_domain_error(exc_info.value) == 403

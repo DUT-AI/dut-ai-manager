@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.exceptions import ValidationDomainError
 
 if TYPE_CHECKING:
     from app.meeting.domain.meeting import Meeting
@@ -57,8 +58,9 @@ class AttendancePolicy:
         """Validate that (attendance_status, punctuality_status) belongs to the allowed matrix."""
         allowed = cls.VALID_STATUS_COMBINATIONS.get(attendance_status, frozenset())
         if punctuality_status not in allowed:
-            raise ValueError(
-                f"Tổ hợp trạng thái không hợp lệ: {attendance_status.value} không thể đi cùng {punctuality_status.value}"
+            raise ValidationDomainError(
+                f"Tổ hợp trạng thái không hợp lệ: {attendance_status.value} "
+                f"không thể đi cùng {punctuality_status.value}"
             )
 
     @classmethod

@@ -1,5 +1,10 @@
 """
 Pytest configuration and shared fixtures for unit, integration, and api test suites.
+
+Phase 2 note: the legacy synchronous core (``app.core.context``/``database``,
+``app.shared.infrastructure.database``/``base_repository``, ...) was deleted by
+design, so any fixture that depends on it imports lazily. This keeps the Phase 2
+gate suites collectable while the business modules are reconnected in Phases 3-6.
 """
 
 from collections.abc import Generator
@@ -7,14 +12,8 @@ from collections.abc import Generator
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
-from starlette.testclient import TestClient
 
 from app.core.config import settings
-from app.core.deps import get_current_user
-from app.main import create_app
-from app.user.domain.entity import UserEntity, UserStatus
-
-pytest_plugins = ["tests.fixtures.homework_fixtures"]
 
 
 @pytest.fixture(scope="session")
@@ -55,8 +54,10 @@ def db_session(db_session_factory) -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def mock_current_user(db_engine) -> UserEntity:
+def mock_current_user(db_engine):
     """Lấy một User active thật từ DB hoặc tạo user active có quyền Admin mặc định."""
+    from app.user.domain.entity import UserEntity, UserStatus
+
     with db_engine.connect() as conn:
         user_row = conn.execute(
             text(
@@ -95,8 +96,10 @@ def mock_current_user(db_engine) -> UserEntity:
 
 
 @pytest.fixture
-def member_user(mock_current_user) -> UserEntity:
+def member_user(mock_current_user):
     """User thành viên bình thường, không có role admin hoặc quyền đặc biệt."""
+    from app.user.domain.entity import UserEntity, UserStatus
+
     return UserEntity(
         id=mock_current_user.id,
         name=mock_current_user.name,
@@ -109,8 +112,13 @@ def member_user(mock_current_user) -> UserEntity:
 
 
 @pytest.fixture
-def api_client(mock_current_user) -> Generator[TestClient, None, None]:
+def api_client(mock_current_user) -> Generator:
     """TestClient gọi API FastAPI với quyền Admin."""
+    from starlette.testclient import TestClient
+
+    from app.core.deps import get_current_user
+    from app.main import create_app
+
     app = create_app()
     app.dependency_overrides[get_current_user] = lambda: mock_current_user
     client = TestClient(app, raise_server_exceptions=False)
@@ -119,14 +127,19 @@ def api_client(mock_current_user) -> Generator[TestClient, None, None]:
 
 
 @pytest.fixture
-def admin_client(api_client) -> TestClient:
+def admin_client(api_client):
     """Alias cho api_client có quyền Admin."""
     return api_client
 
 
 @pytest.fixture
-def member_client(member_user) -> Generator[TestClient, None, None]:
+def member_client(member_user) -> Generator:
     """TestClient gọi API với quyền Member bình thường (để kiểm thử 403 Forbidden)."""
+    from starlette.testclient import TestClient
+
+    from app.core.deps import get_current_user
+    from app.main import create_app
+
     app = create_app()
     app.dependency_overrides[get_current_user] = lambda: member_user
     client = TestClient(app, raise_server_exceptions=False)
@@ -135,8 +148,11 @@ def member_client(member_user) -> Generator[TestClient, None, None]:
 
 
 @pytest.fixture
-def unauth_client() -> Generator[TestClient, None, None]:
+def unauth_client() -> Generator:
     """TestClient không đăng nhập (để kiểm thử 401 Unauthorized)."""
-    app = create_app()
-    client = TestClient(app, raise_server_exceptions=False)
+    from starlette.testclient import TestClient
+
+    from app.main import create_app
+
+    client = TestClient(create_app(), raise_server_exceptions=False)
     yield client

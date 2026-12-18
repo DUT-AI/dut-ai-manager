@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 
 class InvoiceCreated(DomainEvent):

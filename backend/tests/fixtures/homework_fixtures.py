@@ -19,7 +19,7 @@ from app.homework.infrastructure.in_memory import (
     InMemoryHomeworkRepository,
     InMemoryHomeworkSubmissionRepository,
 )
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 T = TypeVar("T", bound=DomainEvent)
 

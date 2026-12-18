@@ -1,11 +1,11 @@
 <!--
 Sync Impact Report:
-- Version: v1.13.0 -> v1.14.0
+- Version: v1.14.0 -> v1.15.0
 - Ratification Date: 2026-09-25
-- Last Amended: 2026-11-16
+- Last Amended: 2026-12-17
 - Principles added / enhanced:
-  - XIX. Single Source of Truth & Zero Fallback Logic (MUST) (NEW) -> Ban dual-path fallback logic in application use cases and redundant defensive type checking (isinstance, duck-typing) across domain layers. Domain Entities and Aggregate Roots (e.g. `Homework.evaluate_submissions`) are the sole Single Source of Truth (SSOT) for business evaluations. Application use cases MUST delegate full evaluation to Aggregate Roots instead of duplicating checks via ad-hoc repository queries or fallback branches. Defensive runtime type checks (such as `isinstance(dict)` or `isinstance(datetime)`) masking missing static types are prohibited.
-- Rationale: Eliminating logic fragmentation, hidden bypasses, and defensive clutter between Application Use Cases and Domain Aggregate Roots, ensuring full architectural integrity under SSOT.
+  - XX. Zero Linter & Static Check Suppression (`# noqa` Prohibition) (MUST) (NEW) -> Strictly prohibit `# noqa` (with or without specific rule codes) across all application and test code to bypass Ruff or any linter. Existing rules MUST be satisfied by refactoring the underlying code (e.g., splitting complex functions, narrowing exception types, fixing imports/typing) rather than suppressing diagnostics.
+- Rationale: Enforce genuine code quality and static-analysis compliance without silent linter bypasses.
 -->
 
 # DUT AI Manager Constitution
@@ -125,6 +125,12 @@ Tất cả các quyết định nghiệp vụ, đánh giá trạng thái hoàn t
 - **Elimination of Defensive Runtime Type Checking**: Cấm lạm dụng các kiểm tra kiểu phòng thủ thời gian chạy thừa thãi (`isinstance(..., dict)`, `isinstance(..., datetime)`) để che giấu sự lỏng lẻo trong static typing. Mọi thuộc tính và tham số truyền vào hàm phải được bảo đảm kiểu tĩnh mạnh (Strict Static Typing qua Pydantic DTOs, Value Objects và Type Annotations) ngay từ đầu.
 - **True Test Mocking Integrity**: Các bài kiểm thử (Unit / Integration Tests) phải mock chính xác các collaborator theo đúng luồng SSOT (ví dụ trả về domain entities / value objects cho `get_submissions_by_user`), tuyệt đối không duy trì các mock phụ rỗng hay mock nhánh fallback đã bị khai tử.
 
+### XX. Zero Linter & Static Check Suppression (`# noqa` Prohibition) (MUST)
+Tất cả mã nguồn Backend, Frontend và kiểm thử MUST tuân thủ trung thực các bộ kiểm tra tĩnh và linter (`ruff`, `ty`, `eslint`, `tsc`), nghiêm cấm mọi hình thức che giấu hoặc bỏ qua cảnh báo:
+- **Strict Prohibition of `# noqa`**: Cấm tuyệt đối việc sử dụng `# noqa` (dù ghi chung chung `# noqa` hay chỉ định mã rule như `# noqa: BLE001`, `# noqa: C901`, `# noqa: E501`, `# noqa: F401`) trong bất kỳ trường hợp nào để vượt qua linter.
+- **Fix the Root Cause, Never Suppress**: Khi linter hoặc type-checker báo lỗi (ví dụ độ phức tạp `C901`, bắt ngoại lệ rộng `BLE001`, import chưa dùng, datetime naive `DTZ`), lập trình viên MUST tái cấu trúc mã nguồn (tách hàm nhỏ, bắt đúng lớp ngoại lệ cụ thể như `OSError`/`smtplib.SMTPException`, dùng `datetime.now(UTC)`) để thỏa mãn rule một cách thực chất.
+- **No `# type: ignore` Escape Hatches**: Kết hợp với Nguyên tắc XIII, nghiêm cấm dùng `# type: ignore` hoặc `@ts-ignore` / `@ts-expect-error` để che giấu lỗi kiểu tĩnh.
+
 ## Security & Compliance Standards
 
 1. **Zero Secret Leakage**: No hardcoding of passwords, JWT secrets, Discord Bot tokens, MinIO credentials, or Zalo App secrets. All configurations MUST read from environment variables managed via `app.core.config.Settings`.
@@ -148,4 +154,4 @@ Tất cả các quyết định nghiệp vụ, đánh giá trạng thái hoàn t
    - **MINOR**: Addition of new principles or major workflow standards.
    - **PATCH**: Non-semantic clarifications and wording updates.
 
-**Version**: 1.14.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-11-16
+**Version**: 1.15.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-17

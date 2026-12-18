@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import TypeVar
 
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 T = TypeVar("T", bound=DomainEvent)
 

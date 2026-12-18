@@ -12,8 +12,10 @@ from app.shared.infrastructure.notification.channel import (
     ChannelType,
     NotificationChannel,
 )
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification_payload import NotificationPayload
-from app.user.domain.entity import UserEntity as User
 from app.zalo.infrastructure.zalo_bot_client import ZaloBotClient
 
 
@@ -28,7 +30,7 @@ class ZaloNotificationChannel(NotificationChannel):
         return ChannelType.ZALO
 
     async def send(
-        self, user: User, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
         if not user.zalo_bot_id:
             return ChannelDeliveryResult(

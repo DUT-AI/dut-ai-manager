@@ -1,57 +1,144 @@
-"""
-Duty DTOs (Data Transfer Objects).
-"""
+"""Frozen Pydantic V2 DTOs for the ``duty`` module."""
+
+from __future__ import annotations
 
 from datetime import date, datetime, time
-from typing import Any
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.duty.domain.entity import DutyChecklistItem
 
 
-class DutyResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
 
+
+class EvidenceUpload(_FrozenDto):
+    filename: str
+    content: bytes
+    content_type: str = "image/jpeg"
+
+
+class DutyCreate(_FrozenDto):
+    duty_date: date
+    team_ids: list[int] = Field(default_factory=list)
+    team_id: int | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    meeting_id: int | None = None
+    checklist: list[DutyChecklistItem] | None = None
+    note: str | None = None
+    responsible_ids: list[int] = Field(default_factory=list)
+    random_round: int = 1
+
+    @model_validator(mode="after")
+    def _merge_legacy_team_id(self) -> DutyCreate:
+        if not self.team_ids and self.team_id is not None:
+            object.__setattr__(self, "team_ids", [self.team_id])
+        return self
+
+
+class DutyUpdate(_FrozenDto):
+    checklist: list[DutyChecklistItem] | None = None
+    note: str | None = None
+    duty_date: date | None = None
+    start_time: time | None = None
+    end_time: time | None = None
+    team_ids: list[int] | None = None
+    meeting_id: int | None = None
+    responsible_ids: list[int] | None = None
+    random_round: int | None = None
+
+
+class ToggleDutyScheduleRequest(_FrozenDto):
+    duty_date: date
+    team_ids: list[int] = Field(default_factory=list)
+    team_id: int | list[int] | None = None
+    enabled: bool
+    start_time: time | None = None
+    end_time: time | None = None
+    meeting_id: int | None = None
+    checklist: list[DutyChecklistItem] | None = None
+    note: str | None = None
+    responsible_ids: list[int] | None = None
+    random_round: int | None = None
+
+    @model_validator(mode="after")
+    def _merge_legacy_team_id(self) -> ToggleDutyScheduleRequest:
+        if not self.team_ids and self.team_id is not None:
+            merged = (
+                [self.team_id]
+                if isinstance(self.team_id, int)
+                else list(self.team_id)
+            )
+            object.__setattr__(self, "team_ids", merged)
+        return self
+
+
+class SubmitDutyEvidenceCommand(_FrozenDto):
+    evidence: list[EvidenceUpload] = Field(default_factory=list)
+    checklist: list[DutyChecklistItem] | None = None
+    note: str | None = None
+    is_admin: bool = False
+
+
+class RejectDutyRequest(_FrozenDto):
+    reason: str
+
+
+class DutyResponse(_FrozenDto):
     id: int
     duty_date: date
     start_time: time | None = None
     end_time: time | None = None
-    team_id: list[int] = []
+    team_ids: list[int] = Field(default_factory=list)
     team_name: str | None = None
-    team_names: list[str] = []
+    team_names: list[str] = Field(default_factory=list)
     meeting_id: int | None = None
     meeting_title: str | None = None
     status: str
-
-    @field_validator("team_id", mode="before")
-    @classmethod
-    def parse_team_id(cls, v: Any) -> list[int]:
-        if isinstance(v, int):
-            return [v]
-        if isinstance(v, (list, tuple, set)):
-            return [int(x) for x in v]
-        if v is None:
-            return []
-        return [int(v)]
-
-    # Toàn bộ nội dung công việc trực nhật hôm đó (mặc định + tạo thêm)
-    checklist: list[dict] = []
-
-    # Note & Evidence
+    responsible_ids: list[int] = Field(default_factory=list)
+    random_round: int = 1
+    checklist: list[DutyChecklistItem] = Field(default_factory=list)
     note: str | None = None
-    evidence_image_urls: list[str] = []
+    evidence_image_urls: list[str] = Field(default_factory=list)
     submitted_by: int | None = None
+    submitter_name: str | None = None
     submitted_by_name: str | None = None
     submitted_at: datetime | None = None
-
-    # Approval & Rejection
     rejection_reason: str | None = None
     approved_by: int | None = None
     approved_at: datetime | None = None
     rejected_by: int | None = None
     rejected_at: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 
-class TeamCandidateMember(BaseModel):
+__all__ = [
+    "DutyCreate",
+    "DutyResponse",
+    "DutyUpdate",
+    "EvidenceUpload",
+    "RejectDutyRequest",
+    "SubmitDutyEvidenceCommand",
+    "BatchCreateDutyRequest",
+    "DutyCandidatesResponse",
+    "TeamCandidateMember",
+    "ToggleDutyScheduleRequest",
+]
+
+
+class DutyCandidatesResponse(_FrozenDto):
+    team_id: int
+    team_name: str
+    current_round: int
+    total_members: int
+    all_members: list[TeamCandidateMember] = Field(default_factory=list)
+    available_members: list[TeamCandidateMember] = Field(default_factory=list)
+
+
+class TeamCandidateMember(_FrozenDto):
     id: int
     name: str
     email: str | None = None
@@ -59,82 +146,12 @@ class TeamCandidateMember(BaseModel):
     served: bool = False
 
 
-class DutyCandidatesResponse(BaseModel):
-    team_id: int
-    team_name: str
-    current_round: int
-    total_members: int
-    all_members: list[TeamCandidateMember] = []
-    available_members: list[TeamCandidateMember] = []
-
-
-class ToggleDutyScheduleRequest(BaseModel):
-    duty_date: date
-    team_id: int | list[int]
-    enabled: bool
-    start_time: time | None = None
-    end_time: time | None = None
-    meeting_id: int | None = None
-    checklist: list[dict] | None = None
-    note: str | None = None
-    responsible_ids: list[int] | None = None
-    random_round: int | None = None
-
-
-class BatchCreateDutyRequest(BaseModel):
-    team_ids: list[int]
+class BatchCreateDutyRequest(_FrozenDto):
+    team_ids: list[int] = Field(default_factory=list)
     duty_date: date
     start_time: time | None = None
     end_time: time | None = None
-    checklist: list[dict] | None = None
+    checklist: list[DutyChecklistItem] | None = None
     note: str | None = None
 
-
-class UpdateDutyRequest(BaseModel):
-    checklist: list[dict] | None = None
-    note: str | None = None
-    duty_date: date | None = None
-    start_time: time | None = None
-    end_time: time | None = None
-    team_id: int | list[int] | None = None
-
-
-class RejectDutyRequest(BaseModel):
-    reason: str
-
-
-class WeeklyDutyClassDto(BaseModel):
-    team_id: list[int] = []
-    team_name: str
-    team_names: list[str] = []
-
-    @field_validator("team_id", mode="before")
-    @classmethod
-    def parse_team_id(cls, v: Any) -> list[int]:
-        if isinstance(v, int):
-            return [v]
-        if isinstance(v, (list, tuple, set)):
-            return [int(x) for x in v]
-        if v is None:
-            return []
-        return [int(v)]
-
-    day_of_week: int  # 1: Thứ 2, 2: Thứ 3, ..., 6: Thứ 7, 7: CN
-    day_name: str  # "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 7"
-    duty_date: date
-    start_time: time | None = None
-    end_time: time | None = None
-    is_time_conflict: bool = False
-    conflict_message: str | None = None
-    is_scheduled: bool
-    duty_id: int | None = None
-    status: str | None = None
-    has_meeting: bool = False
-    meeting_id: int | None = None
-    meeting_title: str | None = None
-    meeting_time: str | None = None
-    evidence_image_urls: list[str] = []
-    note: str | None = None
-    checklist: list[dict] = []
-    submitted_by_name: str | None = None
-    rejection_reason: str | None = None
+DutyCandidatesResponse.model_rebuild()

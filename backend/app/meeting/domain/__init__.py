@@ -17,15 +17,6 @@ from app.meeting.domain.evaluation import (
     MeetingEvaluation,
     MeetingOverallEvaluation,
 )
-from app.meeting.domain.events import (
-    MeetingAbsenceDetected,
-    MeetingCreated,
-    MeetingUpdated,
-    ParticipantAbsenceRecorded,
-    ParticipantCheckedIn,
-    ParticipantCheckedOut,
-    ParticipantLateRecorded,
-)
 from app.meeting.domain.meeting import Meeting
 from app.meeting.domain.participant import MeetingParticipant
 from app.meeting.domain.value_objects import (
@@ -60,16 +51,9 @@ __all__ = [
     "MEETING_EVALUATION_DEADLINE_HOURS",
     "MEETING_EVALUATION_SCAN_WINDOW_DAYS",
     "Meeting",
-    "MeetingAbsenceDetected",
-    "MeetingCreated",
     "MeetingEvaluation",
     "MeetingOverallEvaluation",
     "MeetingParticipant",
-    "MeetingUpdated",
-    "ParticipantAbsenceRecorded",
-    "ParticipantCheckedIn",
-    "ParticipantCheckedOut",
-    "ParticipantLateRecorded",
     "ParticipantRole",
     "PunctualityStatus",
     "UserRef",

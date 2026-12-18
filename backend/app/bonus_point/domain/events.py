@@ -5,7 +5,7 @@ Events published by bonus point use cases.
 Handlers subscribe to react without coupling.
 """
 
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 
 class BonusPointCreated(DomainEvent):

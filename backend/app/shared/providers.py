@@ -1,58 +1,102 @@
-from collections.abc import AsyncIterable, Iterable
+"""Dishka providers for the Phase 2 asynchronous core.
+
+Only transport-agnostic infrastructure is registered here. Business module
+providers are intentionally re-attached progressively in Phases 3-6.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterable
 
 from dishka import Provider, Scope, provide
 from redis.asyncio import Redis
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from app.core.config import settings
-from app.reminder.application.send_web_push_notification_use_case import (
-    SendWebPushNotificationUseCase,
-)
-from app.reminder.infrastructure.repository import NotificationRepository
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.shared.infrastructure.discord_service import DiscordService
 from app.shared.infrastructure.email_service import EmailService
 from app.shared.infrastructure.minio_service import MinioService
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
+    SqlAlchemyAsyncInAppNotificationStore,
+)
 from app.shared.infrastructure.notification.discord_channel import (
     DiscordNotificationChannel,
 )
-from app.shared.infrastructure.notification.dispatcher import (
-    UnifiedNotificationDispatcher,
-)
-from app.shared.infrastructure.notification.in_app_channel import (
-    InAppNotificationChannel,
-)
-from app.shared.infrastructure.notification.web_push_channel import (
-    WebPushNotificationChannel,
-)
 from app.shared.infrastructure.notification.zalo_channel import ZaloNotificationChannel
+from app.shared.infrastructure.outbox_repository import AsyncOutboxRepository
 from app.shared.infrastructure.redis_client import (
     close_redis_client,
     create_redis_client,
 )
 from app.shared.infrastructure.tts_service import TTSService
-from app.user.infrastructure.repository import UserRepository
+from app.shared.infrastructure.unit_of_work import SqlAlchemyAsyncUnitOfWork
 from app.zalo.infrastructure.zalo_bot_client import ZaloBotClient
 
 
 class InfrastructureProvider(Provider):
+    """Wires the async database pool, outbox, Redis and shared clients."""
+
     @provide(scope=Scope.APP)
-    def get_engine(self) -> Engine:
-        return create_engine(
+    async def get_async_engine(self) -> AsyncIterable[AsyncEngine]:
+        engine = create_async_engine(
             str(settings.SQLALCHEMY_DATABASE_URI),
-            echo=settings.ENVIRONMENT == "local",
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=settings.DB_MAX_OVERFLOW,
+            pool_pre_ping=True,
+            pool_recycle=settings.DB_POOL_RECYCLE,
+            echo=False,
         )
+        try:
+            yield engine
+        finally:
+            await engine.dispose()
+
+    @provide(scope=Scope.APP)
+    def get_session_factory(
+        self, engine: AsyncEngine
+    ) -> async_sessionmaker[AsyncSession]:
+        return async_sessionmaker(engine, expire_on_commit=False)
 
     @provide(scope=Scope.REQUEST)
-    def get_session(self, engine: Engine) -> Iterable[Session]:
-        with Session(engine) as session:
-            try:
-                yield session
-                session.commit()
-            except Exception:
-                session.rollback()
-                raise
+    async def get_session(
+        self, session_factory: async_sessionmaker[AsyncSession]
+    ) -> AsyncIterable[AsyncSession]:
+        # Read path only: no implicit commit, never auto-flush a write transaction.
+        async with session_factory() as session:
+            yield session
+
+    @provide(scope=Scope.REQUEST)
+    def get_outbox_repository(self, session: AsyncSession) -> AsyncOutboxRepository:
+        return AsyncOutboxRepository(session)
+
+    @provide(scope=Scope.REQUEST)
+    def get_unit_of_work(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        session: AsyncSession,
+    ) -> SqlAlchemyAsyncUnitOfWork:
+        return SqlAlchemyAsyncUnitOfWork(session_factory, session=session)
+
+    @provide(scope=Scope.REQUEST)
+    def get_async_unit_of_work(
+        self, unit_of_work: SqlAlchemyAsyncUnitOfWork
+    ) -> AsyncUnitOfWork:
+        return unit_of_work
+
+    @provide(scope=Scope.APP)
+    async def get_redis_client(self) -> AsyncIterable[Redis]:
+        client = create_redis_client()
+        try:
+            yield client
+        finally:
+            await close_redis_client(client)
 
     @provide(scope=Scope.APP)
     def get_email_service(self) -> EmailService:
@@ -71,50 +115,23 @@ class InfrastructureProvider(Provider):
         return TTSService()
 
     @provide(scope=Scope.APP)
-    async def get_redis_client(self) -> AsyncIterable[Redis]:
-        client = create_redis_client()
-        try:
-            yield client
-        finally:
-            await close_redis_client(client)
-
-    # Notification Channels
-    @provide(scope=Scope.REQUEST)
-    def get_in_app_channel(
-        self, notification_repo: NotificationRepository
-    ) -> InAppNotificationChannel:
-        return InAppNotificationChannel(notification_repo)
+    def get_zalo_bot_client(self) -> ZaloBotClient:
+        return ZaloBotClient()
 
     @provide(scope=Scope.REQUEST)
-    def get_discord_channel(
-        self, discord_service: DiscordService
-    ) -> DiscordNotificationChannel:
-        return DiscordNotificationChannel(discord_service)
-
-    @provide(scope=Scope.REQUEST)
-    def get_zalo_channel(self, zalo_bot: ZaloBotClient) -> ZaloNotificationChannel:
-        return ZaloNotificationChannel(zalo_bot)
-
-    @provide(scope=Scope.REQUEST)
-    def get_web_push_channel(
-        self, send_web_push_use_case: SendWebPushNotificationUseCase
-    ) -> WebPushNotificationChannel:
-        return WebPushNotificationChannel(send_web_push_use_case)
-
-    # Unified Notification Hub Dispatcher
-    @provide(scope=Scope.REQUEST)
-    def get_unified_notification_dispatcher(
+    def get_async_notification_dispatcher(
         self,
-        user_repo: UserRepository,
-        in_app_channel: InAppNotificationChannel,
-        discord_channel: DiscordNotificationChannel,
-        zalo_channel: ZaloNotificationChannel,
-        web_push_channel: WebPushNotificationChannel,
-    ) -> UnifiedNotificationDispatcher:
-        return UnifiedNotificationDispatcher(
-            user_repo=user_repo,
-            in_app_channel=in_app_channel,
-            discord_channel=discord_channel,
-            zalo_channel=zalo_channel,
-            web_push_channel=web_push_channel,
+        session_factory: async_sessionmaker[AsyncSession],
+        discord_service: DiscordService,
+        zalo_bot: ZaloBotClient,
+    ) -> AsyncNotificationDispatcher:
+        return AsyncNotificationDispatcher(
+            in_app_store=SqlAlchemyAsyncInAppNotificationStore(session_factory),
+            channels=[
+                DiscordNotificationChannel(discord_service),
+                ZaloNotificationChannel(zalo_bot),
+            ],
         )
+
+
+__all__ = ["InfrastructureProvider"]

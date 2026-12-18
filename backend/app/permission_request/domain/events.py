@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from app.permission_request.domain.value_objects import RequestCategory
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 
 class PermissionRequestCreated(DomainEvent):

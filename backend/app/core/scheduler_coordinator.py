@@ -138,6 +138,10 @@ class RedisSchedulerCoordinator:
             )
             return False
 
+    async def renew_leadership(self) -> bool:
+        """Public heartbeat hook used by :class:`WorkerCronCoordinator`."""
+        return await self._renew_leadership()
+
     async def _heartbeat_loop(self) -> None:
         """Background task for leader: renew lock TTL every heartbeat_interval seconds."""
         logger.debug(

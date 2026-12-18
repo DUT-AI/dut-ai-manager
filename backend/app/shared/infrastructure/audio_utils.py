@@ -7,7 +7,7 @@ import wave
 from loguru import logger
 
 
-def downsample_wav_to_16k_mono(
+def downsample_wav_to_16k_mono(  # noqa: C901
     wav_bytes: bytes,
     target_rate: float = 16000,
     target_bits: int = 8,

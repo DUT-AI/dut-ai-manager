@@ -33,7 +33,6 @@ class ViolationModel(SQLAlchemyTimestampMixin, Base):
 
     # Relationships (ORM concern only)
     user: Mapped["UserModel"] = relationship(
-        back_populates="violations",
         foreign_keys=[user_id],
     )
     creator_rel: Mapped["UserModel | None"] = relationship(

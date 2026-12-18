@@ -1,7 +1,15 @@
+from __future__ import annotations
+
 import re
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from app.homework.contracts import (
+    HomeworkAssignedEvent,
+    HomeworkGradedEvent,
+    HomeworkOverdueDetectedEvent,
+)
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     CompletionStatus,
@@ -10,8 +18,10 @@ from app.homework.domain.value_objects import (
     SubmissionEvaluation,
     TimelinessStatus,
 )
-from app.shared.domain.base_entity import BaseAuditEntity, BaseEntity, BaseGenericEntity
+from app.shared.domain.aggregate import AggregateRoot
+from app.shared.domain.base_entity import BaseEntity, BaseGenericEntity
 from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.exceptions import ValidationDomainError
 
 
 class SubmissionType(StrEnum):
@@ -29,7 +39,33 @@ class HomeworkExercise(BaseGenericEntity[int]):
     is_active: bool = True
 
 
-class Homework(BaseAuditEntity):
+class HomeworkAssignee(BaseGenericEntity[int]):
+    """Domain model for a user assigned to a homework with their individual deadline."""
+
+    homework_id: int
+    user_id: int
+    deadline: datetime
+
+    def extend_deadline(
+        self, new_deadline: datetime, *, force_override: bool = False
+    ) -> datetime:
+        """Apply the Max Deadline Rule and return the resulting deadline.
+
+        Deadlines only move later (unless ``force_override`` is requested) so a
+        personal postponement granted to a trainee is never silently shortened.
+        """
+        target = ensure_utc(new_deadline)
+        current = ensure_utc(self.deadline)
+        if force_override or target > current:
+            self.deadline = target
+        return ensure_utc(self.deadline)
+
+    def restore_deadline(self, restored_deadline: datetime) -> None:
+        """Restore an assignee deadline to an exact restored value."""
+        self.deadline = ensure_utc(restored_deadline)
+
+
+class Homework(AggregateRoot[int]):
     """Domain model containing assignment details and SSOT completion rules."""
 
     title: str
@@ -38,6 +74,8 @@ class Homework(BaseAuditEntity):
     requires_coding: bool = True
     requires_game: bool = False
     last_synced_at: datetime | None = None
+    created_by: int | None = None
+    updated_by: int | None = None
 
     @staticmethod
     def extract_slug(link: str | None, slug: str | None) -> str | None:
@@ -70,9 +108,227 @@ class Homework(BaseAuditEntity):
         """Slug hiệu lực của bài tập, trích xuất từ slug hoặc link."""
         return self.extract_slug(self.link, self.slug)
 
+    @classmethod
+    def create(
+        cls,
+        *,
+        title: str,
+        link: str | None = None,
+        slug: str | None = None,
+        requires_coding: bool = True,
+        requires_game: bool = False,
+        last_synced_at: datetime | None = None,
+    ) -> Homework:
+        """Create a valid Homework aggregate with an effective Quiz slug."""
+        cleaned_title = title.strip()
+        if not cleaned_title:
+            raise ValidationDomainError("Tiêu đề bài tập không được để trống")
+        if not requires_coding and not requires_game:
+            raise ValidationDomainError(
+                "Vui lòng chọn ít nhất một yêu cầu cho bài tập: "
+                "'Làm bài tập coding' hoặc 'Làm game'."
+            )
+        extracted_slug = cls.extract_slug(link, slug)
+        if not extracted_slug:
+            raise ValidationDomainError(
+                "Bài tập bắt buộc phải có slug (hoặc đường dẫn Quiz URL hợp lệ "
+                "chứa slug) để theo dõi nộp bài trên Quiz API."
+            )
+        return cls(
+            title=cleaned_title,
+            link=link,
+            slug=extracted_slug,
+            requires_coding=requires_coding,
+            requires_game=requires_game,
+            last_synced_at=last_synced_at,
+        )
+
+    @staticmethod
+    def resolve_assignment_deadline(
+        default_deadline: datetime | None,
+        existing_deadlines: Iterable[datetime],
+    ) -> datetime:
+        """Resolve the deadline for newly assigned users (Max Deadline Rule helper)."""
+        if default_deadline is not None:
+            return ensure_utc(default_deadline)
+        existing = [ensure_utc(dl) for dl in existing_deadlines]
+        if existing:
+            return min(existing)
+        raise ValidationDomainError(
+            "Không thể gán học viên vào bài tập khi thiếu deadline"
+        )
+
+    def assign_users(
+        self,
+        user_ids: Iterable[int],
+        deadline: datetime | None = None,
+        *,
+        existing: Mapping[int, HomeworkAssignee] | None = None,
+        force_override: bool = False,
+        emit_event: bool = False,
+    ) -> list[HomeworkAssignee]:
+        """Assign users to this homework applying the Max Deadline Rule.
+
+        Returns the resulting ``HomeworkAssignee`` list for the requested users
+        (existing IDs are preserved). Optionally raises the
+        ``HomeworkAssignedEvent`` integration event via the aggregate queue.
+        """
+        target_ids = sorted({int(uid) for uid in user_ids if int(uid) > 0})
+        existing_map = dict(existing or {})
+        existing_deadlines = [a.deadline for a in existing_map.values()]
+
+        result: list[HomeworkAssignee] = []
+        for uid in target_ids:
+            current = existing_map.get(uid)
+            if current is not None:
+                if deadline is not None:
+                    resolved = current.extend_deadline(
+                        deadline, force_override=force_override
+                    )
+                else:
+                    resolved = ensure_utc(current.deadline)
+                result.append(
+                    HomeworkAssignee(
+                        id=current.id,
+                        homework_id=self.id or current.homework_id,
+                        user_id=uid,
+                        deadline=resolved,
+                        created_at=current.created_at,
+                        updated_at=current.updated_at,
+                    )
+                )
+            else:
+                resolved = self.resolve_assignment_deadline(
+                    deadline, existing_deadlines
+                )
+                result.append(
+                    HomeworkAssignee(
+                        homework_id=self.id or 0,
+                        user_id=uid,
+                        deadline=resolved,
+                    )
+                )
+
+        if emit_event and result:
+            if self.id is None:
+                raise ValidationDomainError(
+                    "Không thể phát sự kiện giao bài tập khi chưa có ID"
+                )
+            self.record_event(
+                HomeworkAssignedEvent(
+                    homework_id=self.id,
+                    title=self.title,
+                    assignee_deadlines={a.user_id: a.deadline for a in result},
+                )
+            )
+        return result
+
+    def extend_assignee_deadline(
+        self,
+        assignee: HomeworkAssignee,
+        new_deadline: datetime,
+        *,
+        force_override: bool = False,
+    ) -> datetime:
+        """Extend one assignee's deadline under the Max Deadline Rule."""
+        return assignee.extend_deadline(new_deadline, force_override=force_override)
+
+    def restore_assignee_deadline(
+        self, assignee: HomeworkAssignee, restored_deadline: datetime
+    ) -> None:
+        """Restore one assignee's deadline to an exact value."""
+        assignee.restore_deadline(restored_deadline)
+
+    def record_overdue_detected(self, user_id: int, deadline_at: datetime) -> None:
+        """Raise the overdue integration event for one assigned user."""
+        if self.id is None:
+            raise ValidationDomainError(
+                "Không thể phát sự kiện quá hạn khi bài tập chưa có ID"
+            )
+        self.record_event(
+            HomeworkOverdueDetectedEvent(
+                homework_id=self.id,
+                title=self.title,
+                user_id=user_id,
+                deadline_at=ensure_utc(deadline_at),
+            )
+        )
+
+    def grade_submission(
+        self, user_id: int, score: float, feedback: str | None = None
+    ) -> None:
+        """Grade a submission and raise the grading integration event."""
+        if self.id is None:
+            raise ValidationDomainError(
+                "Không thể phát sự kiện chấm điểm khi bài tập chưa có ID"
+            )
+        self.record_event(
+            HomeworkGradedEvent(
+                homework_id=self.id,
+                user_id=user_id,
+                score=float(score),
+                feedback=feedback,
+            )
+        )
+
+    def record_submission(
+        self,
+        *,
+        user_id: int,
+        submission_type: SubmissionType,
+        submitted_at: datetime,
+        exercise_id: str | None = None,
+        exercise_title: str | None = None,
+        score: float | None = None,
+        attempt_number: int = 1,
+        is_passed: bool = True,
+        details: CodingSubmissionDetails | GameSubmissionDetails | None = None,
+        external_submission_id: str | None = None,
+    ) -> HomeworkSubmission:
+        """Create a typed submission audit record for this homework."""
+        if self.id is None:
+            raise ValidationDomainError(
+                "Không thể ghi nhận bài nộp khi bài tập chưa có ID"
+            )
+        submitted = ensure_utc(submitted_at)
+        if submission_type == SubmissionType.GAME:
+            game_details = (
+                details if isinstance(details, GameSubmissionDetails) else None
+            )
+            return HomeworkSubmission.create_game(
+                homework_id=self.id,
+                user_id=user_id,
+                submitted_at=submitted,
+                score=score,
+                attempt_number=attempt_number,
+                is_passed=is_passed,
+                details=game_details,
+                external_submission_id=external_submission_id,
+            )
+        coding_details = (
+            details if isinstance(details, CodingSubmissionDetails) else None
+        )
+        final_exercise_id = (
+            str(exercise_id)
+            if exercise_id
+            else f"legacy-{self.id}-{external_submission_id or user_id}"
+        )
+        return HomeworkSubmission.create_coding(
+            homework_id=self.id,
+            user_id=user_id,
+            exercise_id=final_exercise_id,
+            submitted_at=submitted,
+            exercise_title=exercise_title,
+            score=score,
+            attempt_number=attempt_number,
+            is_passed=is_passed,
+            details=coding_details,
+            external_submission_id=external_submission_id,
+        )
+
     def evaluate_submissions(
         self,
-        submissions: list["HomeworkSubmission"],
+        submissions: list[HomeworkSubmission],
         required_exercises: list[HomeworkExercise] | None = None,
         deadline: datetime | None = None,
         reference_time: datetime | None = None,
@@ -170,7 +426,7 @@ class Homework(BaseAuditEntity):
     def _evaluate_coding_part(
         self,
         has_coding: bool,
-        submissions: list["HomeworkSubmission"],
+        submissions: list[HomeworkSubmission],
         active_exercises: list[HomeworkExercise],
         dl: datetime | None,
         now: datetime,
@@ -207,7 +463,9 @@ class Homework(BaseAuditEntity):
                 coding_subs_by_ex.setdefault(str(sub.exercise_id), []).append(sub)
 
         coding_evals = [
-            self._evaluate_single_exercise(ex, coding_subs_by_ex.get(ex.exercise_id, []), dl, now)
+            self._evaluate_single_exercise(
+                ex, coding_subs_by_ex.get(ex.exercise_id, []), dl, now
+            )
             for ex in active_exercises
         ]
         total_req = len(active_exercises)
@@ -218,7 +476,9 @@ class Homework(BaseAuditEntity):
         first_completed_at: datetime | None = None
         coding_is_late = False
         if coding_submitted:
-            passed_ts = [e.first_passed_at for e in coding_evals if e.first_passed_at is not None]
+            passed_ts = [
+                e.first_passed_at for e in coding_evals if e.first_passed_at is not None
+            ]
             first_completed_at = max(passed_ts) if passed_ts else None
             coding_is_late = any(e.is_late for e in coding_evals)
 
@@ -235,7 +495,7 @@ class Homework(BaseAuditEntity):
     @staticmethod
     def _evaluate_single_exercise(
         ex: HomeworkExercise,
-        ex_subs: list["HomeworkSubmission"],
+        ex_subs: list[HomeworkSubmission],
         dl: datetime | None,
         now: datetime,
     ) -> ExerciseEvaluation:
@@ -277,7 +537,7 @@ class Homework(BaseAuditEntity):
     @staticmethod
     def _evaluate_game_part(
         has_game: bool,
-        submissions: list["HomeworkSubmission"],
+        submissions: list[HomeworkSubmission],
         dl: datetime | None,
     ) -> tuple[bool, bool, datetime | None, float | None]:
         if not has_game:
@@ -373,14 +633,6 @@ class Homework(BaseAuditEntity):
         return "NOT_SUBMITTED"
 
 
-class HomeworkAssignee(BaseGenericEntity[int]):
-    """Domain model for a user assigned to a homework with their individual deadline."""
-
-    homework_id: int
-    user_id: int
-    deadline: datetime
-
-
 class HomeworkSubmission(BaseEntity):
     """Base domain model representing an immutable student homework submission attempt."""
 
@@ -415,16 +667,17 @@ class HomeworkSubmission(BaseEntity):
         score: float | None = None,
         attempt_number: int = 1,
         is_passed: bool = True,
-        details: CodingSubmissionDetails | dict | None = None,
+        details: CodingSubmissionDetails | dict[str, object] | None = None,
         external_submission_id: str | None = None,
         id: int | None = None,
-    ) -> "CodingHomeworkSubmission":
+    ) -> CodingHomeworkSubmission:
         """Factory method to create a strict, strongly-typed Coding submission."""
-        parsed_details = (
-            CodingSubmissionDetails(**details)
-            if isinstance(details, dict)
-            else details
-        )
+        if isinstance(details, dict):
+            parsed_details: CodingSubmissionDetails | None = (
+                CodingSubmissionDetails.model_validate(details)
+            )
+        else:
+            parsed_details = details
         resolved_ext_id = external_submission_id or (
             parsed_details.submission_id if parsed_details else None
         )
@@ -452,16 +705,17 @@ class HomeworkSubmission(BaseEntity):
         score: float | None = None,
         attempt_number: int = 1,
         is_passed: bool = True,
-        details: GameSubmissionDetails | dict | None = None,
+        details: GameSubmissionDetails | dict[str, object] | None = None,
         external_submission_id: str | None = None,
         id: int | None = None,
-    ) -> "GameHomeworkSubmission":
+    ) -> GameHomeworkSubmission:
         """Factory method to create a Game quiz submission."""
-        parsed_details = (
-            GameSubmissionDetails(**details)
-            if isinstance(details, dict)
-            else details
-        )
+        if isinstance(details, dict):
+            parsed_details: GameSubmissionDetails | None = (
+                GameSubmissionDetails.model_validate(details)
+            )
+        else:
+            parsed_details = details
         resolved_ext_id = external_submission_id or (
             parsed_details.session_id if parsed_details else None
         )

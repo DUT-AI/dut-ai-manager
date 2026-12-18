@@ -5,10 +5,9 @@ Decoupled from UserEntity domain entity.
 
 from enum import StrEnum
 
-from fastapi import status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.shared.application.response import BadRequestException
+from app.shared.domain.exceptions import ForbiddenError
 
 
 class PrincipalType(StrEnum):
@@ -22,7 +21,7 @@ class AuthPrincipal(BaseModel):
     Can be a human user (authenticated via JWT) or a system/service (authenticated via API Key).
     """
 
-    model_config = ConfigDict(frozen=False)
+    model_config = ConfigDict(frozen=True)
 
     actor_id: int | None = None
     actor_type: PrincipalType
@@ -66,8 +65,7 @@ class AuthPrincipal(BaseModel):
         Raises 403 Forbidden if accessed by a machine/API Key principal.
         """
         if not self.is_user or self.actor_id is None:
-            raise BadRequestException(
-                message="Thao tác chỉ dành cho tài khoản người dùng cá nhân",
-                status_code=status.HTTP_403_FORBIDDEN,
+            raise ForbiddenError(
+                "Thao tác chỉ dành cho tài khoản người dùng cá nhân"
             )
         return self.actor_id

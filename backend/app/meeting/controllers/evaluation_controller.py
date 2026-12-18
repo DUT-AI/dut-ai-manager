@@ -1,14 +1,20 @@
+"""Thin FastAPI router for meeting evaluation endpoints."""
+
+from __future__ import annotations
+
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, status
 
 from app.core.deps import CurrentUser
 from app.core.permissions import MeetingPermission
-from app.meeting.application import (
-    GetMeetingEvaluationSummaryUseCase,
-    GetMeetingOverallEvaluationUseCase,
-    GetMyEvaluationResultUseCase,
-    SubmitMeetingOverallEvaluationUseCase,
-    SubmitTraineeEvaluationUseCase,
+from app.meeting.application.commands import (
+    SubmitMeetingOverallEvaluationCommandHandler,
+    SubmitTraineeEvaluationCommandHandler,
+)
+from app.meeting.application.queries import (
+    GetMeetingEvaluationSummaryQueryHandler,
+    GetMeetingOverallEvaluationQueryHandler,
+    GetMyEvaluationResultQueryHandler,
 )
 from app.meeting.schemas import (
     EvaluationResponse,
@@ -17,7 +23,8 @@ from app.meeting.schemas import (
     SubmitMeetingOverallEvaluationRequest,
     TraineeSubmitEvaluationRequest,
 )
-from app.shared.application.response import ApiResponse, BadRequestException
+from app.shared.application.response import ApiResponse
+from app.shared.domain.exceptions import ValidationDomainError
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -27,30 +34,35 @@ router = APIRouter(prefix="/meetings", tags=["Meetings"])
     response_model=ApiResponse[MeetingOverallEvaluationResponse],
     status_code=status.HTTP_201_CREATED,
 )
+@router.post(
+    "/{meeting_id}/overall-evaluation",
+    response_model=ApiResponse[MeetingOverallEvaluationResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 @inject
 async def submit_meeting_overall_evaluation(
     meeting_id: int,
     data: SubmitMeetingOverallEvaluationRequest,
-    uc: FromDishka[SubmitMeetingOverallEvaluationUseCase],
+    handler: FromDishka[SubmitMeetingOverallEvaluationCommandHandler],
     current_user: CurrentUser,
 ):
+    roles_lower = [r.lower() for r in current_user.role_names]
     is_admin = any(
-        r.lower() in ["admin", "superadmin", "leader", "manager"]
-        for r in (current_user.role_names or [])
+        r in {"admin", "superadmin", "leader", "manager"} for r in roles_lower
     ) or (
-        MeetingPermission.CREATE in (current_user.permissions or set())
-        or MeetingPermission.UPDATE in (current_user.permissions or set())
+        current_user.has_permission(MeetingPermission.CREATE)
+        or current_user.has_permission(MeetingPermission.UPDATE)
     )
-    result = await uc.execute(
+    result = await handler.execute(
         meeting_id=meeting_id,
         trainer_id=current_user.user_id,
-        scores_data=[s.model_dump() for s in data.scores],
-        general_feedback=data.general_feedback,
+        data=data,
         is_admin=is_admin,
     )
     return ApiResponse.success(
-        data=MeetingOverallEvaluationResponse.from_domain(result),
+        data=result,
         message="Đánh giá tổng thể buổi học thành công",
+        status_code=status.HTTP_201_CREATED,
     )
 
 
@@ -58,16 +70,18 @@ async def submit_meeting_overall_evaluation(
     "/{meeting_id}/evaluations/overall",
     response_model=ApiResponse[MeetingOverallEvaluationResponse | None],
 )
+@router.get(
+    "/{meeting_id}/overall-evaluation",
+    response_model=ApiResponse[MeetingOverallEvaluationResponse | None],
+)
 @inject
 async def get_meeting_overall_evaluation(
     meeting_id: int,
-    uc: FromDishka[GetMeetingOverallEvaluationUseCase],
+    handler: FromDishka[GetMeetingOverallEvaluationQueryHandler],
     _current_user: CurrentUser,
 ):
-    """Lấy đánh giá tổng thể của buổi học (Công khai cho toàn bộ thành viên)."""
-    result = await uc.execute(meeting_id=meeting_id)
-    data = MeetingOverallEvaluationResponse.from_domain(result) if result else None
-    return ApiResponse.success(data=data)
+    result = await handler.execute(meeting_id=meeting_id)
+    return ApiResponse.success(data=result)
 
 
 @router.post(
@@ -82,10 +96,9 @@ async def submit_trainer_evaluation(
     _current_user: CurrentUser,
     _data: dict | None = None,
 ):
-    """[DEPRECATED] Trainer gửi đánh giá cho 1 Trainee cụ thể trong buổi học."""
-    raise BadRequestException(
-        "Tính năng Giảng viên đánh giá từng cá nhân đã được loại bỏ. Vui lòng sử dụng Đánh giá tổng thể buổi học.",
-        status_code=status.HTTP_400_BAD_REQUEST,
+    raise ValidationDomainError(
+        "Tính năng Giảng viên đánh giá từng cá nhân đã được loại bỏ. "
+        "Vui lòng sử dụng Đánh giá tổng thể buổi học."
     )
 
 
@@ -94,27 +107,27 @@ async def submit_trainer_evaluation(
     response_model=ApiResponse[EvaluationResponse],
     status_code=status.HTTP_201_CREATED,
 )
+@router.post(
+    "/{meeting_id}/evaluations",
+    response_model=ApiResponse[EvaluationResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 @inject
 async def submit_trainee_evaluation(
     meeting_id: int,
     data: TraineeSubmitEvaluationRequest,
-    uc: FromDishka[SubmitTraineeEvaluationUseCase],
+    handler: FromDishka[SubmitTraineeEvaluationCommandHandler],
     current_user: CurrentUser,
 ):
-    """Trainee gửi đánh giá cho Trainer của buổi học (hỗ trợ ẩn danh)."""
-    result = await uc.execute(
+    result = await handler.execute(
         meeting_id=meeting_id,
         reviewer_id=current_user.user_id,
-        target_user_id=data.target_user_id,
-        scores_data=[s.model_dump() for s in data.scores],
-        is_anonymous=data.is_anonymous,
-        feedback_text=data.feedback_text,
+        data=data,
     )
     return ApiResponse.success(
-        data=EvaluationResponse.from_domain(
-            result, current_user_id=current_user.user_id
-        ),
+        data=result,
         message="Gửi đánh giá Trainer thành công",
+        status_code=status.HTTP_201_CREATED,
     )
 
 
@@ -125,11 +138,10 @@ async def submit_trainee_evaluation(
 @inject
 async def get_meeting_evaluation_summary(
     meeting_id: int,
-    uc: FromDishka[GetMeetingEvaluationSummaryUseCase],
+    handler: FromDishka[GetMeetingEvaluationSummaryQueryHandler],
     current_user: CurrentUser,
 ):
-    """Lấy báo cáo tổng hợp kết quả đánh giá của buổi học."""
-    summary = await uc.execute(
+    summary = await handler.execute(
         meeting_id=meeting_id, current_user_id=current_user.user_id
     )
     return ApiResponse.success(data=summary)
@@ -139,18 +151,20 @@ async def get_meeting_evaluation_summary(
     "/{meeting_id}/evaluations/my-result",
     response_model=ApiResponse[EvaluationResponse | None],
 )
+@router.get(
+    "/{meeting_id}/evaluations/me",
+    response_model=ApiResponse[EvaluationResponse | None],
+)
 @inject
 async def get_my_evaluation_result(
     meeting_id: int,
-    uc: FromDishka[GetMyEvaluationResultUseCase],
+    handler: FromDishka[GetMyEvaluationResultQueryHandler],
     current_user: CurrentUser,
 ):
-    """Trainee xem đánh giá nhận được (cần đánh giá Trainer trước)."""
-    result = await uc.execute(
+    result = await handler.execute(
         meeting_id=meeting_id, current_user_id=current_user.user_id
     )
-    data = EvaluationResponse.from_domain(result) if result else None
-    return ApiResponse.success(data=data)
+    return ApiResponse.success(data=result)
 
 
 __all__ = ["router"]

@@ -1,3 +1,5 @@
+"""Meeting participant entity — attendance state machine (pure domain)."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -16,13 +18,14 @@ from app.meeting.domain.value_objects import (
 )
 from app.shared.domain.base_entity import BaseAuditEntity
 from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.exceptions import ValidationDomainError
 
 if TYPE_CHECKING:
     from app.meeting.domain.meeting import Meeting
 
 
 class MeetingParticipant(BaseAuditEntity):
-    """Thành viên tham gia buổi họp (Domain Entity)"""
+    """One person's participation row inside a meeting."""
 
     user_id: int
     meeting_id: int | None = None
@@ -36,6 +39,8 @@ class MeetingParticipant(BaseAuditEntity):
     link_image: str | None = None
     check_in_event_id: str | None = None
     check_out_event_id: str | None = None
+    has_excused_absence: bool = False
+    excused_late_until: datetime | None = None
     user: UserRef | None = None
 
     @model_validator(mode="after")
@@ -55,7 +60,7 @@ class MeetingParticipant(BaseAuditEntity):
         image_url: str | None = None,
         event_id: str | None = None,
     ) -> tuple[bool, str, bool]:
-        """Record a check-in event via AttendancePolicy rules, preserving idempotency."""
+        """Record a check-in, preserving idempotency by event key and state."""
         check_in_time_utc = ensure_utc(check_in_time)
 
         if event_id is not None and self.check_in_event_id == event_id:
@@ -86,11 +91,8 @@ class MeetingParticipant(BaseAuditEntity):
                 False,
             )
 
-        if method in (
-            CheckInMethod.CARD,
-            CheckInMethod.FACE,
-        ) and not AttendancePolicy.is_within_check_in_window(
-            meeting, check_in_time_utc
+        if method in (CheckInMethod.CARD, CheckInMethod.FACE) and (
+            not AttendancePolicy.is_within_check_in_window(meeting, check_in_time_utc)
         ):
             return (
                 False,
@@ -122,15 +124,14 @@ class MeetingParticipant(BaseAuditEntity):
             PunctualityStatus.LATE_EXCUSED,
             PunctualityStatus.LATE_UNEXCUSED,
         )
-        msg = "Điểm danh thành công (đi trễ)" if is_late else "Điểm danh thành công"
-        return True, msg, is_late
+        message = "Điểm danh thành công (đi trễ)" if is_late else "Điểm danh thành công"
+        return True, message, is_late
 
     def record_check_out(
         self,
         check_out_time: datetime,
         event_id: str | None = None,
     ) -> tuple[bool, str]:
-        """Transition CHECKED_IN -> CHECKED_OUT while preserving punctuality and check-in metadata."""
         check_out_time_utc = ensure_utc(check_out_time)
 
         if event_id is not None and self.check_out_event_id == event_id:
@@ -146,7 +147,7 @@ class MeetingParticipant(BaseAuditEntity):
             return False, "Thành viên chưa check-in, không thể check-out"
 
         if check_out_time_utc < ensure_utc(self.check_in_at):
-            raise ValueError(
+            raise ValidationDomainError(
                 "Thời gian check-out không được nhỏ hơn thời gian check-in"
             )
 
@@ -166,7 +167,6 @@ class MeetingParticipant(BaseAuditEntity):
         meeting: Meeting,
         has_absence_permission: bool = False,
     ) -> None:
-        """Reset attendance to NOT_CHECKED_IN, clearing check-in metadata and manual override."""
         self.attendance_status = AttendanceStatus.NOT_CHECKED_IN
         self.check_in_at = None
         self.check_out_at = None
@@ -179,6 +179,7 @@ class MeetingParticipant(BaseAuditEntity):
             participant=self,
             meeting=meeting,
             has_absence_permission=has_absence_permission,
+            late_expected_arrival=self.excused_late_until,
         )
 
     def apply_manual_override(
@@ -191,7 +192,6 @@ class MeetingParticipant(BaseAuditEntity):
         has_absence_permission: bool = False,
         default_check_in_at: datetime | None = None,
     ) -> None:
-        """Apply an Admin/Trainer manual status update validated against AttendancePolicy."""
         AttendancePolicy.validate_status_combination(
             attendance_status, punctuality_status
         )
@@ -244,7 +244,7 @@ class MeetingParticipant(BaseAuditEntity):
                 ensure_utc(check_out_at) if check_out_at is not None else fallback_co
             )
             if resolved_co < resolved_ci:
-                raise ValueError(
+                raise ValidationDomainError(
                     "Thời gian check-out không được nhỏ hơn thời gian check-in"
                 )
             self.check_in_at = resolved_ci
@@ -256,13 +256,13 @@ class MeetingParticipant(BaseAuditEntity):
         self.punctuality_status = punctuality_status
         self.is_manual_override = True
 
-    def apply_permission_state(
+    def apply_excused_state(
         self,
         meeting: Meeting,
         has_absence_permission: bool,
         late_expected_arrival: datetime | None = None,
     ) -> PunctualityStatus:
-        """Synchronize punctuality_status with active permission requests via AttendancePolicy."""
+        """Synchronize punctuality after an excused-absence/late change."""
         if not self.is_manual_override:
             new_punctuality = AttendancePolicy.recompute_after_permission_change(
                 participant=self,
@@ -277,13 +277,15 @@ class MeetingParticipant(BaseAuditEntity):
             self.punctuality_status = new_punctuality
         return self.punctuality_status
 
+    # Backward-compatible alias for the legacy permission terminology.
+    apply_permission_state = apply_excused_state
+
     def finalize_attendance(
         self,
         meeting: Meeting,
         has_absence_permission: bool,
         late_expected_arrival: datetime | None = None,
     ) -> AttendanceFinalizationResult:
-        """Finalize attendance for the 23:59 reconciliation job, respecting manual overrides."""
         if self.is_manual_override:
             return AttendanceFinalizationResult(
                 skipped_by_manual_override=True,

@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
+from app.homework.domain.entity import HomeworkAssignee
 from app.homework.domain.ports import HomeworkAssigneeRepositoryPort
 from app.homework.domain.value_objects import (
     AssigneeUserInfo,
@@ -61,7 +62,7 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             if a.name:
                 self.set_user_info(a.user_id, a.name, a.avatar_url)
 
-    def sync_assignees(
+    async def sync_assignees(
         self,
         homework_id: int,
         assignee_ids: list[int] | None,
@@ -116,7 +117,7 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             f"Không thể gán học viên vào bài tập {homework_id} khi thiếu deadline"
         )
 
-    def assign_users(
+    async def assign_users(
         self,
         homework_id: int,
         user_ids: set[int] | list[int],
@@ -133,12 +134,12 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             else:
                 self._assignees[key] = clean_deadline
 
-    def get_user_deadline(
+    async def get_user_deadline(
         self, homework_id: int, user_id: int
     ) -> datetime | None:
         return self._assignees.get((homework_id, user_id))
 
-    def update_deadline(
+    async def update_deadline(
         self, homework_id: int, user_id: int, new_deadline: datetime
     ) -> bool:
         key = (homework_id, user_id)
@@ -147,7 +148,7 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             return True
         return False
 
-    def get_by_deadline_date(
+    async def get_by_deadline_date(
         self, target_date: date
     ) -> list[DueHomeworkAssignment]:
         results: list[DueHomeworkAssignment] = []
@@ -171,10 +172,46 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
                 )
         return results
 
-    def get_assigned_user_ids(self, homework_id: int) -> set[int]:
+    async def get_assigned_user_ids(self, homework_id: int) -> set[int]:
         return {uid for (hid, uid) in self._assignees if hid == homework_id}
 
-    def get_assignees_with_user_info(
+    async def get_by_homework(
+        self, homework_id: int
+    ) -> list[HomeworkAssignee]:
+        return [
+            HomeworkAssignee(
+                homework_id=homework_id,
+                user_id=uid,
+                deadline=dl,
+            )
+            for (hid, uid), dl in self._assignees.items()
+            if hid == homework_id
+        ]
+
+    async def get_assignees_by_homework(
+        self, homework_id: int
+    ) -> list[HomeworkAssignee]:
+        return await self.get_by_homework(homework_id)
+
+    async def get_assignee(
+        self, homework_id: int, user_id: int
+    ) -> HomeworkAssignee | None:
+        dl = self._assignees.get((homework_id, user_id))
+        if dl is None:
+            return None
+        return HomeworkAssignee(
+            homework_id=homework_id, user_id=user_id, deadline=dl
+        )
+
+    async def replace_assignees(
+        self, homework_id: int, assignees: list[HomeworkAssignee]
+    ) -> None:
+        for key in [k for k in self._assignees if k[0] == homework_id]:
+            del self._assignees[key]
+        for a in assignees:
+            self._assignees[(homework_id, a.user_id)] = ensure_utc(a.deadline)
+
+    async def get_assignees_with_user_info(
         self, homework_id: int
     ) -> list[AssigneeUserInfo]:
         res: list[AssigneeUserInfo] = []
@@ -191,10 +228,10 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
                 )
         return res
 
-    def get_assigned_homework_ids(self, user_id: int) -> list[int]:
+    async def get_assigned_homework_ids(self, user_id: int) -> list[int]:
         return [hid for (hid, uid) in self._assignees if uid == user_id]
 
-    def get_user_deadlines_for_homeworks(
+    async def get_user_deadlines_for_homeworks(
         self, homework_ids: list[int], user_id: int
     ) -> dict[int, datetime]:
         return {
@@ -203,17 +240,18 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             if (dl := self._assignees.get((hid, user_id))) is not None
         }
 
-    def get_min_deadlines_by_homework_ids(
+    async def get_min_deadlines_by_homework_ids(
         self, homework_ids: list[int]
     ) -> dict[int, datetime | None]:
         res: dict[int, datetime | None] = dict.fromkeys(homework_ids)
         for (hid, _uid), dl in self._assignees.items():
             if hid in res:
-                if res[hid] is None or dl < res[hid]:
+                current = res[hid]
+                if current is None or dl < current:
                     res[hid] = dl
         return res
 
-    def get_distinct_past_deadline_dates(
+    async def get_distinct_past_deadline_dates(
         self, before_date: date
     ) -> list[date]:
         dates = set()

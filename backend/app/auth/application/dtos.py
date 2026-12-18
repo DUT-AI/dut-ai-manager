@@ -1,73 +1,80 @@
-from typing import Literal
+"""Frozen Pydantic V2 DTOs for the ``auth`` module."""
 
-from pydantic import BaseModel, ConfigDict, EmailStr
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
-class LoginRequest(BaseModel):
-    """Login request schema"""
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class LoginRequest(_FrozenDto):
+    """Login request schema."""
 
     email: EmailStr
     password: str
 
 
-class ZaloPhoneLoginRequest(BaseModel):
-    """Zalo Mini App Phone Login schema"""
+class ZaloPhoneLoginRequest(_FrozenDto):
+    """Zalo Mini App Phone Login schema."""
 
     phone_token: str
     zalo_access_token: str | None = None
 
 
-class TokenResponse(BaseModel):
-    """Token response schema"""
+class TokenResponse(_FrozenDto):
+    """Token response schema."""
 
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
 
 
-class RefreshTokenRequest(BaseModel):
-    """Refresh token request schema"""
+class RefreshTokenRequest(_FrozenDto):
+    """Refresh token request schema."""
 
     refresh_token: str | None = None
 
 
-class ChangePasswordRequest(BaseModel):
-    """Change password request schema"""
+class ChangePasswordRequest(_FrozenDto):
+    """Change password request schema."""
 
     old_password: str
     new_password: str
     confirm_password: str
 
 
-class TokenPayloadResponse(BaseModel):
-    """Token payload response schema"""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    sub: int
-    name: str
-    roles: list[str] = []
-    avatar_url: str | None = ""
-    permissions: list[str] = []
-    type: Literal["access", "refresh"] = "access"
-    exp: int
-
-
-class UserReponseMe(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class UserReponseMe(_FrozenDto):
+    """Current user profile response (legacy-compatible name)."""
 
     id: int
-    is_deleted: bool
+    is_deleted: bool = False
     name: str
     email: str
-    status: str
+    status: str = "ACTIVE"
     avatar_url: str | None = None
     zalo_bot_id: str | None = None
-    role_names: list[str] = []
-    permissions: list[str]
+    role_names: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
 
 
-class ForgotPasswordRequest(BaseModel):
-    """Forgot password request schema"""
+UserResponseMe = UserReponseMe
+
+
+class ForgotPasswordRequest(_FrozenDto):
+    """Forgot password request schema."""
 
     email: EmailStr
+
+
+__all__ = [
+    "ChangePasswordRequest",
+    "ForgotPasswordRequest",
+    "LoginRequest",
+    "RefreshTokenRequest",
+    "TokenResponse",
+    "UserReponseMe",
+    "UserResponseMe",
+    "ZaloPhoneLoginRequest",
+]
