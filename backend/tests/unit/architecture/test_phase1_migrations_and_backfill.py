@@ -512,6 +512,16 @@ def test_phase1_upgrade_backfill_and_downgrade(
 
     with engine.begin() as connection:
         Base.metadata.create_all(connection)
+        # Phase 4 ORM models mirror the schema head (053), while this fixture
+        # seeds a revision-049 legacy database. Strip the columns introduced by
+        # migration 051 so the real Alembic upgrade can add them back cleanly.
+        connection.execute(text("ALTER TABLE meetings DROP COLUMN version"))
+        connection.execute(
+            text("ALTER TABLE meeting_participants DROP COLUMN has_excused_absence")
+        )
+        connection.execute(
+            text("ALTER TABLE meeting_participants DROP COLUMN excused_late_until")
+        )
         # The outbox table is created by migration 050 itself (and its ORM model
         # is now registered in metadata by the Phase 2 shared providers).
         connection.execute(text("DROP TABLE IF EXISTS outbox_events CASCADE"))

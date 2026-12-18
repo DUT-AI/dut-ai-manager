@@ -10,9 +10,9 @@ in Phases 3-6 once each module is migrated to the async core.
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dishka import make_async_container
+from dishka import AsyncContainer, make_async_container
 from dishka.integrations.fastapi import setup_dishka
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -55,20 +55,126 @@ async def lifespan(app: FastAPI):
     logger.info("👋 Gateway shutdown complete")
 
 
-def create_app() -> FastAPI:  # noqa: C901
-    setup_logging()
+async def _read_request_body(request: Request) -> str | None:
+    try:
+        body_bytes = await request.body()
+    except Exception:
+        return "<Could not read body>"
+    if not body_bytes:
+        return None
+    return body_bytes.decode()
 
-    app = FastAPI(
-        title="DUT AI Manager API",
-        description="API for DUT AI Manager",
-        version="1.0.0",
-        lifespan=lifespan,
-        docs_url="/api/v1/docs",
-        redoc_url="/api/v1/redoc",
-        openapi_url="/api/v1/openapi.json",
+
+async def _validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    logger.error(f"Validation error for {request.method} {request.url.path}")
+    logger.error(f"Error details: {redact_sensitive_data(exc.errors())}")
+
+    body = exc.body
+    if body is None:
+        body = await _read_request_body(request)
+    elif isinstance(body, bytes | bytearray):
+        body = bytes(body).decode(errors="replace")
+
+    logger.error(f"Request body: {redact_sensitive_data(body)}")
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "is_success": False,
+            "status_code": 422,
+            "message": "Dữ liệu không hợp lệ",
+            "data": exc.errors(),
+        },
     )
 
-    container = make_async_container(
+
+async def _bad_request_exception_handler(
+    request: Request, exc: BadRequestException
+) -> JSONResponse:
+    body = await _read_request_body(request)
+    if body is None:
+        body = "None"
+
+    logger.warning(
+        f"Validation error for {request.method} {request.url.path} "
+        f"with body {redact_sensitive_data(body)}"
+    )
+    logger.warning(f"Error details: {exc.message}")
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "is_success": False,
+            "status_code": exc.status_code,
+            "message": exc.message,
+            "data": exc.data,
+        },
+    )
+
+
+async def _domain_error_exception_handler(
+    request: Request, exc: DomainError
+) -> JSONResponse:
+    body = await _read_request_body(request)
+    if body is None:
+        body = "None"
+
+    logger.warning(
+        f"Domain error {exc.error_code} for {request.method} {request.url.path} "
+        f"with body {redact_sensitive_data(body)}"
+    )
+    logger.warning(f"Error details: {exc.message} | {exc.details}")
+
+    return JSONResponse(
+        status_code=get_http_status_for_domain_error(exc),
+        content={
+            "is_success": False,
+            "error_code": exc.error_code,
+            "message": exc.message,
+            "data": None,
+            "details": exc.details,
+        },
+    )
+
+
+async def _http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    logger.error(
+        f"HTTP {exc.status_code} error for {request.method} {request.url.path}"
+    )
+    logger.error(f"Error details: {exc.detail}")
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "is_success": False,
+            "status_code": exc.status_code,
+            "message": str(exc.detail),
+            "data": None,
+        },
+    )
+
+
+async def _exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.error(f"Unhandled exception for {request.method} {request.url.path}")
+    logger.exception(f"Error details: {exc}")
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "is_success": False,
+            "status_code": 500,
+            "message": "Đã xảy ra lỗi, liên hệ với admin",
+            "data": None,
+        },
+    )
+
+
+def _build_container() -> AsyncContainer:
+    return make_async_container(
         InfrastructureProvider(),
         UserProvider(),
         RbacProvider(),
@@ -78,8 +184,9 @@ def create_app() -> FastAPI:  # noqa: C901
         HomeworkProvider(),
         DutyProvider(),
     )
-    setup_dishka(container, app)
 
+
+def _register_routers(app: FastAPI) -> None:
     app.include_router(user_router, prefix="/api/v1")
     app.include_router(rbac_router, prefix="/api/v1")
     app.include_router(team_router, prefix="/api/v1")
@@ -88,6 +195,8 @@ def create_app() -> FastAPI:  # noqa: C901
     app.include_router(homework_router, prefix="/api/v1")
     app.include_router(duty_router, prefix="/api/v1")
 
+
+def _configure_middleware(app: FastAPI) -> None:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -107,6 +216,8 @@ def create_app() -> FastAPI:  # noqa: C901
         allow_headers=["*"],
     )
 
+
+def _mount_static_assets(app: FastAPI) -> None:
     assets_dir = Path(__file__).resolve().parent / "assets"
     if assets_dir.is_dir():
         app.mount(
@@ -115,113 +226,38 @@ def create_app() -> FastAPI:  # noqa: C901
             name="static_assets",
         )
 
-    @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request, exc):
-        logger.error(f"Validation error for {request.method} {request.url.path}")
-        logger.error(f"Error details: {redact_sensitive_data(exc.errors())}")
 
-        body = exc.body
-        if body is None:
-            try:
-                body_bytes = await request.body()
-                body = body_bytes.decode() if body_bytes else None
-            except Exception:
-                body = "<Could not read body>"
-        elif isinstance(body, bytes | bytearray):
-            body = bytes(body).decode(errors="replace")
+def _register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(
+        RequestValidationError, _validation_exception_handler
+    )
+    app.add_exception_handler(BadRequestException, _bad_request_exception_handler)
+    app.add_exception_handler(DomainError, _domain_error_exception_handler)
+    app.add_exception_handler(
+        StarletteHTTPException, _http_exception_handler
+    )
+    app.add_exception_handler(Exception, _exception_handler)
 
-        logger.error(f"Request body: {redact_sensitive_data(body)}")
 
-        return JSONResponse(
-            status_code=422,
-            content={
-                "is_success": False,
-                "status_code": 422,
-                "message": "Dữ liệu không hợp lệ",
-                "data": exc.errors(),
-            },
-        )
+def create_app() -> FastAPI:
+    setup_logging()
 
-    @app.exception_handler(BadRequestException)
-    async def bad_request_exception_handler(request, exc: BadRequestException):
-        try:
-            body_bytes = await request.body()
-            body = body_bytes.decode() if body_bytes else "None"
-        except Exception:
-            body = "<Could not read body>"
+    app = FastAPI(
+        title="DUT AI Manager API",
+        description="API for DUT AI Manager",
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url="/api/v1/docs",
+        redoc_url="/api/v1/redoc",
+        openapi_url="/api/v1/openapi.json",
+    )
 
-        logger.warning(
-            f"Validation error for {request.method} {request.url.path} "
-            f"with body {redact_sensitive_data(body)}"
-        )
-        logger.warning(f"Error details: {exc.message}")
-
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "is_success": False,
-                "status_code": exc.status_code,
-                "message": exc.message,
-                "data": exc.data,
-            },
-        )
-
-    @app.exception_handler(DomainError)
-    async def domain_error_exception_handler(request, exc: DomainError):
-        try:
-            body_bytes = await request.body()
-            body = body_bytes.decode() if body_bytes else "None"
-        except Exception:
-            body = "<Could not read body>"
-
-        logger.warning(
-            f"Domain error {exc.error_code} for {request.method} {request.url.path} "
-            f"with body {redact_sensitive_data(body)}"
-        )
-        logger.warning(f"Error details: {exc.message} | {exc.details}")
-
-        return JSONResponse(
-            status_code=get_http_status_for_domain_error(exc),
-            content={
-                "is_success": False,
-                "error_code": exc.error_code,
-                "message": exc.message,
-                "data": None,
-                "details": exc.details,
-            },
-        )
-
-    @app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(request, exc):
-        logger.error(
-            f"HTTP {exc.status_code} error for {request.method} {request.url.path}"
-        )
-        logger.error(f"Error details: {exc.detail}")
-
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "is_success": False,
-                "status_code": exc.status_code,
-                "message": str(exc.detail),
-                "data": None,
-            },
-        )
-
-    @app.exception_handler(Exception)
-    async def exception_handler(request, exc):
-        logger.error(f"Unhandled exception for {request.method} {request.url.path}")
-        logger.exception(f"Error details: {exc}")
-
-        return JSONResponse(
-            status_code=500,
-            content={
-                "is_success": False,
-                "status_code": 500,
-                "message": "Đã xảy ra lỗi, liên hệ với admin",
-                "data": None,
-            },
-        )
+    container = _build_container()
+    setup_dishka(container, app)
+    _register_routers(app)
+    _configure_middleware(app)
+    _mount_static_assets(app)
+    _register_exception_handlers(app)
 
     @app.get("/health")
     async def health_check():

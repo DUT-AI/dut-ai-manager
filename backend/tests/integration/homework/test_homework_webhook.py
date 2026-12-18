@@ -239,9 +239,9 @@ async def test_webhook_record_exercise_submission_with_details(
     )
 
     result = await use_case.execute(payload)
-    assert result["status"] == "recorded"
-    assert result["submission_id"] == 101
-    assert result["exercise_id"] == "uuid-ex-1"
+    assert result.status == "recorded"
+    assert result.submission_id == 101
+    assert result.exercise_id == "uuid-ex-1"
     mock_submission_repo.add_submission.assert_called_once()
     added_sub = mock_submission_repo.add_submission.call_args[0][0]
     assert added_sub.exercise_id == "uuid-ex-1"
@@ -299,9 +299,9 @@ async def test_webhook_update_existing_exercise_submission(
     )
 
     result = await use_case.execute(payload)
-    assert result["status"] == "updated"
-    assert result["submission_id"] == 101
-    assert result["exercise_id"] == "uuid-ex-1"
+    assert result.status == "updated"
+    assert result.submission_id == 101
+    assert result.exercise_id == "uuid-ex-1"
     mock_submission_repo.update_submission.assert_called_once()
 
 

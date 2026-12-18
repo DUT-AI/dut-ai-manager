@@ -16,7 +16,7 @@ from app.shared.domain.datetime_types import ensure_utc
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.shared.infrastructure.audio_utils import downsample_wav_to_16k_mono
 from app.shared.infrastructure.minio_service import MinioService
-from app.shared.infrastructure.tts_service import TTSService
+from app.shared.infrastructure.tts_service import TTSService, TTSServiceError
 from app.user.contracts import UserQueryPort
 
 
@@ -158,7 +158,13 @@ class CheckInWithCardCommandHandler:
                     raw_audio, target_rate=11025, target_bits=8, speed=1.0
                 )
             return raw_audio
-        except Exception as exc:  # noqa: BLE001 - TTS failure must not break check-in
+        except (
+            TTSServiceError,
+            OSError,
+            RuntimeError,
+            TimeoutError,
+            ValueError,
+        ) as exc:
             logger.error(f"Failed to synthesize speech for message '{text}': {exc}")
             return b""
 

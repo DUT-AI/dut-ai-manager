@@ -14,7 +14,7 @@ def parse_client_time_to_utc(client_time: str) -> datetime:
     """Parse an ISO client timestamp into UTC or raise ``ValidationDomainError``."""
     try:
         parsed = parse_datetime_to_utc(client_time)
-    except Exception as err:  # noqa: BLE001 - normalize parser failures
+    except (ValueError, TypeError) as err:
         raise ValidationDomainError(
             "Invalid occurred_at", details={"occurred_at": client_time}
         ) from err

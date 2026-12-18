@@ -102,16 +102,12 @@ class HomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
         self,
         homework_id: int,
         user_id: int,
-        submission_type: SubmissionType | str,
+        submission_type: SubmissionType,
         exercise_id: str | None = None,
         external_submission_id: str | None = None,
         submitted_at: datetime | None = None,
     ) -> HomeworkSubmissionEntity | None:
-        type_str = str(
-            submission_type.value
-            if hasattr(submission_type, "value")
-            else submission_type
-        ).upper()
+        type_str = submission_type.value.upper()
         if external_submission_id:
             clean_ext_id = str(external_submission_id).strip()
             stmt = select(HomeworkSubmissionModel).where(

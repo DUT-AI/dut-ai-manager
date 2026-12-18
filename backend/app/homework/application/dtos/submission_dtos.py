@@ -157,9 +157,6 @@ class HomeworkWebhookResponse(_FrozenModel):
     user_id: int | None = None
     exercise_id: str | None = None
 
-    def __getitem__(self, item: str) -> Any:
-        return getattr(self, item)
-
 
 class HomeworkSubmissionWebhookIn(_FrozenModel):
     lesson_slug: str = ""

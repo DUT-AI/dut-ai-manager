@@ -110,10 +110,10 @@
 
 ## Phase 6: Convergence
 
-- [ ] T034 Loại bỏ `# noqa: BLE001` trong `parse_client_time_to_utc` tại `backend/app/meeting/application/support.py` bằng cách bắt đúng nhóm ngoại lệ cụ thể `(ValueError, TypeError)` per Constitution XX (contradicts)
-- [ ] T035 Loại bỏ `# noqa: BLE001` trong khối tổng hợp âm thanh TTS tại `backend/app/meeting/application/commands/checkin_with_card.py` bằng cách bắt đúng ngoại lệ cụ thể (ví dụ `(OSError, RuntimeError, TimeoutError, ValueError)`) per Constitution XX (contradicts)
-- [ ] T036 Loại bỏ `# noqa: C901` khỏi `create_app()` tại `backend/app/main.py` bằng cách tách đăng ký exception handlers/middleware ra helper riêng per Constitution XX (contradicts)
-- [ ] T037 Loại bỏ `__getitem__` dùng `getattr(self, item)` và kiểu `Any` khỏi `HomeworkWebhookResponse` tại `backend/app/homework/application/dtos/submission_dtos.py` (cập nhật call sites dùng thuộc tính tường minh) per Constitution XIII (contradicts)
-- [ ] T038 Loại bỏ `hasattr(submission_type, "value")` trong `find_submission_match` tại `backend/app/homework/infrastructure/homework_submission_repository.py`, thay bằng kiểm tra kiểu tường minh `SubmissionType` per Constitution XIII (contradicts)
-- [ ] T039 Khởi động PostgreSQL/Docker và chạy lại `pytest tests/integration/phase4/ -v` (đảm bảo 0 `SKIPPED`, toàn bộ integration & concurrency tests pass trên PostgreSQL thật) per SC-001 & SC-003 (partial)
+- [X] T034 Loại bỏ `# noqa: BLE001` trong `parse_client_time_to_utc` tại `backend/app/meeting/application/support.py` bằng cách bắt đúng nhóm ngoại lệ cụ thể `(ValueError, TypeError)` per Constitution XX (contradicts)
+- [X] T035 Loại bỏ `# noqa: BLE001` trong khối tổng hợp âm thanh TTS tại `backend/app/meeting/application/commands/checkin_with_card.py` bằng cách bắt đúng ngoại lệ cụ thể (ví dụ `(OSError, RuntimeError, TimeoutError, ValueError)`) per Constitution XX (contradicts)
+- [X] T036 Loại bỏ `# noqa: C901` khỏi `create_app()` tại `backend/app/main.py` bằng cách tách đăng ký exception handlers/middleware ra helper riêng per Constitution XX (contradicts)
+- [X] T037 Loại bỏ `__getitem__` dùng `getattr(self, item)` và kiểu `Any` khỏi `HomeworkWebhookResponse` tại `backend/app/homework/application/dtos/submission_dtos.py` (cập nhật call sites dùng thuộc tính tường minh) per Constitution XIII (contradicts)
+- [X] T038 Loại bỏ `hasattr(submission_type, "value")` trong `find_submission_match` tại `backend/app/homework/infrastructure/homework_submission_repository.py`, thay bằng kiểm tra kiểu tường minh `SubmissionType` per Constitution XIII (contradicts)
+- [X] T039 Khởi động PostgreSQL/Docker và chạy lại `pytest tests/integration/phase4/ -v` (đảm bảo 0 `SKIPPED`, toàn bộ integration & concurrency tests pass trên PostgreSQL thật) per SC-001 & SC-003 (partial)
 
