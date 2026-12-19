@@ -1,14 +1,25 @@
-"""
-Unit tests for UUIDv7 generation, composable mixins, and optional soft-delete BaseRepository.
+"""UUIDv7 generation plus composable entity/ORM mixins.
+
+Phase 2 (``specs/079-phase2-async-core-outbox-worker`` task T021) deleted the
+legacy generic ``app.shared.infrastructure.base_repository.BaseRepository``, so
+the repository CRUD flows that used to live here are gone. The composable
+mixins themselves are still production code, so the checks kept here operate on
+the domain entity mixins, the ORM mixin column definitions, and direct
+SQLAlchemy sessions (no shared base repository).
 """
 
 import time
 from uuid import UUID
 
 import pytest
-from app.shared.infrastructure.base_repository import BaseRepository
-from sqlalchemy import Integer, String, create_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+from sqlalchemy import Integer, String, create_engine, select
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    Session,
+    mapped_column,
+    sessionmaker,
+)
 
 from app.shared.domain.base_entity import (
     BaseEntity,
@@ -45,7 +56,11 @@ class TransientLogEntity(BaseUuidEntity):
     message: str
 
 
-class TransientLogModel(SQLAlchemyUuidPrimaryKeyMixin, SQLAlchemyTimestampOnlyMixin, InMemoryBase):
+class TransientLogModel(
+    SQLAlchemyUuidPrimaryKeyMixin,
+    SQLAlchemyTimestampOnlyMixin,
+    InMemoryBase,
+):
     __tablename__ = "transient_logs"
     message: Mapped[str] = mapped_column(String)
 
@@ -95,7 +110,9 @@ class LegacyArticleEntity(BaseEntity):
     name: str
 
 
-class LegacyArticleModel(SQLAlchemyIntPrimaryKeyMixin, SQLAlchemyTimestampMixin, InMemoryBase):
+class LegacyArticleModel(
+    SQLAlchemyIntPrimaryKeyMixin, SQLAlchemyTimestampMixin, InMemoryBase
+):
     __tablename__ = "legacy_articles"
     name: Mapped[str] = mapped_column(String)
 
@@ -117,10 +134,10 @@ class LegacyArticleModel(SQLAlchemyIntPrimaryKeyMixin, SQLAlchemyTimestampMixin,
 
 @pytest.fixture
 def db_session():
-    """In-memory SQLite session for testing repository operations."""
+    """In-memory SQLite session for exercising the ORM mixin column contracts."""
     engine = create_engine("sqlite:///:memory:")
     InMemoryBase.metadata.create_all(engine)
-    with Session(engine) as session:
+    with sessionmaker(bind=engine, expire_on_commit=False)() as session:
         yield session
 
 
@@ -157,118 +174,142 @@ def test_uuid7_timestamp_precision():
 
 
 # ==============================================================================
-# Phase 2: User Story 1 - Flexible UUID Primary Key Support (MVP)
+# Phase 2: UUID primary key support (entity mixin + ORM mixin)
 # ==============================================================================
 
 
-def test_uuid_entity_and_model_crud(db_session: Session):
-    """Verify adding and getting entities with UUIDv7 primary keys."""
-    repo = BaseRepository(db_session, TransientLogModel)
-
+def test_uuid_entity_defaults_to_uuid7_primary_key():
+    """Domain entities built on ``BaseUuidEntity`` always own a UUIDv7 id."""
     entity = TransientLogEntity(message="System started")
     assert isinstance(entity.id, UUID)
     assert entity.id.version == 7
 
-    created = repo.add(entity)
-    assert created.id == entity.id
-    assert created.message == "System started"
 
-    # Query by UUID object
-    fetched = repo.get_by_id(created.id)
+def test_uuid_primary_key_mixin_column_contract():
+    """``SQLAlchemyUuidPrimaryKeyMixin`` declares a UUID primary key defaulting to uuid7."""
+    id_column = TransientLogModel.__table__.columns["id"]
+    assert id_column.primary_key is True
+    assert id_column.default is not None
+    generated = id_column.default.arg(None)
+    assert isinstance(generated, UUID)
+    assert generated.version == 7
+
+
+def test_uuid_entity_and_model_round_trip(db_session: Session):
+    """Verify adding and re-reading a row keeps the UUIDv7 primary key intact."""
+    entity = TransientLogEntity(message="System started")
+    model = TransientLogModel.from_entity(entity)
+    db_session.add(model)
+    db_session.flush()
+
+    fetched = db_session.get(TransientLogModel, entity.id)
     assert fetched is not None
-    assert fetched.id == created.id
+    assert fetched.id == entity.id
     assert fetched.message == "System started"
-
-    # Query by string UUID
-    fetched_by_str = repo.get_by_id(str(created.id))
-    assert fetched_by_str is not None
-    assert fetched_by_str.id == created.id
+    assert fetched.to_entity().id == entity.id
 
 
 # ==============================================================================
-# Phase 3: User Story 2 - Decoupled & Optional Soft-Deletion
+# Phase 3: Decoupled & optional soft-deletion
 # ==============================================================================
 
 
-def test_model_without_soft_delete_queries_and_deletion(db_session: Session):
-    """Verify models without is_deleted do not trigger is_deleted query filters and support hard_delete."""
-    repo = BaseRepository(db_session, TransientLogModel)
+def test_soft_delete_column_is_opt_in_per_model():
+    """Models composed without ``SQLAlchemySoftDeleteMixin`` expose no ``is_deleted``."""
+    assert "is_deleted" not in TransientLogModel.__table__.columns
+    assert "is_deleted" in ProjectModel.__table__.columns
 
-    log1 = repo.add(TransientLogEntity(message="log 1"))
-    log2 = repo.add(TransientLogEntity(message="log 2"))
+    log_columns = {column.name for column in TransientLogModel.__table__.columns}
+    assert {"created_at", "updated_at"} <= log_columns
 
-    # get_all should succeed without searching for is_deleted column
-    all_logs = repo.get_all()
-    assert len(all_logs) == 2
+    project_columns = {column.name for column in ProjectModel.__table__.columns}
+    assert {"created_at", "updated_at", "is_deleted"} <= project_columns
 
-    # get_paged should succeed without count(is_deleted)
-    paged_logs, total = repo.get_paged()
-    assert total == 2
-    assert len(paged_logs) == 2
 
-    # Calling soft_delete on model lacking is_deleted MUST raise NotImplementedError
-    with pytest.raises(NotImplementedError, match="does not support soft delete"):
-        repo.soft_delete(log1)
+def test_model_without_soft_delete_supports_hard_delete(db_session: Session):
+    """A model without ``is_deleted`` is removed physically by ``Session.delete``."""
+    log1 = TransientLogModel.from_entity(TransientLogEntity(message="log 1"))
+    log2 = TransientLogModel.from_entity(TransientLogEntity(message="log 2"))
+    db_session.add_all([log1, log2])
+    db_session.flush()
 
-    with pytest.raises(NotImplementedError, match="does not support soft delete"):
-        repo.delete_by_id(log1.id)
+    assert len(db_session.scalars(select(TransientLogModel)).all()) == 2
 
-    # Calling hard_delete permanently deletes the row
-    repo.hard_delete(log1)
-    assert repo.get_by_id(log1.id) is None
-    assert len(repo.get_all()) == 1
+    db_session.delete(log1)
+    db_session.flush()
 
-    repo.hard_delete_by_id(log2.id)
-    assert repo.get_by_id(log2.id) is None
-    assert len(repo.get_all()) == 0
+    assert db_session.get(TransientLogModel, log1.id) is None
+    remaining = db_session.scalars(select(TransientLogModel)).all()
+    assert len(remaining) == 1
+    assert remaining[0].id == log2.id
 
 
 def test_model_with_soft_delete_lifecycle(db_session: Session):
-    """Verify models with is_deleted properly hide records upon soft_delete and restore."""
-    repo = BaseRepository(db_session, ProjectModel)
+    """Models opting into ``SQLAlchemySoftDeleteMixin`` round-trip the flag."""
+    project = ProjectModel.from_entity(ProjectEntity(title="AI Platform"))
+    db_session.add(project)
+    db_session.flush()
 
-    project = repo.add(ProjectEntity(title="AI Platform"))
-    assert project.is_deleted is False
+    stored = db_session.get(ProjectModel, project.id)
+    assert stored is not None
+    assert stored.is_deleted is False
 
-    # Soft delete
-    repo.soft_delete(project)
+    stored.is_deleted = True
+    db_session.flush()
+    assert db_session.get(ProjectModel, project.id).is_deleted is True
 
-    # get_by_id returns None for soft-deleted record
-    assert repo.get_by_id(project.id) is None
+    visible = db_session.scalars(
+        select(ProjectModel).where(ProjectModel.is_deleted.is_(False))
+    ).all()
+    assert visible == []
 
-    # get_all does not include soft-deleted record
-    assert len(repo.get_all()) == 0
+    stored.is_deleted = False
+    db_session.flush()
+    assert (
+        db_session.scalars(
+            select(ProjectModel).where(ProjectModel.is_deleted.is_(False))
+        ).all()
+        == [stored]
+    )
 
-    # Can restore
-    restored = repo.restore(project)
-    assert restored.is_deleted is False
-    assert repo.get_by_id(project.id) is not None
-
-    # Hard delete removes it permanently
-    repo.hard_delete_by_id(project.id)
-    assert repo.get_by_id(project.id) is None
-    assert len(repo.get_all(deleted=True)) == 0
+    db_session.delete(stored)
+    db_session.flush()
+    assert db_session.get(ProjectModel, project.id) is None
 
 
 # ==============================================================================
-# Phase 4: User Story 3 - Backward Compatibility for Legacy Models
+# Phase 4: Backward compatibility for legacy models
 # ==============================================================================
 
 
 def test_legacy_model_backward_compatibility(db_session: Session):
-    """Verify legacy models with int IDs and composite TimestampMixin work seamlessly."""
-    repo = BaseRepository(db_session, LegacyArticleModel)
+    """Legacy int-PK models on the composite timestamp mixin keep audit + soft-delete."""
+    columns = LegacyArticleModel.__table__.columns
+    assert columns["id"].primary_key is True
+    assert "is_deleted" in columns
+    assert "created_by" in columns
+    assert "updated_by" in columns
 
-    article = repo.add(LegacyArticleEntity(name="Old Post"))
-    assert isinstance(article.id, int)
-    assert article.is_deleted is False
+    model = LegacyArticleModel.from_entity(LegacyArticleEntity(name="Old Post"))
+    db_session.add(model)
+    db_session.flush()
 
-    # Soft delete works via delete_by_id
-    success = repo.delete_by_id(article.id)
-    assert success is True
-    assert repo.get_by_id(article.id) is None
+    assert isinstance(model.id, int)
+    assert model.is_deleted is False
 
-    # Can include deleted
-    deleted_articles = repo.get_all(deleted=True)
-    assert len(deleted_articles) == 1
-    assert deleted_articles[0].id == article.id
+    model.is_deleted = True
+    db_session.flush()
+
+    entity = model.to_entity()
+    assert entity.id == model.id
+    assert entity.is_deleted is True
+
+    active = db_session.scalars(
+        select(LegacyArticleModel).where(LegacyArticleModel.is_deleted.is_(False))
+    ).all()
+    assert active == []
+
+    deleted = db_session.scalars(
+        select(LegacyArticleModel).where(LegacyArticleModel.is_deleted.is_(True))
+    ).all()
+    assert [row.id for row in deleted] == [model.id]

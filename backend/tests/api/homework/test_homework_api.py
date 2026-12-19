@@ -54,8 +54,9 @@ def test_homework(admin_client, mock_current_user):
         "requires_game": True,
         "assignee_ids": [mock_current_user.id],
     }
+    # POST /api/v1/homeworks hiện trả 201 Created (controller status_code=201)
     res = admin_client.post("/api/v1/homeworks", json=payload)
-    assert res.status_code == 200
+    assert res.status_code == 201
     hw_data = res.json()["data"]
     hw_id = hw_data["id"]
 
@@ -131,7 +132,9 @@ def test_get_my_homework_detail_not_found(admin_client):
     new_callable=AsyncMock,
     return_value=[],
 )
-def test_sync_my_unsubmitted_homeworks_success(_mock_game, _mock_coding, admin_client, test_homework):
+def test_sync_my_unsubmitted_homeworks_success(
+    _mock_game, _mock_coding, admin_client, test_homework
+):
     """Học viên chủ động đồng bộ nhanh các bài tập chưa hoàn thành của mình."""
     res = admin_client.post("/api/v1/homeworks/me/sync")
     assert res.status_code == 200
@@ -222,7 +225,7 @@ def test_create_homework_as_admin_success(admin_client, mock_current_user):
         "assignee_ids": [mock_current_user.id],
     }
     res = admin_client.post("/api/v1/homeworks", json=payload)
-    assert res.status_code == 200
+    assert res.status_code == 201
     data = res.json()
     assert data["is_success"] is True
     assert data["data"]["title"] == "Admin Created Homework"

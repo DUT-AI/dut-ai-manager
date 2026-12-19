@@ -1,6 +1,6 @@
 from datetime import date
 
-from app.billing.application.use_cases import QRGenerator
+from app.billing.application.qr_generator import QRGenerator
 
 from app.billing.domain.entity import (
     Invoice,

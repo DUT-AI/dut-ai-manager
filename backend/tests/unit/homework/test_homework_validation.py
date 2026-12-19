@@ -1,22 +1,29 @@
 """
 Unit test suite for Homework creation and update validation against Quiz API.
 Uses In-Memory Fake Repositories (Zero-Mock for persistence layer).
+Validation failures are raised as ``app.shared.domain.exceptions.ValidationDomainError``
+(same Vietnamese messages as the legacy BadRequestException path).
 """
 
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app.homework.application.create_homework_use_case import CreateHomeworkUseCase
-from app.homework.application.update_homework_use_case import UpdateHomeworkUseCase
 
+from app.homework.application.commands import (
+    CreateHomeworkCommandHandler,
+    UpdateHomeworkCommandHandler,
+)
 from app.homework.application.dtos import HomeworkCreate, HomeworkUpdate
 from app.homework.domain.entity import Homework, HomeworkSubmission, SubmissionType
-from app.shared.application.response import BadRequestException
-from tests.fixtures.homework_fixtures import (
-    FakeQuizApiClient,
+from app.homework.infrastructure.in_memory import (
     InMemoryHomeworkAssigneeRepository,
     InMemoryHomeworkExerciseRepository,
     InMemoryHomeworkRepository,
+)
+from app.shared.domain.exceptions import ValidationDomainError
+from tests.fixtures.async_uow import FakeAsyncUnitOfWork
+from tests.fixtures.homework_fixtures import (
+    FakeQuizApiClient,
     make_exercise,
 )
 
@@ -27,12 +34,14 @@ async def test_create_homework_rejects_when_no_options_selected(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
-    use_case = CreateHomeworkUseCase(
+    use_case = CreateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     data = HomeworkCreate(
@@ -43,11 +52,11 @@ async def test_create_homework_rejects_when_no_options_selected(
         requires_game=False,
     )
 
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ValidationDomainError) as exc_info:
         await use_case.execute(data)
 
     assert "Vui lòng chọn ít nhất một yêu cầu" in str(exc_info.value)
-    assert in_memory_homework_repo.get_all() == []
+    assert await in_memory_homework_repo.get_all() == []
 
 
 @pytest.mark.asyncio
@@ -56,13 +65,15 @@ async def test_create_homework_rejects_when_lesson_not_found_on_quiz(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
-    fake_quiz_api.set_lesson_metadata("lesson-khong-ton-tai", None)  # type: ignore
-    use_case = CreateHomeworkUseCase(
+    fake_quiz_api.set_lesson_metadata("lesson-khong-ton-tai", None)  # type: ignore[arg-type]
+    use_case = CreateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     data = HomeworkCreate(
@@ -73,11 +84,11 @@ async def test_create_homework_rejects_when_lesson_not_found_on_quiz(
         requires_game=False,
     )
 
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ValidationDomainError) as exc_info:
         await use_case.execute(data)
 
     assert "không tồn tại trên hệ thống Quiz" in str(exc_info.value)
-    assert in_memory_homework_repo.get_all() == []
+    assert await in_memory_homework_repo.get_all() == []
 
 
 @pytest.mark.asyncio
@@ -86,6 +97,7 @@ async def test_create_homework_rejects_when_coding_not_available(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
     fake_quiz_api.set_lesson_metadata(
         "batch-norm",
@@ -99,11 +111,12 @@ async def test_create_homework_rejects_when_coding_not_available(
             "is_ready": True,
         },
     )
-    use_case = CreateHomeworkUseCase(
+    use_case = CreateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     data = HomeworkCreate(
@@ -114,12 +127,12 @@ async def test_create_homework_rejects_when_coding_not_available(
         requires_game=False,
     )
 
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ValidationDomainError) as exc_info:
         await use_case.execute(data)
 
     assert "chưa có bài tập coding" in str(exc_info.value)
     assert "Batch Normalization" in str(exc_info.value)
-    assert in_memory_homework_repo.get_all() == []
+    assert await in_memory_homework_repo.get_all() == []
 
 
 @pytest.mark.asyncio
@@ -128,6 +141,7 @@ async def test_create_homework_rejects_when_game_not_available(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
     fake_quiz_api.set_lesson_metadata(
         "resnet-intro",
@@ -141,11 +155,12 @@ async def test_create_homework_rejects_when_game_not_available(
             "is_ready": True,
         },
     )
-    use_case = CreateHomeworkUseCase(
+    use_case = CreateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     data = HomeworkCreate(
@@ -156,12 +171,12 @@ async def test_create_homework_rejects_when_game_not_available(
         requires_game=True,
     )
 
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ValidationDomainError) as exc_info:
         await use_case.execute(data)
 
     assert "chưa có câu hỏi game" in str(exc_info.value)
     assert "Giới thiệu ResNet" in str(exc_info.value)
-    assert in_memory_homework_repo.get_all() == []
+    assert await in_memory_homework_repo.get_all() == []
 
 
 @pytest.mark.asyncio
@@ -170,6 +185,7 @@ async def test_create_homework_success_initializes_official_exercises(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
     """Tạo bài tập thành công và khởi tạo ngay danh mục homework_exercises chính thức."""
     fake_quiz_api.set_lesson_metadata(
@@ -191,11 +207,12 @@ async def test_create_homework_success_initializes_official_exercises(
             {"id": "unet-ex-2", "title": "Decoder"},
         ],
     )
-    use_case = CreateHomeworkUseCase(
+    use_case = CreateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     dl = datetime.now(UTC) + timedelta(days=7)
@@ -213,8 +230,8 @@ async def test_create_homework_success_initializes_official_exercises(
     assert saved.title == "UNet Project"
     assert saved.slug == "unet-01"
     assert saved.last_synced_at is not None
-    assert in_memory_assignee_repo.get_assigned_user_ids(saved.id) == {1, 2, 3}
-    active_exs = in_memory_exercise_repo.get_active_by_homework(saved.id)
+    assert await in_memory_assignee_repo.get_assigned_user_ids(saved.id) == {1, 2, 3}
+    active_exs = await in_memory_exercise_repo.get_active_by_homework(saved.id)
     assert [e.exercise_id for e in active_exs] == ["unet-ex-1", "unet-ex-2"]
 
 
@@ -224,8 +241,9 @@ async def test_update_homework_validation(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
-    in_memory_homework_repo.save(
+    await in_memory_homework_repo.save(
         Homework(
             id=1,
             title="Old title",
@@ -245,14 +263,15 @@ async def test_update_homework_validation(
         },
     )
 
-    use_case = UpdateHomeworkUseCase(
+    use_case = UpdateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
-    with pytest.raises(BadRequestException) as exc_info:
+    with pytest.raises(ValidationDomainError) as exc_info:
         await use_case.execute(
             homework_id=1,
             data=HomeworkUpdate(
@@ -270,8 +289,9 @@ async def test_update_homework_uncheck_game_success(
     in_memory_assignee_repo: InMemoryHomeworkAssigneeRepository,
     in_memory_exercise_repo: InMemoryHomeworkExerciseRepository,
     fake_quiz_api: FakeQuizApiClient,
+    fake_uow: FakeAsyncUnitOfWork,
 ):
-    in_memory_homework_repo.save(
+    await in_memory_homework_repo.save(
         Homework(
             id=1,
             title="Existing HW",
@@ -292,11 +312,12 @@ async def test_update_homework_uncheck_game_success(
     )
     fake_quiz_api.set_lesson_exercises("test-slug", [{"id": "ex-1", "title": "Ex 1"}])
 
-    use_case = UpdateHomeworkUseCase(
+    use_case = UpdateHomeworkCommandHandler(
         homework_repo=in_memory_homework_repo,
-        homework_assignee_repo=in_memory_assignee_repo,
-        homework_exercise_repo=in_memory_exercise_repo,
-        quiz_api=fake_quiz_api,  # type: ignore
+        assignee_repo=in_memory_assignee_repo,
+        exercise_repo=in_memory_exercise_repo,
+        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        uow=fake_uow,
     )
 
     result = await use_case.execute(
@@ -306,11 +327,14 @@ async def test_update_homework_uncheck_game_success(
 
     assert result.requires_game is False
     assert result.requires_coding is True
-    assert [e.exercise_id for e in in_memory_exercise_repo.get_active_by_homework(1)] == ["ex-1"]
+    active = await in_memory_exercise_repo.get_active_by_homework(1)
+    assert [e.exercise_id for e in active] == ["ex-1"]
 
 
 def test_evaluate_submissions_partial_coding():
-    hw = Homework(id=1, title="Bài tập con test", requires_coding=True, requires_game=False)
+    hw = Homework(
+        id=1, title="Bài tập con test", requires_coding=True, requires_game=False
+    )
     submissions = [
         HomeworkSubmission(
             id=1,
@@ -324,7 +348,10 @@ def test_evaluate_submissions_partial_coding():
     ]
     eval_result = hw.evaluate_submissions(
         submissions,
-        required_exercises=[make_exercise(1, "ex-1", order_index=1), make_exercise(1, "ex-2", order_index=2)],
+        required_exercises=[
+            make_exercise(1, "ex-1", order_index=1),
+            make_exercise(1, "ex-2", order_index=2),
+        ],
     )
     assert eval_result.is_submitted is False
     assert eval_result.coding_submitted is False
@@ -335,7 +362,9 @@ def test_evaluate_submissions_partial_coding():
 
 
 def test_evaluate_submissions_full_coding():
-    hw = Homework(id=1, title="Bài tập con test", requires_coding=True, requires_game=False)
+    hw = Homework(
+        id=1, title="Bài tập con test", requires_coding=True, requires_game=False
+    )
     submissions = [
         HomeworkSubmission(
             id=1,
@@ -358,7 +387,10 @@ def test_evaluate_submissions_full_coding():
     ]
     eval_result = hw.evaluate_submissions(
         submissions,
-        required_exercises=[make_exercise(1, "ex-1", order_index=1), make_exercise(1, "ex-2", order_index=2)],
+        required_exercises=[
+            make_exercise(1, "ex-1", order_index=1),
+            make_exercise(1, "ex-2", order_index=2),
+        ],
     )
     assert eval_result.is_submitted is True
     assert eval_result.coding_submitted is True

@@ -5,7 +5,6 @@ and evaluation endpoints for both success and error branches (401, 403, 404, 422
 """
 
 import io
-import json
 import uuid
 from collections.abc import Callable, Generator
 from datetime import UTC, datetime, timedelta
@@ -393,7 +392,9 @@ def test_check_in_with_card_success_flow(
     assert "X-Message" in res1.headers
     assert "diem danh thanh cong" in res1.headers["X-Message"]
 
-    detail_res = admin_client.get(f"/api/v1/meetings/{active_meeting_for_checkin['id']}")
+    detail_res = admin_client.get(
+        f"/api/v1/meetings/{active_meeting_for_checkin['id']}"
+    )
     assert detail_res.status_code == 200
     trainers = detail_res.json()["data"]["trainers"]
     me = next(p for p in trainers if p["user_id"] == mock_current_user.id)
@@ -562,8 +563,12 @@ def test_check_in_form_success(
     assert isinstance(res_data["data"], list)
 
 
-def test_check_out_not_checked_in_returns_400(admin_client, temp_user_factory):
-    """Chưa check-in mà thực hiện check-out trả về lỗi 400 Bad Request."""
+def test_check_out_not_checked_in_returns_404(admin_client, temp_user_factory):
+    """Chưa check-in mà check-out: handler raise EntityNotFoundError -> 404.
+
+    (Hợp đồng hiện tại của POST /meetings/check-out trong CheckOutCommandHandler:
+    không tìm thấy participation đang CHECKED_IN => 404 ENTITY_NOT_FOUND.)
+    """
     target_uid = temp_user_factory("User No Checkin", "no_checkin", None)
 
     payload = {
@@ -571,9 +576,11 @@ def test_check_out_not_checked_in_returns_400(admin_client, temp_user_factory):
         "client_time": datetime.now().isoformat(),
     }
     res = admin_client.post("/api/v1/meetings/check-out", json=payload)
-    assert res.status_code == 400
-    err_text = res.json().get("message") or res.json().get("detail") or ""
+    assert res.status_code == 404
+    body = res.json()
+    err_text = body.get("message") or body.get("detail") or ""
     assert "Không tìm thấy buổi họp nào đang tham gia" in err_text
+    assert body.get("error_code") == "ENTITY_NOT_FOUND"
 
 
 def test_check_out_success(admin_client, mock_current_user, active_meeting_for_checkin):
@@ -902,10 +909,16 @@ def test_assigned_trainer_has_full_management_and_evaluation_permission(
         admin_client.delete(f"/api/v1/meetings/{meeting_id}")
 
 
-def test_meeting_detail_pending_permission_and_batch_check_in(
+def test_meeting_detail_excused_late_and_batch_check_in(
     admin_client, member_client, member_user, temp_user_factory, db_session
 ):
-    """GET /meetings/{id} trả về đơn LATE chờ và POST batch-check-in cập nhật đúng."""
+    """Đơn LATE (auto-approve) sets excused_late_until on roster; batch-check-in đúng.
+
+    Tính năng cũ "pending_permission_category/expected_arrival_time" đã bị gỡ khỏi
+    MeetingDetailResponse (không còn trong app/**). Hợp đồng hiện tại: gửi đơn LATE
+    qua POST /api/v1/permissions tự động duyệt và ghi ``excused_late_until`` vào
+    participant (LateStrategy.on_created -> MeetingEnrollmentPort).
+    """
     other_trainer_uid = get_or_create_secondary_user(db_session, member_user.id)
     u_normal = temp_user_factory("Batch Normal", "batch_normal", None)
     u_absent = temp_user_factory("Batch Absent", "batch_absent", None)
@@ -925,7 +938,7 @@ def test_meeting_detail_pending_permission_and_batch_check_in(
             "require_check_in": True,
             "enable_evaluation": False,
             "trainer_ids": [other_trainer_uid],
-            "trainee_ids": [u_normal, u_absent, u_late],
+            "trainee_ids": [u_normal, u_absent, u_late, member_user.id],
         },
     )
     assert create_res.status_code == 201
@@ -950,44 +963,36 @@ def test_meeting_detail_pending_permission_and_batch_check_in(
         )
         assert absent_res.status_code == 200
 
-        # Tạo đơn LATE đang hiệu lực cho u_late
-        late_payload = json.dumps(
-            {
+        # member_user gửi đơn LATE qua API (tự động duyệt, cập nhật roster meeting)
+        late_res = member_client.post(
+            "/api/v1/permissions",
+            json={
                 "category": "LATE",
+                "note": "Xin đi trễ 20p",
                 "meeting_id": mid,
                 "start_time": expected_arrival.isoformat(),
-            }
+            },
         )
-        perm_row = db_session.execute(
-            text(
-                "INSERT INTO permission_requests "
-                "(category, note, payload, is_deleted, created_by, created_at, updated_at) "
-                "VALUES ('LATE', 'Xin đi trễ 20p', CAST(:payload AS json), false, :uid, NOW(), NOW()) "
-                "RETURNING id"
-            ),
-            {"payload": late_payload, "uid": u_late},
-        ).fetchone()
-        db_session.commit()
-        assert perm_row is not None
-        perm_id = perm_row[0]
+        assert late_res.status_code == 201
+        perm_id = late_res.json()["data"]["id"]
 
-        # Kiểm tra GET /meetings/{id} trả về đầy đủ 2-dim fields + pending LATE metadata
+        # Kiểm tra GET /meetings/{id}: participant có đơn LATE có excused_late_until
         detail_res = admin_client.get(f"/api/v1/meetings/{mid}")
         assert detail_res.status_code == 200
         detail_data = detail_res.json()["data"]
         trainees_by_uid = {p["user_id"]: p for p in detail_data["trainees"]}
 
-        late_p = trainees_by_uid[u_late]
+        late_p = trainees_by_uid[member_user.id]
         assert late_p["attendance_status"] == "NOT_CHECKED_IN"
         assert late_p["punctuality_status"] == "PENDING"
         assert late_p["check_in_method"] is None
         assert late_p["is_manual_override"] is False
-        assert late_p["pending_permission_category"] == "LATE"
-        assert late_p["expected_arrival_time"] is not None
+        assert late_p["has_excused_absence"] is False
+        assert datetime.fromisoformat(late_p["excused_late_until"]) == expected_arrival
 
-        normal_p = trainees_by_uid[u_normal]
-        assert normal_p["pending_permission_category"] is None
-        assert normal_p["expected_arrival_time"] is None
+        no_perm_p = trainees_by_uid[u_late]
+        assert no_perm_p["has_excused_absence"] is False
+        assert no_perm_p["excused_late_until"] is None
 
         # Member không sở hữu meeting bị chặn 403
         forbidden_res = member_client.post(
@@ -1004,7 +1009,7 @@ def test_meeting_detail_pending_permission_and_batch_check_in(
         assert batch_res.status_code == 200
         batch_data = batch_res.json()["data"]
         checked_uids = {p["user_id"] for p in batch_data}
-        assert {other_trainer_uid, u_normal, u_late} == checked_uids
+        assert {other_trainer_uid, u_normal, u_late, member_user.id} == checked_uids
         assert u_absent not in checked_uids
         for p in batch_data:
             assert p["attendance_status"] == "CHECKED_IN"
@@ -1021,6 +1026,10 @@ def test_meeting_detail_pending_permission_and_batch_check_in(
         assert after_by_uid[u_late]["check_in_method"] == "ADMIN"
     finally:
         if perm_id is not None:
+            member_client.post(
+                f"/api/v1/permissions/{perm_id}/cancel",
+                json={"cancel_reason": "Dọn dẹp test API meeting"},
+            )
             db_session.execute(
                 text("DELETE FROM permission_requests WHERE id = :pid"),
                 {"pid": perm_id},

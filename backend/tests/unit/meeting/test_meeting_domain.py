@@ -11,6 +11,7 @@ from app.meeting.domain.entity import (
     PunctualityStatus,
 )
 from app.shared.domain.datetime_types import format_user_time_with_offset
+from app.shared.domain.exceptions import ValidationDomainError
 
 
 def _make_meeting(
@@ -134,7 +135,9 @@ def test_validate_status_combination_matrix(
             attendance_status, punctuality_status
         )
     else:
-        with pytest.raises(ValueError, match="Tổ hợp trạng thái không hợp lệ"):
+        with pytest.raises(
+            ValidationDomainError, match="Tổ hợp trạng thái không hợp lệ"
+        ):
             AttendancePolicy.validate_status_combination(
                 attendance_status, punctuality_status
             )
@@ -402,7 +405,7 @@ def test_participant_record_check_out_before_check_in_raises() -> None:
         check_in_method=CheckInMethod.CARD,
         check_in_at=check_in_time,
     )
-    with pytest.raises(ValueError, match="check-out"):
+    with pytest.raises(ValidationDomainError, match="check-out"):
         participant.record_check_out(
             check_out_time=check_in_time - timedelta(minutes=1)
         )
@@ -425,7 +428,7 @@ def test_participant_manual_override_and_reset() -> None:
     assert participant.is_manual_override is True
 
     # Invalid combination rejected
-    with pytest.raises(ValueError, match="Tổ hợp trạng thái không hợp lệ"):
+    with pytest.raises(ValidationDomainError, match="Tổ hợp trạng thái không hợp lệ"):
         participant.apply_manual_override(
             meeting=meeting,
             attendance_status=AttendanceStatus.CHECKED_IN,
@@ -507,6 +510,7 @@ def test_meeting_is_late_and_calculate_available_seats() -> None:
         user_id=2,
         attendance_status=AttendanceStatus.NOT_CHECKED_IN,
         punctuality_status=PunctualityStatus.ABSENT_EXCUSED,
+        has_excused_absence=True,
     )
     p3 = MeetingParticipant(id=3, meeting_id=10, user_id=3)
     meeting = _make_meeting(start_time=start, participants=[p1, p2, p3])
@@ -514,5 +518,6 @@ def test_meeting_is_late_and_calculate_available_seats() -> None:
     assert meeting.is_late(start + timedelta(minutes=5)) is False
     assert meeting.is_late(start + timedelta(minutes=6)) is True
 
-    # p2 excluded by punctuality_status=ABSENT_EXCUSED, p3 excluded by absence_user_ids
+    # Current contract: p2 releases its seat via has_excused_absence,
+    # p3 is excluded through the absence_user_ids projection argument.
     assert meeting.calculate_available_seats(max_seats=10, absence_user_ids={3}) == 9

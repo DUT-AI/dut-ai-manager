@@ -30,12 +30,14 @@ def test_get_daily_summary_unauthenticated_returns_401(unauth_client):
 
 
 def test_get_monthly_stats_success(api_client):
-    """Lấy danh sách các ngày có hoạt động trong tháng."""
+    """Lấy thống kê hoạt động tháng: MonthlyStatsDto {month, year, activity_dates}."""
     res = api_client.get("/api/v1/reports/monthly-stats?month=10&year=2026")
     assert res.status_code == 200
     data = res.json()
     assert data["is_success"] is True
-    assert isinstance(data["data"], list)
+    assert data["data"]["month"] == 10
+    assert data["data"]["year"] == 2026
+    assert isinstance(data["data"]["activity_dates"], list)
 
 
 def test_get_dashboard_overview_success(api_client):
@@ -80,21 +82,24 @@ def test_get_current_title_success(api_client, mock_current_user):
 
 
 def test_get_participation_analysis_success(api_client, mock_current_user):
-    """Lấy phân tích tỉ lệ tham gia sinh hoạt."""
+    """Phân tích tỉ lệ tham gia: GET /reports/participation?user_id=... (list)."""
     res = api_client.get(
-        f"/api/v1/reports/users/{mock_current_user.id}/participation?month=10&year=2026"
+        "/api/v1/reports/participation"
+        f"?month=10&year=2026&user_id={mock_current_user.id}"
     )
     assert res.status_code == 200
     data = res.json()
     assert data["is_success"] is True
+    assert isinstance(data["data"], list)
 
 
 def test_get_participation_leaderboard_success(api_client):
-    """Lấy bảng xếp hạng tham gia sinh hoạt."""
-    res = api_client.get("/api/v1/reports/participation/leaderboard?month=10&year=2026")
+    """Bảng xếp hạng tham gia: GET /reports/leaderboard?month&year (list)."""
+    res = api_client.get("/api/v1/reports/leaderboard?month=10&year=2026")
     assert res.status_code == 200
     data = res.json()
     assert data["is_success"] is True
+    assert isinstance(data["data"], list)
 
 
 def test_get_activity_trend_success(api_client):
