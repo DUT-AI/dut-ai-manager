@@ -11,7 +11,8 @@ from app.homework.application.dtos.common import (
     ExerciseSummaryDTO,
     _FrozenModel,
 )
-from app.homework.domain.entity import HomeworkSubmission, SubmissionType
+from app.homework.domain.submission import HomeworkSubmission
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,

@@ -9,7 +9,6 @@ Create Date: 2026-04-01
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -24,7 +23,7 @@ def upgrade() -> None:
         "users",
         sa.Column(
             "check_in_card_code",
-            sqlmodel.sql.sqltypes.AutoString(length=64),
+            sa.String(length=64),
             nullable=True,
         ),
     )

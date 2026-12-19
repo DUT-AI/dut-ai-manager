@@ -9,11 +9,11 @@ from pydantic import BaseModel
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.homework.domain.entity import (
+from app.homework.domain.ports import HomeworkSubmissionRepositoryPort
+from app.homework.domain.submission import (
     HomeworkSubmission as HomeworkSubmissionEntity,
 )
-from app.homework.domain.entity import SubmissionType
-from app.homework.domain.ports import HomeworkSubmissionRepositoryPort
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,

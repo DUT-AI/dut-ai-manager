@@ -9,7 +9,6 @@ Create Date: 2026-02-25 21:21:18.955579
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 from sqlalchemy.dialects import postgresql
 
 from alembic import op
@@ -30,13 +29,13 @@ def upgrade() -> None:
     op.add_column(
         "users",
         sa.Column(
-            "zalo_bot_id", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=True
+            "zalo_bot_id", sa.String(length=255), nullable=True
         ),
     )
     op.add_column(
         "users",
         sa.Column(
-            "zalo_bind_code", sqlmodel.sql.sqltypes.AutoString(length=10), nullable=True
+            "zalo_bind_code", sa.String(length=10), nullable=True
         ),
     )
     op.create_index(

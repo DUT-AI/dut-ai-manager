@@ -2,7 +2,7 @@
 Base domain entity using Pydantic BaseModel.
 
 Domain entities are PURE — they must NOT import from infrastructure layers
-(sqlmodel, sqlalchemy, fastapi, etc.).
+(sqlalchemy, fastapi, etc.).
 
 Supports:
 - BaseGenericEntity[TId]: Generic ID entity with UTC timestamps (no soft-delete).

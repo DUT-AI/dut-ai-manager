@@ -1,10 +1,12 @@
 """FastAPI Gateway v2 (Phase 2 async core).
 
-The HTTP process is now a thin gateway: it only wires the transport-agnostic
-``InfrastructureProvider`` and HTTP concerns (CORS, static assets, exception
-envelopes). APScheduler, request-container ContextVars, ``set_user_context`` and
-business module providers/routers are gone; they are re-attached progressively
-in Phases 3-6 once each module is migrated to the async core.
+Thin HTTP gateway: wires the transport-agnostic ``InfrastructureProvider`` plus
+HTTP concerns (CORS, static assets, exception envelopes) and mounts the 16
+business module providers/routers.
+
+This module has **no import-time side effects**. ``create_app()`` is the public
+factory and the only entrypoint, so it must be served with the factory form:
+``uvicorn app.main:create_app --factory``.
 """
 
 from contextlib import asynccontextmanager
@@ -29,6 +31,7 @@ from app.bonus_point.controller import router as bonus_point_router
 from app.bonus_point.providers import BonusPointProvider
 from app.chatbot.controller import router as chatbot_router
 from app.chatbot.providers import ChatbotProvider
+from app.core.config import settings
 from app.core.logging_config import setup_logging
 from app.duty.controller import router as duty_router
 from app.duty.providers import DutyProvider
@@ -243,20 +246,15 @@ def _register_routers(app: FastAPI) -> None:
 
 
 def _configure_middleware(app: FastAPI) -> None:
+    allow_origin_regex = (
+        r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+        if settings.ENVIRONMENT != "production"
+        else None
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:8000",
-            "http://localhost:8001",
-            "https://test.phuocnguyn.id.vn",
-            "zalo://miniapp",
-            "https://h5.zdn.vn",
-        ],
-        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+        allow_origins=settings.all_cors_origins,
+        allow_origin_regex=allow_origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -310,6 +308,3 @@ def create_app() -> FastAPI:
         return {"status": "healthy"}
 
     return app
-
-
-app = create_app()

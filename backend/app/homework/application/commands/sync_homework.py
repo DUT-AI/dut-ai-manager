@@ -8,17 +8,15 @@ from typing import Any
 from loguru import logger
 
 from app.homework.application.dtos import SyncHomeworkResult
-from app.homework.domain.entity import (
-    Homework,
-    HomeworkExercise,
-    HomeworkSubmission,
-    SubmissionType,
-)
+from app.homework.domain.exercise import HomeworkExercise
+from app.homework.domain.homework import Homework
 from app.homework.domain.ports import (
     HomeworkExerciseRepositoryPort,
     HomeworkRepositoryPort,
     HomeworkSubmissionRepositoryPort,
 )
+from app.homework.domain.submission import HomeworkSubmission
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,

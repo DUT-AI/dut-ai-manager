@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.homework.domain.entity import Homework as HomeworkEntity
+from app.homework.domain.homework import Homework as HomeworkEntity
 from app.homework.domain.ports import HomeworkRepositoryPort
 from app.homework.infrastructure.model import (
     HomeworkAssigneeModel,

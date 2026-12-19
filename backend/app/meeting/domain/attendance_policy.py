@@ -101,9 +101,9 @@ class AttendancePolicy:
         if not cls.is_late(meeting, check_in_time):
             return PunctualityStatus.ON_TIME
 
-        if late_expected_arrival is not None and ensure_utc(check_in_time) <= ensure_utc(
-            late_expected_arrival
-        ):
+        if late_expected_arrival is not None and ensure_utc(
+            check_in_time
+        ) <= ensure_utc(late_expected_arrival):
             return PunctualityStatus.LATE_EXCUSED
 
         return PunctualityStatus.LATE_UNEXCUSED

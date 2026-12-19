@@ -9,7 +9,6 @@ Create Date: 2026-01-20 15:00:12.934827
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -31,10 +30,10 @@ def upgrade() -> None:
         sa.Column("updated_by", sa.Integer(), nullable=True),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column(
-            "title", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=False
+            "title", sa.String(length=255), nullable=False
         ),
         sa.Column(
-            "content", sqlmodel.sql.sqltypes.AutoString(length=1000), nullable=True
+            "content", sa.String(length=1000), nullable=True
         ),
         sa.Column("start_time", sa.DateTime(), nullable=False),
         sa.Column("end_time", sa.DateTime(), nullable=False),
@@ -73,7 +72,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column(
-            "link_image", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=True
+            "link_image", sa.String(length=500), nullable=True
         ),
         sa.ForeignKeyConstraint(
             ["created_by"],

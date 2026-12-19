@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import date, datetime
 
-from app.homework.domain.entity import HomeworkAssignee
+from app.homework.domain.exercise import HomeworkAssignee
 from app.homework.domain.value_objects import DueHomeworkAssignment
 
 
@@ -95,9 +95,7 @@ class HomeworkAssigneeRepositoryPort(ABC):
         ...
 
     @abstractmethod
-    async def get_distinct_past_deadline_dates(
-        self, before_date: date
-    ) -> list[date]:
+    async def get_distinct_past_deadline_dates(self, before_date: date) -> list[date]:
         """Lấy danh sách các ngày hạn nộp trong quá khứ."""
         ...
 

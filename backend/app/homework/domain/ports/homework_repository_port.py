@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from app.homework.domain.entity import Homework as HomeworkEntity
+from app.homework.domain.homework import Homework as HomeworkEntity
 
 
 class HomeworkRepositoryPort(ABC):

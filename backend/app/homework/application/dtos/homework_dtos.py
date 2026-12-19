@@ -15,7 +15,7 @@ from app.homework.application.dtos.submission_dtos import (
     HomeworkSubmissionDetailResponse,
     MyHomeworkExerciseStatusDTO,
 )
-from app.homework.domain.entity import Homework
+from app.homework.domain.homework import Homework
 from app.homework.domain.value_objects import (
     CompletionStatus,
     SubmissionEvaluation,

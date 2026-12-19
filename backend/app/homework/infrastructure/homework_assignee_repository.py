@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.homework.domain.entity import HomeworkAssignee
+from app.homework.domain.exercise import HomeworkAssignee
 from app.homework.domain.ports import HomeworkAssigneeRepositoryPort
 from app.homework.domain.value_objects import DueHomeworkAssignment
 from app.homework.infrastructure.model import HomeworkAssigneeModel, HomeworkModel

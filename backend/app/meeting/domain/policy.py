@@ -12,9 +12,7 @@ class MeetingAuthorizationPolicy:
     """Permission-only policy for meeting ownership, management and evaluation."""
 
     @staticmethod
-    def can_manage(
-        actor: AuthPrincipal, meeting: Meeting | None = None
-    ) -> bool:
+    def can_manage(actor: AuthPrincipal, meeting: Meeting | None = None) -> bool:
         if actor.is_superuser or actor.has_permission(MeetingPermission.MANAGE):
             return True
         if meeting is not None and actor.id is not None:

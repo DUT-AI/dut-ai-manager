@@ -34,7 +34,7 @@ end
 
 
 class RedisSchedulerCoordinator:
-    """Coordinates APScheduler execution across multiple worker processes using Redis Leader Election."""
+    """Coordinates cron leader election across multiple worker processes using a Redis leader lock."""
 
     def __init__(
         self,
@@ -165,9 +165,6 @@ class RedisSchedulerCoordinator:
                     logger.warning(
                         f"⚠️ [SchedulerCoordinator] Leader {self.worker_id} lost lock ownership! Demoting to STANDBY..."
                     )
-                    logger.warning(
-                        "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
-                    )
                     self.state.role = LeaderRole.STANDBY
                     # Switch to standby polling
                     if self.state.is_running:
@@ -196,10 +193,7 @@ class RedisSchedulerCoordinator:
                 acquired = await self.acquire_leadership()
                 if acquired:
                     logger.info(
-                        f"👑 [SchedulerCoordinator] Worker {self.worker_id} successfully promoted to LEADER! Starting scheduler..."
-                    )
-                    logger.info(
-                        "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+                        f"👑 [SchedulerCoordinator] Worker {self.worker_id} successfully promoted to LEADER! Cron jobs will now run on this worker."
                     )
                     self.state.heartbeat_task = asyncio.create_task(
                         self._heartbeat_loop()
@@ -219,14 +213,14 @@ class RedisSchedulerCoordinator:
 
         if acquired:
             logger.info(
-                "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+                "👑 [SchedulerCoordinator] Cron leader lock acquired; this worker will run cron jobs."
             )
             self.state.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
         else:
             self.state.standby_task = asyncio.create_task(self._standby_poll_loop())
 
     async def stop(self) -> None:
-        """Stop coordinator, cancel tasks, shut down scheduler, and release lock."""
+        """Stop coordinator, cancel background tasks, and release cron leadership."""
         logger.info(f"🛑 [SchedulerCoordinator] Stopping worker {self.worker_id}...")
         self.state.is_running = False
 
@@ -237,6 +231,6 @@ class RedisSchedulerCoordinator:
 
         if self.is_leader:
             logger.info(
-                "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+                f"🔓 [SchedulerCoordinator] Worker {self.worker_id} is releasing cron leadership..."
             )
             await self.release_leadership()

@@ -12,13 +12,13 @@ from app.homework.application.dtos import (
     StudentHomeworkDetailDTO,
     UserSubmissionInfo,
 )
-from app.homework.domain.entity import HomeworkSubmission
 from app.homework.domain.ports import (
     HomeworkAssigneeRepositoryPort,
     HomeworkExerciseRepositoryPort,
     HomeworkRepositoryPort,
     HomeworkSubmissionRepositoryPort,
 )
+from app.homework.domain.submission import HomeworkSubmission
 from app.homework.domain.value_objects import CompletionStatus
 from app.user.contracts import UserQueryPort
 

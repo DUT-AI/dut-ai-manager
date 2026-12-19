@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from app.homework.domain.entity import HomeworkSubmission, SubmissionType
 from app.homework.domain.ports import HomeworkSubmissionRepositoryPort
+from app.homework.domain.submission import HomeworkSubmission
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.homework.domain.entity import Homework as HomeworkEntity
+from app.homework.domain.homework import Homework as HomeworkEntity
 from app.homework.domain.ports import HomeworkRepositoryPort
 
 

@@ -10,11 +10,13 @@ from app.homework.application.dtos import (
     HomeworkSubmissionWebhookIn,
     HomeworkWebhookResponse,
 )
-from app.homework.domain.entity import Homework, HomeworkSubmission, SubmissionType
+from app.homework.domain.homework import Homework
 from app.homework.domain.ports import (
     HomeworkRepositoryPort,
     HomeworkSubmissionRepositoryPort,
 )
+from app.homework.domain.submission import HomeworkSubmission
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from loguru import logger
 
 from app.homework.domain.constants import HOMEWORK_VIOLATION_CHECK_DELAY_DAYS
-from app.homework.domain.entity import Homework as HomeworkEntity
+from app.homework.domain.homework import Homework as HomeworkEntity
 from app.homework.domain.ports import (
     HomeworkAssigneeRepositoryPort,
     HomeworkExerciseRepositoryPort,

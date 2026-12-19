@@ -9,7 +9,6 @@ Create Date: 2026-04-01 14:01:09.686178
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -37,11 +36,11 @@ def upgrade() -> None:
             sa.Column("updated_by", sa.Integer(), nullable=True),
             sa.Column("id", sa.Integer(), nullable=False),
             sa.Column(
-                "name", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=False
+                "name", sa.String(length=255), nullable=False
             ),
-            sa.Column("key_hash", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
+            sa.Column("key_hash", sa.String(), nullable=False),
             sa.Column(
-                "prefix", sqlmodel.sql.sqltypes.AutoString(length=10), nullable=False
+                "prefix", sa.String(length=10), nullable=False
             ),
             sa.Column("is_active", sa.Boolean(), nullable=False),
             sa.Column("role_id", sa.Integer(), nullable=False),

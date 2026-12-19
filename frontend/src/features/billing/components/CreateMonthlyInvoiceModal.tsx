@@ -27,6 +27,7 @@ import { useTeams } from '@/features/teams';
 import { useCreateMonthlyInvoices } from '@/features/billing/hooks/useBilling';
 import { InvoiceItemType, FundCode } from '@/features/billing/types/billing.types';
 import type { MonthlyInvoiceItemPreview } from '@/features/billing/types/billing.types';
+import { getErrorMessage } from '../utils/getErrorMessage';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -36,16 +37,6 @@ interface CreateMonthlyInvoiceModalProps {
   onCancel: () => void;
   onSuccess: () => void;
 }
-
-const getErrorMessage = (error: unknown, fallback: string): string => {
-  if (typeof error === 'object' && error !== null && 'response' in error) {
-    const res = (error as { response?: { data?: { message?: unknown } } }).response;
-    if (typeof res?.data?.message === 'string' && res.data.message) {
-      return res.data.message;
-    }
-  }
-  return fallback;
-};
 
 const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyInvoiceModalProps) => {
   const [form] = Form.useForm();

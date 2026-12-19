@@ -9,7 +9,6 @@ Create Date: 2026-02-25 18:22:23.928148
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -26,7 +25,7 @@ def upgrade() -> None:
     op.add_column(
         "users",
         sa.Column(
-            "zalo_id", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=True
+            "zalo_id", sa.String(length=255), nullable=True
         ),
     )
     op.create_index(op.f("ix_users_zalo_id"), "users", ["zalo_id"], unique=False)

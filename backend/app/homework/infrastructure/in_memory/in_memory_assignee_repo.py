@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from app.homework.domain.entity import HomeworkAssignee
+from app.homework.domain.exercise import HomeworkAssignee
 from app.homework.domain.ports import HomeworkAssigneeRepositoryPort
 from app.homework.domain.value_objects import (
     AssigneeUserInfo,

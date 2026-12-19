@@ -1,4 +1,9 @@
-.PHONY: help install dev build start stop restart logs clean backend-quality backend-test
+.PHONY: help install dev build start stop restart logs clean \
+        backend-install backend-dev backend-test backend-test-cov backend-lint backend-format backend-typecheck \
+        backend-test backend-test-integration backend-migrations-check backend-quality \
+        frontend-install frontend-dev frontend-build frontend-preview frontend-format frontend-lint frontend-typecheck \
+        frontend-generate-api ci-check \
+        worker-install worker-lint worker-check
 
 export PATH := $(HOME)/.local/bin:$(PATH)
 
@@ -36,7 +41,7 @@ backend-install: ## Install backend dependencies
 	cd backend && uv sync
 
 backend-dev: ## Backend dev server — Postgres lấy từ .env (dùng tunnel: đặt POSTGRES_SERVER=localhost trong .env)
-	cd backend && uv run python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+	cd backend && uv run python -m uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8001
 
 backend-test: ## Run backend tests
 	cd backend && uv run pytest
@@ -81,33 +86,36 @@ frontend-generate-api: ## Sinh TypeScript types từ FastAPI OpenAPI đang chạ
 install: backend-install frontend-install ## Install all dependencies
 
 
-backend-quality: ## Run quality checks for backend
+backend-quality: ## Run full backend quality gate (format + lint + typecheck + tests)
 	cd backend && make quality
 
+backend-lint: ## Lint backend (no autofix)
+	cd backend && uv run ruff check app tests
 
-.PHONY: quality format sort-imports typecheck lint bandit safety test
-
-# Chạy toàn bộ kiểm tra chất lượng
-quality: format lint typecheck bandit safety test
-
-format:
+backend-format: ## Format backend code
 	cd backend && uv run ruff format app tests
 
-typecheck:
+backend-typecheck: ## Static type check backend app/
 	cd backend && uv run ty check app
 
-lint:
-	cd backend && uv run ruff check app tests --fix --unsafe-fixes
+backend-test: ## Run backend unit + api tests (DB theo .env)
+	cd backend && uv run pytest -q tests/architecture tests/unit tests/api
 
-bandit:
-	cd backend && uv run bandit -r app
+backend-test-integration: ## Run backend integration tests (cần Postgres + Redis)
+	cd backend && uv run pytest -q tests/integration
 
-# Dùng `check` (open DB) để chạy không cần đăng nhập; `safety scan` (v3) có thể hỏi R/L.
-safety:
-	cd backebd && uv run safety check
+backend-migrations-check: ## Apply all migrations against the DB in .env
+	cd backend && uv run alembic upgrade head
 
-test:
-	PYTHONPATH=. uv run pytest tests
+# ==================== Worker ====================
+worker-install: ## Install worker dependencies
+	cd worker && uv sync
 
-ty:
-	cd backend && uv run ty check app
+worker-lint: ## Lint standalone arq worker package
+	cd worker && uvx ruff check worker_app
+
+worker-check: ## Import smoke test for worker settings/jobs
+	cd worker && uv run python -c "import worker_app.settings, worker_app.jobs, worker_app.cron_jobs; print('worker ok')"
+
+# ==================== CI mirror ====================
+ci-check: backend-lint backend-typecheck backend-test backend-migrations-check worker-lint worker-check frontend-lint frontend-build ## Chạy đúng những gì CI chạy

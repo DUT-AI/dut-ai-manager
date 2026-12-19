@@ -7,7 +7,8 @@ from datetime import UTC, datetime
 from loguru import logger
 
 from app.homework.application.dtos import HomeworkCreate, HomeworkResponse
-from app.homework.domain.entity import Homework, HomeworkExercise
+from app.homework.domain.exercise import HomeworkExercise
+from app.homework.domain.homework import Homework
 from app.homework.domain.ports import (
     HomeworkAssigneeRepositoryPort,
     HomeworkExerciseRepositoryPort,

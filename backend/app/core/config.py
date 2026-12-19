@@ -164,12 +164,16 @@ class Settings(BaseSettings):
     @computed_field
     @property
     def all_cors_origins(self) -> list[str]:
-        origins = [str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS] + [
-            self.FRONTEND_HOST,
+        origins = [
+            str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS
+        ] + [
+            self.FRONTEND_HOST.rstrip("/"),
             "https://workspace.dutai.io.vn",
             "https://manage.dutai.io.vn",
+            "zalo://miniapp",
+            "https://h5.zdn.vn",
         ]
-        return list(dict.fromkeys(origins))
+        return list(dict.fromkeys(origin for origin in origins if origin))
 
     # Base PostgreSQL config
     POSTGRES_SERVER: str = "localhost"

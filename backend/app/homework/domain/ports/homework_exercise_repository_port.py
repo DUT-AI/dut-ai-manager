@@ -1,15 +1,13 @@
 from abc import ABC, abstractmethod
 
-from app.homework.domain.entity import HomeworkExercise
+from app.homework.domain.exercise import HomeworkExercise
 
 
 class HomeworkExerciseRepositoryPort(ABC):
     """Cổng giao tiếp quản lý danh mục bài tập lập trình con chính thức của từng bài tập."""
 
     @abstractmethod
-    async def get_active_by_homework(
-        self, homework_id: int
-    ) -> list[HomeworkExercise]:
+    async def get_active_by_homework(self, homework_id: int) -> list[HomeworkExercise]:
         """Lấy danh sách các bài tập con đang hiệu lực của một bài tập, sắp theo order_index."""
         ...
 

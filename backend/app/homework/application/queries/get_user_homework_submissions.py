@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from app.homework.application.dtos import HomeworkSubmissionDetailResponse
-from app.homework.domain.entity import SubmissionType
 from app.homework.domain.ports import HomeworkSubmissionRepositoryPort
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,
