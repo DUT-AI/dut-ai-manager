@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
-from app.core.permissions import MeetingPermission
 from app.core.principal import AuthPrincipal
 from app.meeting.contracts import (
     CompletedActivityDto,
@@ -27,6 +26,7 @@ from app.meeting.contracts import (
 )
 from app.meeting.domain.meeting import Meeting
 from app.meeting.domain.participant import MeetingParticipant
+from app.meeting.domain.policy import MeetingAuthorizationPolicy
 from app.meeting.domain.value_objects import ParticipantRole
 from app.meeting.infrastructure.model import MeetingModel, MeetingParticipantModel
 from app.meeting.infrastructure.repositories.meeting_repository import (
@@ -35,18 +35,6 @@ from app.meeting.infrastructure.repositories.meeting_repository import (
 from app.shared.domain.datetime_types import ensure_utc
 from app.shared.domain.exceptions import EntityNotFoundError, ForbiddenError
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
-
-
-def _is_manager(actor: AuthPrincipal, meeting: Meeting | None = None) -> bool:
-    if actor.is_manager:
-        return True
-    if actor.has_permission(MeetingPermission.UPDATE) or actor.has_permission(
-        MeetingPermission.CREATE
-    ):
-        return True
-    if meeting is not None and actor.id is not None:
-        return meeting.created_by == actor.id or meeting.is_trainer(actor.id)
-    return False
 
 
 async def _occupied_seats(session: AsyncSession, meeting_id: int) -> int:
@@ -125,7 +113,7 @@ class SqlMeetingQueryPort(MeetingQueryPort):
             .where(MeetingModel.start_time >= ensure_utc(from_time))
             .order_by(MeetingModel.start_time.asc())
         )
-        if not _is_manager(principal) and principal.id is not None:
+        if not MeetingAuthorizationPolicy.can_manage(principal) and principal.id is not None:
             stmt = stmt.join(
                 MeetingParticipantModel,
                 MeetingParticipantModel.meeting_id == MeetingModel.id,
@@ -208,7 +196,7 @@ class SqlMeetingEnrollmentPort(MeetingEnrollmentPort):
     ) -> None:
         if allow_self and actor.id is not None and actor.id == user_id:
             return
-        if _is_manager(actor, meeting):
+        if MeetingAuthorizationPolicy.can_manage(actor, meeting):
             return
         raise ForbiddenError(
             "Bạn không có quyền thay đổi danh sách tham gia buổi họp",

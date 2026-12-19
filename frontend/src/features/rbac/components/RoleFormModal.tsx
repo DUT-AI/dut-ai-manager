@@ -42,9 +42,17 @@ export const RoleFormModal = ({
                 <Form.Item
                     name="name"
                     label="Role Name"
+                    tooltip={
+                        editingRole?.is_system
+                            ? 'Tên vai trò hệ thống không thể thay đổi'
+                            : undefined
+                    }
                     rules={[{ required: true, message: 'Please input role name!' }]}
                 >
-                    <Input placeholder="e.g. admin, leader, teammate" />
+                    <Input
+                        placeholder="e.g. admin, leader, teammate"
+                        disabled={Boolean(editingRole?.is_system)}
+                    />
                 </Form.Item>
                 <Form.Item name="description" label="Description">
                     <Input.TextArea placeholder="Describe what this role is for" rows={3} />

@@ -14,7 +14,7 @@ export interface MeetingPermissions {
 export function useMeetingPermissions(
   meeting: MeetingDetailResponse | null | undefined
 ): MeetingPermissions {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const currentUserId = user?.id;
 
   return useMemo(() => {
@@ -33,11 +33,9 @@ export function useMeetingPermissions(
     const isTrainerInList = (meeting.trainers || []).some(
       (t) => Number(t.user_id) === Number(currentUserId)
     );
-    const hasAdminRole = user.role_names?.some((r) =>
-      ['admin', 'leader', 'superadmin', 'manager'].includes(r.toLowerCase())
-    ) ?? false;
+    const canManageMeeting = hasPermission("meeting:manage");
 
-    const isTrainer = Boolean(isCreator || isTrainerInList || hasAdminRole);
+    const isTrainer = Boolean(isCreator || isTrainerInList || canManageMeeting);
     const myParticipantRecord =
       (meeting.trainees || []).find((p) => Number(p.user_id) === Number(currentUserId)) || null;
     const isTrainee = Boolean(myParticipantRecord);
@@ -53,5 +51,5 @@ export function useMeetingPermissions(
       myParticipantRecord,
       currentUserId,
     };
-  }, [meeting, user, currentUserId]);
+  }, [meeting, currentUserId, hasPermission]);
 }

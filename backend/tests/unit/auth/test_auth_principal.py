@@ -34,6 +34,7 @@ def test_auth_principal_admin_bypass():
         name="Admin User",
         email="admin@example.com",
         role_names=["ADMIN"],
+        is_superuser=True,
         permissions=set(),
     )
 

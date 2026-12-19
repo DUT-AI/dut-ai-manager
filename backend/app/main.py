@@ -9,6 +9,7 @@ in Phases 3-6 once each module is migrated to the async core.
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import cast
 
 from dishka import AsyncContainer, make_async_container
 from dishka.integrations.fastapi import setup_dishka
@@ -84,12 +85,14 @@ async def _read_request_body(request: Request) -> str | None:
 
 
 async def _validation_exception_handler(
-    request: Request, exc: RequestValidationError
+    request: Request, exc: Exception
 ) -> JSONResponse:
+    validation_error = cast(RequestValidationError, exc)
+    errors = validation_error.errors()
     logger.error(f"Validation error for {request.method} {request.url.path}")
-    logger.error(f"Error details: {redact_sensitive_data(exc.errors())}")
+    logger.error(f"Error details: {redact_sensitive_data(errors)}")
 
-    body = exc.body
+    body = validation_error.body
     if body is None:
         body = await _read_request_body(request)
     elif isinstance(body, bytes | bytearray):
@@ -103,14 +106,15 @@ async def _validation_exception_handler(
             "is_success": False,
             "status_code": 422,
             "message": "Dữ liệu không hợp lệ",
-            "data": exc.errors(),
+            "data": errors,
         },
     )
 
 
 async def _bad_request_exception_handler(
-    request: Request, exc: BadRequestException
+    request: Request, exc: Exception
 ) -> JSONResponse:
+    bad_request = cast(BadRequestException, exc)
     body = await _read_request_body(request)
     if body is None:
         body = "None"
@@ -119,58 +123,64 @@ async def _bad_request_exception_handler(
         f"Validation error for {request.method} {request.url.path} "
         f"with body {redact_sensitive_data(body)}"
     )
-    logger.warning(f"Error details: {exc.message}")
+    logger.warning(f"Error details: {bad_request.message}")
 
     return JSONResponse(
-        status_code=exc.status_code,
+        status_code=bad_request.status_code,
         content={
             "is_success": False,
-            "status_code": exc.status_code,
-            "message": exc.message,
-            "data": exc.data,
+            "status_code": bad_request.status_code,
+            "message": bad_request.message,
+            "data": bad_request.data,
         },
     )
 
 
 async def _domain_error_exception_handler(
-    request: Request, exc: DomainError
+    request: Request, exc: Exception
 ) -> JSONResponse:
+    domain_error = cast(DomainError, exc)
     body = await _read_request_body(request)
     if body is None:
         body = "None"
 
     logger.warning(
-        f"Domain error {exc.error_code} for {request.method} {request.url.path} "
+        f"Domain error {domain_error.error_code} for "
+        f"{request.method} {request.url.path} "
         f"with body {redact_sensitive_data(body)}"
     )
-    logger.warning(f"Error details: {exc.message} | {exc.details}")
+    logger.warning(
+        f"Error details: {domain_error.message} | {domain_error.details}"
+    )
 
     return JSONResponse(
-        status_code=get_http_status_for_domain_error(exc),
+        status_code=get_http_status_for_domain_error(domain_error),
         content={
             "is_success": False,
-            "error_code": exc.error_code,
-            "message": exc.message,
+            "error_code": domain_error.error_code,
+            "message": domain_error.message,
             "data": None,
-            "details": exc.details,
+            "details": domain_error.details,
         },
     )
 
 
 async def _http_exception_handler(
-    request: Request, exc: StarletteHTTPException
+    request: Request, exc: Exception
 ) -> JSONResponse:
+    http_error = cast(StarletteHTTPException, exc)
     logger.error(
-        f"HTTP {exc.status_code} error for {request.method} {request.url.path}"
+        f"HTTP {http_error.status_code} error for "
+        f"{request.method} {request.url.path}"
     )
-    logger.error(f"Error details: {exc.detail}")
+    logger.error(f"Error details: {http_error.detail}")
 
     return JSONResponse(
-        status_code=exc.status_code,
+        status_code=http_error.status_code,
         content={
             "is_success": False,
-            "status_code": exc.status_code,
-            "message": str(exc.detail),
+            "status_code": http_error.status_code,
+            "message": str(http_error.detail),
             "data": None,
         },
     )

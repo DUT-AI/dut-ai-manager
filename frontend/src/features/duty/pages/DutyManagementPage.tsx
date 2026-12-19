@@ -43,15 +43,10 @@ dayjs.extend(isoWeek);
 const { Title, Text } = Typography;
 
 export const DutyManagementPage: React.FC = () => {
-  const { user, hasPermission, isOnlyMember } = useAuth();
+  const { hasPermission } = useAuth();
 
   const canManage =
-    !isOnlyMember() &&
-    (hasPermission('duty:create') ||
-      user?.role_names?.some((r) =>
-        ['admin', 'hr'].includes(r.toLowerCase())
-      ) ||
-      false);
+    hasPermission('duty:create') || hasPermission('duty:manage');
 
   const [currentDate, setCurrentDate] = useState<Dayjs>(dayjs());
   const [activeTab, setActiveTab] = useState<string>('calendar');

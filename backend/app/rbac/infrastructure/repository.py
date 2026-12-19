@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.rbac.application.ports import (
@@ -18,6 +18,7 @@ from app.rbac.infrastructure.model import (
     RolePermissionModel,
     UserRoleModel,
 )
+from app.shared.domain.exceptions import ValidationDomainError
 
 
 class AsyncRoleRepository(RoleRepositoryPort):
@@ -98,6 +99,55 @@ class AsyncRoleRepository(RoleRepositoryPort):
         await self._session.delete(model)
         await self._session.flush()
         return True
+
+    async def is_role_in_use(self, role_id: int) -> bool:
+        user_count = int(
+            await self._session.scalar(
+                select(func.count(UserRoleModel.id)).where(
+                    UserRoleModel.role_id == role_id
+                )
+            )
+            or 0
+        )
+        api_key_count = int(
+            await self._session.scalar(
+                select(func.count(RoleApiKeyModel.id)).where(
+                    RoleApiKeyModel.role_id == role_id,
+                    RoleApiKeyModel.is_deleted.is_(False),
+                )
+            )
+            or 0
+        )
+        return user_count > 0 or api_key_count > 0
+
+    async def replace_permissions(
+        self, role_id: int, permission_ids: set[int]
+    ) -> None:
+        desired = {int(pid) for pid in permission_ids}
+        if desired:
+            found = set(
+                (
+                    await self._session.scalars(
+                        select(PermissionModel.id).where(
+                            PermissionModel.id.in_(desired)
+                        )
+                    )
+                ).all()
+            )
+            missing = sorted(desired - found)
+            if missing:
+                raise ValidationDomainError(
+                    "Một hoặc nhiều quyền hạn không tồn tại",
+                    details={"missing_permission_ids": ",".join(str(x) for x in missing)},
+                )
+        await self._session.execute(
+            delete(RolePermissionModel).where(RolePermissionModel.role_id == role_id)
+        )
+        for permission_id in sorted(desired):
+            self._session.add(
+                RolePermissionModel(role_id=role_id, permission_id=permission_id)
+            )
+        await self._session.flush()
 
     async def add_permission(self, role_id: int, permission_id: int) -> None:
         self._session.add(

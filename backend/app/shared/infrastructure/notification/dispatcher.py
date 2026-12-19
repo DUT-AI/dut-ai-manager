@@ -5,6 +5,7 @@ asynchronous fault-isolated dispatch across Discord, Zalo, and Web Push.
 """
 
 import asyncio
+from typing import Protocol
 
 from loguru import logger
 
@@ -20,13 +21,22 @@ from app.shared.infrastructure.notification.discord_channel import (
 from app.shared.infrastructure.notification.in_app_channel import (
     InAppNotificationChannel,
 )
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification.web_push_channel import (
     WebPushNotificationChannel,
 )
-from app.shared.infrastructure.notification.zalo_channel import ZaloNotificationChannel
+from app.shared.infrastructure.notification.zalo_channel import (
+    ZaloNotificationChannel,
+)
 from app.shared.infrastructure.notification_payload import NotificationPayload
-from app.user.domain.entity import UserEntity
-from app.user.infrastructure.repository import UserRepository
+
+
+class UserLookupPort(Protocol):
+    """Synchronous user lookup used by the notification dispatcher."""
+
+    def get_by_id(self, user_id: int) -> NotificationRecipient | None: ...
 
 
 class UnifiedNotificationDispatcher:
@@ -40,7 +50,7 @@ class UnifiedNotificationDispatcher:
 
     def __init__(
         self,
-        user_repo: UserRepository,
+        user_repo: UserLookupPort,
         in_app_channel: InAppNotificationChannel,
         discord_channel: DiscordNotificationChannel,
         zalo_channel: ZaloNotificationChannel,
@@ -84,7 +94,7 @@ class UnifiedNotificationDispatcher:
         return await self.dispatch_for_user(user, payload)
 
     async def dispatch_for_user(
-        self, user: UserEntity, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> DispatchResult:
         """Phát thông báo khi caller đã load sẵn UserEntity (tránh query N+1)."""
         # 1. Luôn lưu In-App (DB) trước tiên để đảm bảo tính toàn vẹn dữ liệu
@@ -118,9 +128,9 @@ class UnifiedNotificationDispatcher:
         return await self.dispatch_now_for_user(user, payload)
 
     async def dispatch_now_for_user(
-        self, user: UserEntity, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> dict[str, ChannelDeliveryResult]:
-        """Phát thông báo đồng thời khi caller đã load sẵn UserEntity (background worker / CLI)."""
+        """Phát thông báo đồng thời khi caller đã load sẵn người nhận (background worker / CLI)."""
         results: dict[str, ChannelDeliveryResult] = {}
 
         # 1. In-App
@@ -134,7 +144,7 @@ class UnifiedNotificationDispatcher:
         return results
 
     async def _dispatch_external_channels(
-        self, user: UserEntity, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> dict[str, ChannelDeliveryResult]:
         """Thực hiện phát tin đa kênh bên ngoài với cơ chế cách ly lỗi (Fault Isolation)."""
         tasks = [channel.send(user, payload) for channel in self._external_channels]

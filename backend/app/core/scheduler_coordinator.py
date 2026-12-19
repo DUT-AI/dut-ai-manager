@@ -1,5 +1,6 @@
 import asyncio
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable
+from typing import TYPE_CHECKING, cast
 
 from loguru import logger
 from redis.asyncio import Redis
@@ -101,11 +102,14 @@ class RedisSchedulerCoordinator:
             return False
 
         try:
-            result = await self.redis_client.eval(
-                RELEASE_LOCK_LUA_SCRIPT,
-                1,
-                self.lock_key,
-                self.worker_id,
+            result = await cast(
+                Awaitable[str],
+                self.redis_client.eval(
+                    RELEASE_LOCK_LUA_SCRIPT,
+                    1,
+                    self.lock_key,
+                    self.worker_id,
+                ),
             )
             self.state.role = LeaderRole.STANDBY
             if result == 1:
@@ -124,12 +128,15 @@ class RedisSchedulerCoordinator:
     async def _renew_leadership(self) -> bool:
         """Renew lock TTL using Lua script."""
         try:
-            result = await self.redis_client.eval(
-                RENEW_LOCK_LUA_SCRIPT,
-                1,
-                self.lock_key,
-                self.worker_id,
-                self.lock_ttl,
+            result = await cast(
+                Awaitable[str],
+                self.redis_client.eval(
+                    RENEW_LOCK_LUA_SCRIPT,
+                    1,
+                    self.lock_key,
+                    self.worker_id,
+                    str(self.lock_ttl),
+                ),
             )
             return result == 1
         except Exception as e:

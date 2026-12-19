@@ -92,4 +92,10 @@ def test_refresh_token_inactive_user_raises_401(unauth_client: TestClient, db_se
     assert response.status_code == 401
     data = response.json()
     assert data["is_success"] is False
-    assert "inactive" in data["message"].lower() or "not found" in data["message"].lower()
+    message = data["message"].lower()
+    assert (
+        "vô hiệu hóa" in message
+        or "không tìm thấy" in message
+        or "inactive" in message
+        or "not found" in message
+    )

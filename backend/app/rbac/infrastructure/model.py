@@ -114,6 +114,8 @@ class RoleModel(SQLAlchemyAuditTimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     description: Mapped[str | None] = mapped_column(String(255), default=None)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_superuser: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     role_permissions: Mapped[list[RolePermissionModel]] = relationship(
         back_populates="role"
@@ -135,6 +137,8 @@ class RoleModel(SQLAlchemyAuditTimestampMixin, Base):
             name=self.name,
             description=self.description,
             permission_ids=resolved_permissions,
+            is_system=self.is_system,
+            is_superuser=self.is_superuser,
             created_at=self.created_at,
             updated_at=self.updated_at,
         )
@@ -145,6 +149,8 @@ class RoleModel(SQLAlchemyAuditTimestampMixin, Base):
             id=entity.id,
             name=entity.name,
             description=entity.description,
+            is_system=entity.is_system,
+            is_superuser=entity.is_superuser,
             created_at=entity.created_at or datetime.now(UTC),
             updated_at=entity.updated_at or datetime.now(UTC),
         )

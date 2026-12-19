@@ -12,8 +12,8 @@ const meetingKeys = {
   all: ['meetings'] as const,
   list: (filters: Record<string, unknown>) =>
     ['meetings', filters] as const,
-  byWeek: (startDate: string, endDate: string) =>
-    ['meetings', 'week', startDate, endDate] as const,
+  byRange: (startDate: string, endDate: string) =>
+    ['meetings', 'range', startDate, endDate] as const,
   detail: (id: number) => ['meetings', id] as const,
 };
 
@@ -38,9 +38,9 @@ export const useMeetings = (filters: {
   });
 };
 
-export const useMeetingsByWeek = (startDate: string, endDate: string) => {
+export const useMeetingsByDateRange = (startDate: string, endDate: string) => {
   return useQuery({
-    queryKey: meetingKeys.byWeek(startDate, endDate),
+    queryKey: meetingKeys.byRange(startDate, endDate),
     queryFn: async () => {
       const response = await meetingService.getMeetingsByDateRange(startDate, endDate);
       return response.data ?? [];

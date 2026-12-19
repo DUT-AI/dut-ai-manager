@@ -21,6 +21,7 @@ from app.billing.schemas import (
     InvoiceResponseDto,
     InvoiceTeamInfoDto,
 )
+from app.core.permissions import BillingPermission
 from app.core.principal import AuthPrincipal
 from app.shared.domain.exceptions import ForbiddenError
 from app.team.contracts import TeamQueryPort, TeamSummaryDto
@@ -102,14 +103,15 @@ class SqlBillingQueryPort(BillingQueryPort, InvoiceReadPort):
         month: int | None = None,
         year: int | None = None,
     ) -> list[InvoiceSummaryDto]:
-        if user_id is not None and not principal.is_manager:
-            if principal.id != user_id:
-                raise ForbiddenError(
-                    "Bạn không có quyền xem hóa đơn của người dùng khác",
-                    details={"user_id": user_id},
-                )
+        can_read_all = principal.has_permission(BillingPermission.READ_ALL)
+        if user_id is not None and not can_read_all:
+            principal.require_user_resource_access(
+                user_id,
+                manage_permission=BillingPermission.READ_ALL,
+                message="Bạn không có quyền xem hóa đơn của người dùng khác",
+            )
         target_user_id = user_id
-        if target_user_id is None and not principal.is_manager:
+        if target_user_id is None and not can_read_all:
             if principal.id is None:
                 raise ForbiddenError("Không xác định được người dùng hiện tại")
             target_user_id = principal.id

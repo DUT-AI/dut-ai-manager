@@ -42,6 +42,7 @@ class GetMeQueryHandler:
             ),
             role_names=list(authorization.role_names),
             permissions=sorted(authorization.permissions),
+            is_superuser=authorization.is_superuser,
         )
 
 

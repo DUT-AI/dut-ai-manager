@@ -6,6 +6,7 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import HomeworkPermission, PermissionRequestPermission
 from app.core.principal import AuthPrincipal
 from app.homework.contracts import (
     HomeworkDeadlinePort,
@@ -59,10 +60,11 @@ class SqlHomeworkQueryPort(HomeworkQueryPort):
     async def list_unsubmitted_for_actor(
         self, principal: AuthPrincipal, target_user_id: int
     ) -> list[UserHomeworkComplianceDto]:
-        if not principal.is_manager and principal.id != target_user_id:
-            raise ForbiddenError(
-                "Bạn không có quyền xem bài tập của người dùng khác"
-            )
+        principal.require_user_resource_access(
+            target_user_id,
+            manage_permission=HomeworkPermission.MANAGE,
+            message="Bạn không có quyền xem bài tập của người dùng khác",
+        )
         homework_repo = HomeworkRepository(self._session)
         assignee_repo = HomeworkAssigneeRepository(self._session)
         exercise_repo = HomeworkExerciseRepository(self._session)
@@ -118,10 +120,8 @@ class SqlHomeworkDeadlinePort(HomeworkDeadlinePort):
 
     @staticmethod
     def _authorize(actor: AuthPrincipal) -> None:
-        if actor.is_manager:
-            return
-        if actor.has_permission("permission_request:update") or actor.has_permission(
-            "permission_request:create"
+        if actor.has_permission(HomeworkPermission.MANAGE) or actor.has_permission(
+            PermissionRequestPermission.MANAGE
         ):
             return
         raise ForbiddenError("Bạn không có quyền thay đổi hạn nộp bài tập")

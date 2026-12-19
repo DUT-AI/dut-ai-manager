@@ -15,6 +15,7 @@ from app.bonus_point.contracts import (
     BonusLedgerEntryDto,
 )
 from app.core.config import settings
+from app.core.permissions import ReportPermission
 from app.core.principal import AuthPrincipal
 from app.homework.contracts import HomeworkQueryPort, HomeworkSummaryDto
 from app.meeting.contracts import MeetingSummaryDto
@@ -53,16 +54,16 @@ _VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 def _require_manager(principal: AuthPrincipal) -> None:
-    if not principal.is_manager:
+    if not principal.has_permission(ReportPermission.READ_ALL):
         raise ForbiddenError("Bạn không có quyền xem báo cáo tổng hợp")
 
 
 def _require_self_or_manager(principal: AuthPrincipal, user_id: int) -> None:
-    if not principal.is_manager and principal.id != user_id:
-        raise ForbiddenError(
-            "Bạn không có quyền xem dữ liệu của người dùng khác",
-            details={"user_id": user_id},
-        )
+    principal.require_user_resource_access(
+        user_id,
+        manage_permission=ReportPermission.READ_ALL,
+        message="Bạn không có quyền xem dữ liệu của người dùng khác",
+    )
 
 
 def _user_summary_from_row(row) -> UserSummaryDto:

@@ -11,25 +11,22 @@ from app.core.deps import CurrentUser, PermissionChecker
 from app.core.permissions import RolePermission
 from app.rbac.application.commands import (
     AssignPermissionToRoleCommandHandler,
-    CreatePermissionCommandHandler,
     CreateRoleApiKeyCommandHandler,
     CreateRoleCommandHandler,
-    DeletePermissionCommandHandler,
     DeleteRoleCommandHandler,
     RemovePermissionFromRoleCommandHandler,
     RevokeRoleApiKeyCommandHandler,
+    SetRolePermissionsCommandHandler,
     SetUserRolesCommandHandler,
-    UpdatePermissionCommandHandler,
     UpdateRoleCommandHandler,
 )
 from app.rbac.application.dtos import (
-    PermissionCreate,
     PermissionResponse,
-    PermissionUpdate,
     RoleApiKeyCreate,
     RoleApiKeyResponse,
     RoleApiKeySecret,
     RoleCreate,
+    RolePermissionsUpdate,
     RoleResponse,
     RoleUpdate,
     UserRolesResponse,
@@ -119,40 +116,18 @@ async def list_permissions(
     )
 
 
-@router.post("/permissions", response_model=ApiResponse[PermissionResponse])
+@router.put("/roles/{role_id}/permissions", response_model=ApiResponse[RoleResponse])
 @inject
-async def create_permission(
-    data: PermissionCreate,
-    handler: FromDishka[CreatePermissionCommandHandler],
-    _: RequireRoleCreate,
-):
-    permission = await handler.execute(data)
-    return ApiResponse.created(data=permission, message="Permission created successfully")
-
-
-@router.put("/permissions/{permission_id}", response_model=ApiResponse[PermissionResponse])
-@inject
-async def update_permission(
-    permission_id: int,
-    data: PermissionUpdate,
-    handler: FromDishka[UpdatePermissionCommandHandler],
+async def set_role_permissions(
+    role_id: int,
+    data: RolePermissionsUpdate,
+    handler: FromDishka[SetRolePermissionsCommandHandler],
     _: RequireRoleUpdate,
 ):
-    permission = await handler.execute(permission_id, data)
+    role = await handler.execute(role_id, data)
     return ApiResponse.success(
-        data=permission, message="Permission updated successfully"
+        data=role, message="Role permissions updated successfully"
     )
-
-
-@router.delete("/permissions/{permission_id}", response_model=ApiResponse[bool])
-@inject
-async def delete_permission(
-    permission_id: int,
-    handler: FromDishka[DeletePermissionCommandHandler],
-    _: RequireRoleUpdate,
-):
-    deleted = await handler.execute(permission_id)
-    return ApiResponse.success(data=deleted, message="Permission deleted successfully")
 
 
 @router.post("/roles/{role_id}/permissions/{permission_id}", response_model=ApiResponse[bool])

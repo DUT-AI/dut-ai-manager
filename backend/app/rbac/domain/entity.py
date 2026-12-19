@@ -5,7 +5,10 @@ from __future__ import annotations
 from enum import StrEnum
 
 from app.shared.domain.aggregate import AggregateRoot
-from app.shared.domain.exceptions import ValidationDomainError
+from app.shared.domain.exceptions import (
+    BusinessRuleViolationError,
+    ValidationDomainError,
+)
 
 
 class RoleType(StrEnum):
@@ -22,6 +25,8 @@ class Role(AggregateRoot[int]):
     name: str
     description: str | None = None
     permission_ids: set[int] = set()
+    is_system: bool = False
+    is_superuser: bool = False
 
     @staticmethod
     def _validate_name(name: str) -> str:
@@ -40,9 +45,23 @@ class Role(AggregateRoot[int]):
         self, *, name: str | None = None, description: str | None = None
     ) -> None:
         if name is not None:
-            self.name = self._validate_name(name)
+            cleaned = self._validate_name(name)
+            if self.is_system and cleaned.lower() != self.name.lower():
+                raise BusinessRuleViolationError(
+                    "Không thể đổi tên vai trò mặc định của hệ thống"
+                )
+            self.name = cleaned
         if description is not None:
             self.description = description
+
+    def ensure_deletable(self) -> None:
+        if self.is_system:
+            raise BusinessRuleViolationError(
+                "Không thể xóa vai trò mặc định của hệ thống"
+            )
+
+    def replace_permissions(self, permission_ids: set[int]) -> None:
+        self.permission_ids = set(permission_ids)
 
     def grant_permission(self, permission_id: int) -> None:
         self.permission_ids.add(permission_id)

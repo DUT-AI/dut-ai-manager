@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback, useReducer } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useMemo, useCallback, useReducer } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Typography, Tooltip, Spin, message } from 'antd';
 import {
     LeftOutlined,
@@ -12,7 +12,7 @@ import {
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
-import { useMeetingsByWeek, useCreateMeeting, useUpdateMeeting } from '@/features/meeting/hooks/useMeetings';
+import { useMeetingsByDateRange, useCreateMeeting, useUpdateMeeting } from '@/features/meeting/hooks/useMeetings';
 import { MeetingModal } from '@/features/meeting/components/MeetingModal';
 import { motion, type Variants } from 'motion/react';
 import type { MeetingCreate, MeetingResponse } from '@/features/meeting/types/meeting.types';
@@ -96,11 +96,23 @@ function meetingModalReducer(state: MeetingModalState, action: MeetingModalActio
     }
 }
 
+const parseDateParam = (value: string | null): Dayjs | null => {
+    if (!value) return null;
+    const parsed = dayjs(value, 'YYYY-MM-DD');
+    return parsed.isValid() ? parsed : null;
+};
+
 const MeetingCalendarPage = () => {
     const navigate = useNavigate();
-    const [currentWeekStart, setCurrentWeekStart] = useState<Dayjs>(() =>
-        dayjs().startOf('isoWeek')
-    );
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const urlStart = parseDateParam(searchParams.get('start_date'));
+    const urlEnd = parseDateParam(searchParams.get('end_date'));
+    const hasValidUrlRange = Boolean(urlStart && urlEnd && !urlStart.isAfter(urlEnd, 'day'));
+    const rangeStart = hasValidUrlRange ? urlStart! : dayjs().startOf('isoWeek');
+    const rangeEnd = hasValidUrlRange ? urlEnd! : rangeStart.add(6, 'day');
+    const viewMode: 'week' | 'month' = rangeEnd.diff(rangeStart, 'day') >= 27 ? 'month' : 'week';
+
     const [modalInitialDate, setModalInitialDate] = useState<Dayjs>(() => dayjs());
     const [modalState, dispatch] = useReducer(meetingModalReducer, meetingModalInitialState);
     const { modalOpen, editingMeeting } = modalState;
@@ -109,35 +121,85 @@ const MeetingCalendarPage = () => {
     const { capacityStatus } = useCapacity();
     const isOverload = capacityStatus === 'overload';
 
-    const weekEnd = currentWeekStart.add(6, 'day');
-    const startDateStr = currentWeekStart.format('YYYY-MM-DD');
-    const endDateStr = weekEnd.format('YYYY-MM-DD');
+    const startDateStr = rangeStart.format('YYYY-MM-DD');
+    const endDateStr = rangeEnd.format('YYYY-MM-DD');
 
-    const { data: meetings = [], isLoading } = useMeetingsByWeek(startDateStr, endDateStr);
+    const { data: meetings = [], isLoading } = useMeetingsByDateRange(startDateStr, endDateStr);
 
     const createMutation = useCreateMeeting();
     const updateMutation = useUpdateMeeting();
 
-    // Navigation
-    const goToPrevWeek = () => setCurrentWeekStart(prev => prev.subtract(1, 'week'));
-    const goToNextWeek = () => setCurrentWeekStart(prev => prev.add(1, 'week'));
-    const goToToday = () => setCurrentWeekStart(dayjs().startOf('isoWeek'));
+    // Ensure URL always carries the selected range.
+    useEffect(() => {
+        if (!hasValidUrlRange) {
+            setSearchParams({
+                start_date: startDateStr,
+                end_date: endDateStr,
+            }, { replace: true });
+        }
+    }, [hasValidUrlRange, startDateStr, endDateStr, setSearchParams]);
 
-    // Week days
-    const weekDays = useMemo(() => {
-        return Array.from({ length: 7 }, (_, i) => currentWeekStart.add(i, 'day'));
-    }, [currentWeekStart]);
+    const updateRange = (start: Dayjs, end: Dayjs) => {
+        setSearchParams({
+            start_date: start.format('YYYY-MM-DD'),
+            end_date: end.format('YYYY-MM-DD'),
+        }, { replace: true });
+    };
 
-    // Group meetings by day of week (ISO: 1=Monday)
-    const meetingsByDay = useMemo(() => {
-        const grouped: Record<number, MeetingResponse[]> = {};
-        for (let i = 1; i <= 7; i++) grouped[i] = [];
+    const goToPrev = () => {
+        if (viewMode === 'month') {
+            const start = rangeStart.subtract(1, 'month').startOf('month');
+            updateRange(start, start.endOf('month'));
+        } else {
+            const start = rangeStart.subtract(1, 'week').startOf('isoWeek');
+            updateRange(start, start.add(6, 'day'));
+        }
+    };
 
+    const goToNext = () => {
+        if (viewMode === 'month') {
+            const start = rangeStart.add(1, 'month').startOf('month');
+            updateRange(start, start.endOf('month'));
+        } else {
+            const start = rangeStart.add(1, 'week').startOf('isoWeek');
+            updateRange(start, start.add(6, 'day'));
+        }
+    };
+
+    const goToToday = () => {
+        if (viewMode === 'month') {
+            const start = dayjs().startOf('month');
+            updateRange(start, start.endOf('month'));
+        } else {
+            const start = dayjs().startOf('isoWeek');
+            updateRange(start, start.add(6, 'day'));
+        }
+    };
+
+    const switchViewMode = (mode: 'week' | 'month') => {
+        if (mode === 'week') {
+            const start = rangeStart.startOf('isoWeek');
+            updateRange(start, start.add(6, 'day'));
+        } else {
+            const start = rangeStart.startOf('month');
+            updateRange(start, start.endOf('month'));
+        }
+    };
+
+    // Calendar days for the selected range
+    const calendarDays = useMemo(() => {
+        const dayCount = Math.max(1, rangeEnd.diff(rangeStart, 'day') + 1);
+        return Array.from({ length: dayCount }, (_, i) => rangeStart.add(i, 'day'));
+    }, [rangeStart, rangeEnd]);
+
+    // Group meetings by calendar date
+    const meetingsByDate = useMemo(() => {
+        const grouped: Record<string, MeetingResponse[]> = {};
         meetings.forEach(m => {
-            const day = dayjs(m.start_time).isoWeekday();
-            if (grouped[day]) grouped[day].push(m);
+            const key = dayjs(m.start_time).format('YYYY-MM-DD');
+            if (!grouped[key]) grouped[key] = [];
+            grouped[key].push(m);
         });
-
         return grouped;
     }, [meetings]);
 
@@ -262,8 +324,9 @@ const MeetingCalendarPage = () => {
     const showNowLine = nowHour >= HOUR_START && nowHour <= HOUR_END;
     const nowLineTop = (nowHour - HOUR_START) * HOUR_HEIGHT;
 
-    // Is current week
-    const isCurrentWeek = currentWeekStart.isSame(dayjs().startOf('isoWeek'), 'day');
+    const isCurrentRange = viewMode === 'month'
+        ? rangeStart.isSame(dayjs().startOf('month'), 'month')
+        : rangeStart.isSame(dayjs().startOf('isoWeek'), 'day');
 
     return (
         <motion.div
@@ -283,19 +346,35 @@ const MeetingCalendarPage = () => {
                                 Lịch Meeting
                             </Title>
                             <Text type="secondary" className="text-xs">
-                                Tuần {currentWeekStart.isoWeek()} •{' '}
-                                {currentWeekStart.format('DD/MM')} – {weekEnd.format('DD/MM/YYYY')}
+                                {viewMode === 'month'
+                                    ? `Tháng ${rangeStart.format('MM/YYYY')}`
+                                    : `Tuần ${rangeStart.isoWeek()}`} •{' '}
+                                {rangeStart.format('DD/MM')} – {rangeEnd.format('DD/MM/YYYY')}
                             </Text>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                         <Button.Group>
-                            <Button icon={<LeftOutlined />} onClick={goToPrevWeek} />
-                            <Button onClick={goToToday} type={isCurrentWeek ? 'primary' : 'default'}>
+                            <Button
+                                type={viewMode === 'week' ? 'primary' : 'default'}
+                                onClick={() => switchViewMode('week')}
+                            >
+                                Tuần
+                            </Button>
+                            <Button
+                                type={viewMode === 'month' ? 'primary' : 'default'}
+                                onClick={() => switchViewMode('month')}
+                            >
+                                Tháng
+                            </Button>
+                        </Button.Group>
+                        <Button.Group>
+                            <Button icon={<LeftOutlined />} onClick={goToPrev} />
+                            <Button onClick={goToToday} type={isCurrentRange ? 'primary' : 'default'}>
                                 Hôm nay
                             </Button>
-                            <Button icon={<RightOutlined />} onClick={goToNextWeek} />
+                            <Button icon={<RightOutlined />} onClick={goToNext} />
                         </Button.Group>
                         <Button
                             type="primary"
@@ -315,7 +394,7 @@ const MeetingCalendarPage = () => {
                 </div>
             ) : (
                 <motion.div variants={itemVariants}>
-                    <div className="flex" style={{ minWidth: 1460 }}>
+                    <div className="flex overflow-x-auto" style={{ minWidth: 1460 }}>
                         {/* Time gutter */}
                         <div className="w-16 flex-shrink-0 border-r border-gray-100 bg-gray-50/50">
                             {/* Day header spacer */}
@@ -335,18 +414,18 @@ const MeetingCalendarPage = () => {
                         </div>
 
                         {/* Day columns */}
-                        {weekDays.map((day, dayIdx) => {
-                            const dayNum = day.isoWeekday();
-                            const dayMeetings = meetingsByDay[dayNum] || [];
+                        {calendarDays.map((day) => {
+                            const dayKey = day.format('YYYY-MM-DD');
+                            const dayMeetings = meetingsByDate[dayKey] || [];
                             const positioned = getPositionedMeetings(dayMeetings);
                             const today = isToday(day);
 
                             return (
                                 <div
-                                    key={dayIdx}
+                                    key={dayKey}
                                     className={`flex-1 border-r border-gray-100 last:border-r-0 ${today ? 'bg-indigo-50/30' : ''
                                         }`}
-                                    style={{ minWidth: 200 }}
+                                    style={{ minWidth: viewMode === 'month' ? 160 : 200 }}
                                 >
                                     {/* Day header */}
                                     <div
@@ -361,7 +440,7 @@ const MeetingCalendarPage = () => {
                                             className={`text-xs font-semibold uppercase tracking-wide ${today ? '!text-indigo-600' : '!text-gray-500'
                                                 }`}
                                         >
-                                            {DAY_LABELS[dayIdx]}
+                                            {DAY_LABELS[day.isoWeekday() - 1]}
                                         </Text>
                                         <div
                                             className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mt-0.5 ${today

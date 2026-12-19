@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
+from app.core.permissions import PermissionRequestPermission
 from app.core.principal import AuthPrincipal, PrincipalType
-
-_MANAGER_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
 
 
 def resolve_facade_actor(actor: AuthPrincipal) -> AuthPrincipal:
-    """Return the caller when it is a manager, otherwise a system admin actor."""
-    if any(role.lower() in _MANAGER_ROLES for role in actor.role_names):
+    """Return the caller when authorized, otherwise a system superuser actor."""
+    if actor.is_superuser or actor.has_permission(PermissionRequestPermission.MANAGE):
         return actor
     return AuthPrincipal(
         actor_id=None,
         actor_type=PrincipalType.API_KEY,
         name="PermissionRequest Facade",
-        role_names=["admin"],
+        is_superuser=True,
     )
 
 

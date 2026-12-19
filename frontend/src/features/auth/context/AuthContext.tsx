@@ -54,8 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const hasPermission = (permission: string): boolean => {
         if (!user) return false;
-        const roles = user.role_names?.map((r) => r.toLowerCase()) || [];
-        if (roles.includes('admin')) return true;
+        if (user.is_superuser) return true;
         const perms = user.permissions || [];
         return perms.includes(permission);
     };

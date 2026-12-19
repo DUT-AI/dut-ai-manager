@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import desc, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import PermissionRequestPermission
 from app.core.principal import AuthPrincipal
 from app.permission_request.application.ports import PermissionRequestReadPort
 from app.permission_request.contracts import (
@@ -25,10 +26,10 @@ from app.permission_request.schemas import (
 from app.shared.domain.exceptions import ForbiddenError
 
 
-def _is_admin(principal: AuthPrincipal) -> bool:
-    return principal.is_manager or principal.has_permission(
-        "permission_request:read"
-    )
+def _can_view_all(principal: AuthPrincipal) -> bool:
+    return principal.has_permission(
+        PermissionRequestPermission.READ_ALL
+    ) or principal.has_permission(PermissionRequestPermission.MANAGE)
 
 
 class SqlPermissionQueryPort(PermissionQueryPort, PermissionRequestReadPort):
@@ -44,10 +45,11 @@ class SqlPermissionQueryPort(PermissionQueryPort, PermissionRequestReadPort):
         if model is None:
             return None
         entity = model.to_entity()
-        if not _is_admin(principal) and principal.id != entity.created_by:
-            raise ForbiddenError(
-                "Bạn không có quyền xem đơn xin phép của người dùng khác",
-                details={"request_id": request_id},
+        if not _can_view_all(principal):
+            principal.require_user_resource_access(
+                entity.created_by,
+                manage_permission=PermissionRequestPermission.READ_ALL,
+                message="Bạn không có quyền xem đơn xin phép của người dùng khác",
             )
         return to_summary_dto(entity)
 
@@ -58,14 +60,14 @@ class SqlPermissionQueryPort(PermissionQueryPort, PermissionRequestReadPort):
         year: int,
         user_id: int | None = None,
     ) -> list[PermissionRequestSummaryDto]:
-        if user_id is not None and not _is_admin(principal):
-            if principal.id != user_id:
-                raise ForbiddenError(
-                    "Bạn không có quyền xem đơn xin phép của người dùng khác",
-                    details={"user_id": user_id},
-                )
+        if user_id is not None and not _can_view_all(principal):
+            principal.require_user_resource_access(
+                user_id,
+                manage_permission=PermissionRequestPermission.READ_ALL,
+                message="Bạn không có quyền xem đơn xin phép của người dùng khác",
+            )
         target_user_id = user_id
-        if target_user_id is None and not _is_admin(principal):
+        if target_user_id is None and not _can_view_all(principal):
             if principal.id is None:
                 raise ForbiddenError("Không xác định được người dùng hiện tại")
             target_user_id = principal.id

@@ -73,7 +73,7 @@ class SqlRbacQueryPort(RbacQueryPort):
     async def get_user_authorization(self, user_id: int) -> ActorAuthorizationDto:
         role_rows = (
             await self._session.execute(
-                select(RoleModel.id, RoleModel.name)
+                select(RoleModel.id, RoleModel.name, RoleModel.is_superuser)
                 .join(UserRoleModel, UserRoleModel.role_id == RoleModel.id)
                 .where(UserRoleModel.user_id == user_id)
                 .order_by(RoleModel.id.asc())
@@ -84,10 +84,12 @@ class SqlRbacQueryPort(RbacQueryPort):
         permissions = frozenset(
             await _permission_names_for_roles(self._session, role_ids)
         )
+        is_superuser = any(bool(row.is_superuser) for row in role_rows)
         return ActorAuthorizationDto(
             user_id=user_id,
             role_names=role_names,
             permissions=permissions,
+            is_superuser=is_superuser,
         )
 
     async def verify_api_key(self, raw_api_key: str) -> ApiKeyPrincipalDto | None:
@@ -117,6 +119,7 @@ class SqlRbacQueryPort(RbacQueryPort):
                 name=candidate.name,
                 role_names=(role.name,),
                 permissions=permissions,
+                is_superuser=bool(role.is_superuser),
             )
         return None
 
@@ -137,6 +140,8 @@ class SqlRbacAssignmentPort(RbacAssignmentPort):
             role = RoleModel(
                 name=RoleType.TEAMMATE.value,
                 description="Thành viên",
+                is_system=True,
+                is_superuser=False,
             )
             self._session.add(role)
             await self._session.flush()
@@ -226,6 +231,8 @@ class SqlRbacReadPort(RbacReadPort):
                     id=role.id,
                     name=role.name,
                     description=role.description,
+                    is_system=role.is_system,
+                    is_superuser=role.is_superuser,
                     permissions=await self._permission_responses_for_role(role.id),
                     created_at=role.created_at,
                     updated_at=role.updated_at,
@@ -241,6 +248,8 @@ class SqlRbacReadPort(RbacReadPort):
             id=role.id,
             name=role.name,
             description=role.description,
+            is_system=role.is_system,
+            is_superuser=role.is_superuser,
             permissions=await self._permission_responses_for_role(role.id),
             created_at=role.created_at,
             updated_at=role.updated_at,
@@ -249,7 +258,11 @@ class SqlRbacReadPort(RbacReadPort):
     async def list_permissions(self) -> list[PermissionResponse]:
         rows = (
             await self._session.scalars(
-                select(PermissionModel).order_by(PermissionModel.id.asc())
+                select(PermissionModel).order_by(
+                    PermissionModel.resource.asc(),
+                    PermissionModel.action.asc(),
+                    PermissionModel.name.asc(),
+                )
             )
         ).all()
         return [

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import DutyPermission
 from app.core.principal import AuthPrincipal
 from app.duty.contracts import DutyQueryPort, DutyScheduleSummaryDto
 from app.duty.infrastructure.repository import AsyncDutyRepository
@@ -64,14 +65,13 @@ class SqlDutyQueryPort(DutyQueryPort):
     async def list_duties_for_actor(
         self, principal: AuthPrincipal, user_id: int | None = None
     ) -> list[DutyScheduleSummaryDto]:
-        roles_lower = {role.lower() for role in principal.role_names}
-        is_admin = bool(roles_lower & {"admin", "superadmin", "hr", "leader"})
+        can_manage = principal.has_permission(DutyPermission.MANAGE)
         actor_id = principal.id
-        if user_id is not None and user_id != actor_id and not is_admin:
+        if user_id is not None and user_id != actor_id and not can_manage:
             raise ForbiddenError(
                 "Bạn không có quyền xem lịch trực của người dùng khác"
             )
-        if is_admin and user_id is None:
+        if can_manage and user_id is None:
             duties = await self._repository.list_all_duties()
             return await self._to_summaries(duties)
         target_id = user_id if user_id is not None else actor_id

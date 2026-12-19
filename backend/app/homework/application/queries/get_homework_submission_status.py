@@ -117,7 +117,7 @@ class GetHomeworkSubmissionStatusQueryHandler:
             )
             for ex in active_exercises
         ]
-        self._calculate_exercise_completion_rates(
+        coding_exercises = self._calculate_exercise_completion_rates(
             coding_exercises, students, len(assignees)
         )
         coding_status, game_status = self._categorize_submissions(students)
@@ -134,10 +134,10 @@ class GetHomeworkSubmissionStatusQueryHandler:
         exercises: list[ExerciseSummaryDTO],
         students: list[StudentHomeworkDetailDTO],
         total_assigned: int,
-    ) -> None:
+    ) -> list[ExerciseSummaryDTO]:
+        enriched: list[ExerciseSummaryDTO] = []
         for ex in exercises:
-            ex.total_assigned = total_assigned
-            ex.completed_count = sum(
+            completed_count = sum(
                 1
                 for s in students
                 if any(
@@ -145,11 +145,22 @@ class GetHomeworkSubmissionStatusQueryHandler:
                     for ce in s.coding_exercises
                 )
             )
-            ex.completion_rate = (
-                round((ex.completed_count / total_assigned) * 100, 1)
+            completion_rate = (
+                round((completed_count / total_assigned) * 100, 1)
                 if total_assigned > 0
                 else 0.0
             )
+            enriched.append(
+                ExerciseSummaryDTO(
+                    exercise_id=ex.exercise_id,
+                    title=ex.title,
+                    order_index=ex.order_index,
+                    completed_count=completed_count,
+                    total_assigned=total_assigned,
+                    completion_rate=completion_rate,
+                )
+            )
+        return enriched
 
     @staticmethod
     def _categorize_submissions(

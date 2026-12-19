@@ -36,17 +36,6 @@ class PermissionBase(_FrozenDto):
     action: str
 
 
-class PermissionCreate(PermissionBase):
-    pass
-
-
-class PermissionUpdate(_FrozenDto):
-    name: str | None = None
-    description: str | None = None
-    resource: str | None = None
-    action: str | None = None
-
-
 class PermissionResponse(PermissionBase):
     id: int
     created_at: datetime | None = None
@@ -69,9 +58,15 @@ class RoleUpdate(_FrozenDto):
 
 class RoleResponse(RoleBase):
     id: int
+    is_system: bool = False
+    is_superuser: bool = False
     permissions: list[PermissionResponse] = Field(default_factory=list)
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+class RolePermissionsUpdate(_FrozenDto):
+    permission_ids: list[int] = Field(default_factory=list)
 
 
 class RolePermissionLink(_FrozenDto):
@@ -92,15 +87,14 @@ class UserRolesResponse(_FrozenDto):
 
 __all__ = [
     "PermissionBase",
-    "PermissionCreate",
     "PermissionResponse",
-    "PermissionUpdate",
     "RoleApiKeyCreate",
     "RoleApiKeyResponse",
     "RoleApiKeySecret",
     "RoleBase",
     "RoleCreate",
     "RolePermissionLink",
+    "RolePermissionsUpdate",
     "RoleResponse",
     "RoleUpdate",
     "UserRolesResponse",

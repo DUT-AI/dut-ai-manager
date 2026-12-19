@@ -66,8 +66,9 @@ async def get_current_principal(
             actor_id=api_key_principal.key_id,
             actor_type=PrincipalType.API_KEY,
             name=f"System: {api_key_principal.name}",
+            is_superuser=api_key_principal.is_superuser,
             role_names=list(api_key_principal.role_names),
-            permissions=set(api_key_principal.permissions),
+            permissions=frozenset(api_key_principal.permissions),
         )
 
     if not token:
@@ -101,6 +102,24 @@ class PermissionChecker:
 def hasPermission(permission: str | Enum):
     """Dependency factory to check for a specific permission."""
     return Depends(PermissionChecker(permission))
+
+
+def require_any_permission(*permissions: str | Enum):
+    """Dependency factory requiring at least one of the supplied permissions."""
+    codes = tuple(
+        permission.value if isinstance(permission, Enum) else permission
+        for permission in permissions
+    )
+
+    def dependency(current_user: CurrentUser) -> AuthPrincipal:
+        if not current_user.has_any_permission(*codes):
+            raise ForbiddenError(
+                "Missing required permission",
+                details={"permissions": ", ".join(codes)},
+            )
+        return current_user
+
+    return Depends(dependency)
 
 
 def _extract_manage_api_key(
@@ -142,33 +161,9 @@ def requireManageApiKey():
     return Depends(verify_manage_api_key)
 
 
-def hasTeamLeaderAccess(target_user_id_param: str = "user_id"):
-    async def dependency(request: Request, current_user: CurrentUser):
-        roles_lower = [r.lower() for r in current_user.role_names]
-        if "admin" in roles_lower:
-            return
-        if "leader" not in roles_lower:
-            raise ForbiddenError("Không có quyền truy cập")
-
-        target_user_id = request.query_params.get(target_user_id_param)
-        if not target_user_id:
-            try:
-                data = await request.json()
-                target_user_id = data.get(target_user_id_param)
-            except Exception:
-                target_user_id = None
-
-        if not target_user_id:
-            raise ForbiddenError("Không có quyền vì không chung team")
-        raise ForbiddenError("Không có quyền vì không chung team")
-
-    return Depends(dependency)
-
-
 def onlyEditOrDeleteYourself(target_user_id_param: str = "user_id"):
     async def dependency(request: Request, current_user: CurrentUser):
-        roles_lower = [r.lower() for r in current_user.role_names]
-        if "admin" in roles_lower:
+        if current_user.is_superuser:
             return
 
         target_user_id = request.query_params.get(target_user_id_param)

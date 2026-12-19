@@ -69,7 +69,11 @@ const RoleManagementPage = () => {
     const handleCreateOrUpdateRole = async (values: Record<string, unknown>) => {
         try {
             if (editingRole) {
-                await updateRole.mutateAsync({ id: editingRole.id, data: values as unknown as RoleUpdate });
+                // System roles cannot be renamed; only send the editable description.
+                const payload: RoleUpdate = editingRole.is_system
+                    ? { description: (values.description as string | null | undefined) ?? null }
+                    : (values as unknown as RoleUpdate);
+                await updateRole.mutateAsync({ id: editingRole.id, data: payload });
                 message.success('Role updated successfully');
             } else {
                 await createRole.mutateAsync(values as unknown as RoleCreate);

@@ -68,8 +68,6 @@ class BaseChatbotTool(ABC):
     def is_allowed(self, user: AuthPrincipal) -> bool:
         if not self.required_permissions:
             return True
-        if any(role.lower() == "admin" for role in user.role_names):
-            return True
         return any(
             user.has_permission(permission)
             for permission in self.required_permissions

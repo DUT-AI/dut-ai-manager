@@ -22,6 +22,7 @@ strict_enforced_paths = [
     "app/shared/domain/outbox.py",
     "app/shared/domain/unit_of_work.py",
     "app/shared/domain/query_support.py",
+    "app/shared/domain/job_queue.py",
     "app/user",
     "app/rbac",
     "app/team",

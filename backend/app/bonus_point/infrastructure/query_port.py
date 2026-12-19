@@ -14,12 +14,8 @@ from app.bonus_point.contracts import (
 )
 from app.bonus_point.domain.value_objects import BonusEntryType
 from app.bonus_point.infrastructure.model import BonusPointModel
+from app.core.permissions import BonusPointPermission
 from app.core.principal import AuthPrincipal
-from app.shared.domain.exceptions import ForbiddenError
-
-
-def _is_admin(principal: AuthPrincipal) -> bool:
-    return principal.is_manager or principal.has_permission("bonus_point:read")
 
 
 class SqlBonusPointQueryPort(BonusPointQueryPort, BonusPointReadPort):
@@ -35,11 +31,11 @@ class SqlBonusPointQueryPort(BonusPointQueryPort, BonusPointReadPort):
         month: int | None = None,
         year: int | None = None,
     ) -> UserBonusBalanceDto:
-        if not _is_admin(principal) and principal.id != user_id:
-            raise ForbiddenError(
-                "Bạn không có quyền xem điểm thưởng của người dùng khác",
-                details={"user_id": user_id},
-            )
+        principal.require_user_resource_access(
+            user_id,
+            manage_permission=BonusPointPermission.READ_ALL,
+            message="Bạn không có quyền xem điểm thưởng của người dùng khác",
+        )
         conditions = [BonusPointModel.user_id == user_id]
         if month is not None:
             conditions.append(extract("month", BonusPointModel.date) == month)
@@ -62,11 +58,11 @@ class SqlBonusPointQueryPort(BonusPointQueryPort, BonusPointReadPort):
         month: int | None = None,
         year: int | None = None,
     ) -> list[BonusLedgerEntryDto]:
-        if not _is_admin(principal) and principal.id != user_id:
-            raise ForbiddenError(
-                "Bạn không có quyền xem lịch sử điểm thưởng của người dùng khác",
-                details={"user_id": user_id},
-            )
+        principal.require_user_resource_access(
+            user_id,
+            manage_permission=BonusPointPermission.READ_ALL,
+            message="Bạn không có quyền xem lịch sử điểm thưởng của người dùng khác",
+        )
         conditions = [BonusPointModel.user_id == user_id]
         if month is not None:
             conditions.append(extract("month", BonusPointModel.date) == month)

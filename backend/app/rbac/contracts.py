@@ -20,6 +20,7 @@ class ActorAuthorizationDto(_FrozenDto):
     user_id: int
     role_names: tuple[str, ...]
     permissions: frozenset[str]
+    is_superuser: bool = False
 
 
 class ApiKeyPrincipalDto(_FrozenDto):
@@ -27,6 +28,7 @@ class ApiKeyPrincipalDto(_FrozenDto):
     name: str
     role_names: tuple[str, ...]
     permissions: frozenset[str]
+    is_superuser: bool = False
 
 
 class RbacQueryPort(Protocol):

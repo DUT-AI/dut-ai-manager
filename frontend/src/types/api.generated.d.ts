@@ -173,15 +173,14 @@ export interface paths {
         /** List Permissions */
         get: operations["list_permissions_api_v1_rbac_permissions_get"];
         put?: never;
-        /** Create Permission */
-        post: operations["create_permission_api_v1_rbac_permissions_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rbac/permissions/{permission_id}": {
+    "/api/v1/rbac/roles/{role_id}/permissions": {
         parameters: {
             query?: never;
             header?: never;
@@ -189,11 +188,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Update Permission */
-        put: operations["update_permission_api_v1_rbac_permissions__permission_id__put"];
+        /** Set Role Permissions */
+        put: operations["set_role_permissions_api_v1_rbac_roles__role_id__permissions_put"];
         post?: never;
-        /** Delete Permission */
-        delete: operations["delete_permission_api_v1_rbac_permissions__permission_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2755,17 +2753,6 @@ export interface components {
             /** Status Code */
             status_code: number;
             data?: components["schemas"]["PermissionRequestDetailDto"] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[PermissionResponse] */
-        ApiResponse_PermissionResponse_: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            data?: components["schemas"]["PermissionResponse"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -5498,17 +5485,6 @@ export interface components {
          * @enum {string}
          */
         PermissionCategory: "ABSENCE" | "LATE" | "POSTPONE" | "CHANGE_MEETING" | "JOIN_MEETING" | "OTHER";
-        /** PermissionCreate */
-        PermissionCreate: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Resource */
-            resource: string;
-            /** Action */
-            action: string;
-        };
         /** PermissionRequestApproveRequest */
         PermissionRequestApproveRequest: {
             /** Decision Note */
@@ -5636,17 +5612,6 @@ export interface components {
          * @enum {string}
          */
         PermissionStatus: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
-        /** PermissionUpdate */
-        PermissionUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Resource */
-            resource?: string | null;
-            /** Action */
-            action?: string | null;
-        };
         /** PostponePayload */
         PostponePayload: {
             /**
@@ -5824,6 +5789,11 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** RolePermissionsUpdate */
+        RolePermissionsUpdate: {
+            /** Permission Ids */
+            permission_ids?: number[];
+        };
         /** RoleResponse */
         RoleResponse: {
             /** Name */
@@ -5832,6 +5802,16 @@ export interface components {
             description?: string | null;
             /** Id */
             id: number;
+            /**
+             * Is System
+             * @default false
+             */
+            is_system: boolean;
+            /**
+             * Is Superuser
+             * @default false
+             */
+            is_superuser: boolean;
             /** Permissions */
             permissions?: components["schemas"]["PermissionResponse"][];
             /** Created At */
@@ -6367,6 +6347,11 @@ export interface components {
             role_names?: string[];
             /** Permissions */
             permissions?: string[];
+            /**
+             * Is Superuser
+             * @default false
+             */
+            is_superuser: boolean;
         };
         /** UserResponseDto */
         UserResponseDto: {
@@ -7137,51 +7122,18 @@ export interface operations {
             };
         };
     };
-    create_permission_api_v1_rbac_permissions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PermissionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_permission_api_v1_rbac_permissions__permission_id__put: {
+    set_role_permissions_api_v1_rbac_roles__role_id__permissions_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                permission_id: number;
+                role_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PermissionUpdate"];
+                "application/json": components["schemas"]["RolePermissionsUpdate"];
             };
         };
         responses: {
@@ -7191,38 +7143,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_permission_api_v1_rbac_permissions__permission_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                permission_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                    "application/json": components["schemas"]["ApiResponse_RoleResponse_"];
                 };
             };
             /** @description Validation Error */

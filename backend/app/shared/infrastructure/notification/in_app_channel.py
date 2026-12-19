@@ -20,8 +20,10 @@ from app.shared.infrastructure.notification.channel import (
     ChannelType,
     NotificationChannel,
 )
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification_payload import NotificationPayload
-from app.user.domain.entity import UserEntity as User
 
 
 class InAppNotificationChannel(NotificationChannel):
@@ -35,7 +37,7 @@ class InAppNotificationChannel(NotificationChannel):
         return ChannelType.IN_APP
 
     async def send(
-        self, user: User, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
         try:
             if user.id is None:

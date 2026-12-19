@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from app.core.permissions import PermissionRequestPermission
 from app.core.principal import AuthPrincipal
 from app.permission_request.application.facade_actor import resolve_facade_actor
 from app.permission_request.application.ports import PermissionRequestRepositoryPort
@@ -54,9 +55,7 @@ class CancelPermissionRequestCommandHandler:
                     details={"request_id": request_id},
                 )
             is_creator = actor.id is not None and actor.id == request.created_by
-            can_manage = actor.has_permission("permission_request:update") or (
-                actor.has_permission("permission_request:delete")
-            )
+            can_manage = actor.has_permission(PermissionRequestPermission.MANAGE)
             if not is_creator and not can_manage:
                 raise ForbiddenError(
                     "Bạn không có quyền hủy đơn xin phép này",

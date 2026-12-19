@@ -60,6 +60,7 @@ class UserReponseMe(_FrozenDto):
     check_in_card_code_configured: bool = False
     role_names: list[str] = Field(default_factory=list)
     permissions: list[str] = Field(default_factory=list)
+    is_superuser: bool = False
 
 
 UserResponseMe = UserReponseMe

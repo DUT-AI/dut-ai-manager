@@ -6,8 +6,8 @@ from sqlalchemy import desc, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.permissions import ViolationPermission
 from app.core.principal import AuthPrincipal
-from app.shared.domain.exceptions import ForbiddenError
 from app.violation.application.dtos import to_ledger_dto
 from app.violation.application.ports import ViolationReadPort
 from app.violation.contracts import (
@@ -17,10 +17,6 @@ from app.violation.contracts import (
 )
 from app.violation.domain.constants import ViolationEntryType
 from app.violation.infrastructure.model import ViolationModel
-
-
-def _is_admin(principal: AuthPrincipal) -> bool:
-    return principal.is_manager or principal.has_permission("violation:read")
 
 
 class SqlViolationQueryPort(ViolationQueryPort, ViolationReadPort):
@@ -36,11 +32,11 @@ class SqlViolationQueryPort(ViolationQueryPort, ViolationReadPort):
         month: int | None = None,
         year: int | None = None,
     ) -> UserViolationBalanceDto:
-        if not _is_admin(principal) and principal.id != user_id:
-            raise ForbiddenError(
-                "Bạn không có quyền xem số dư vi phạm của người dùng khác",
-                details={"user_id": user_id},
-            )
+        principal.require_user_resource_access(
+            user_id,
+            manage_permission=ViolationPermission.READ_ALL,
+            message="Bạn không có quyền xem số dư vi phạm của người dùng khác",
+        )
         conditions = [ViolationModel.user_id == user_id]
         if month is not None:
             conditions.append(extract("month", ViolationModel.date) == month)
@@ -114,11 +110,11 @@ class SqlViolationQueryPort(ViolationQueryPort, ViolationReadPort):
         user_id: int,
         limit: int = 50,
     ) -> list[ViolationLedgerEntryDto]:
-        if not _is_admin(principal) and principal.id != user_id:
-            raise ForbiddenError(
-                "Bạn không có quyền xem lịch sử vi phạm của người dùng khác",
-                details={"user_id": user_id},
-            )
+        principal.require_user_resource_access(
+            user_id,
+            manage_permission=ViolationPermission.READ_ALL,
+            message="Bạn không có quyền xem lịch sử vi phạm của người dùng khác",
+        )
         stmt = (
             select(ViolationModel)
             .where(ViolationModel.user_id == user_id)

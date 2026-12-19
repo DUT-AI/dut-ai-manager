@@ -18,7 +18,9 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import settings
+from app.shared.domain.job_queue import JobQueuePort
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
+from app.shared.infrastructure.arq_job_queue import ArqJobQueueAdapter
 from app.shared.infrastructure.discord_service import DiscordService
 from app.shared.infrastructure.email_service import EmailService
 from app.shared.infrastructure.minio_service import MinioService
@@ -97,6 +99,14 @@ class InfrastructureProvider(Provider):
             yield client
         finally:
             await close_redis_client(client)
+
+    @provide(scope=Scope.APP)
+    async def get_job_queue_port(self) -> AsyncIterable[JobQueuePort]:
+        adapter = ArqJobQueueAdapter()
+        try:
+            yield adapter
+        finally:
+            await adapter.aclose()
 
     @provide(scope=Scope.APP)
     def get_email_service(self) -> EmailService:

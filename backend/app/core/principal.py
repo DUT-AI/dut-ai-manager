@@ -3,14 +3,13 @@ Auth Principal Model — pure Pydantic model representing an authenticated actor
 Decoupled from UserEntity domain entity.
 """
 
-from collections.abc import Iterable
+from __future__ import annotations
+
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.domain.exceptions import ForbiddenError
-
-_MANAGER_ROLES = frozenset({"admin", "superadmin", "leader", "manager"})
 
 
 class PrincipalType(StrEnum):
@@ -20,8 +19,11 @@ class PrincipalType(StrEnum):
 
 class AuthPrincipal(BaseModel):
     """
-    Represents an authenticated principal (actor) in the request context.
-    Can be a human user (authenticated via JWT) or a system/service (authenticated via API Key).
+    Immutable authenticated principal for Gateway and Worker requests.
+
+    Authorization decisions depend ONLY on ``is_superuser`` and the permission
+    codes granted by the principal's roles. ``role_names`` is retained solely
+    for UI display and must never be used for permission checks.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -31,27 +33,61 @@ class AuthPrincipal(BaseModel):
     name: str
     email: str | None = None
     timezone: str = "Asia/Ho_Chi_Minh"
+    is_superuser: bool = False
     role_names: list[str] = Field(default_factory=list)
-    permissions: set[str] = Field(default_factory=set)
+    permissions: frozenset[str] = Field(default_factory=frozenset)
 
-    def has_any_role(self, roles: Iterable[str]) -> bool:
-        """Return True if any of the principal's roles matches ``roles`` (case-insensitive)."""
-        normalized = {role.lower() for role in roles}
-        return any(role.lower() in normalized for role in self.role_names)
+    def has_permission(self, permission: str | StrEnum) -> bool:
+        """Check whether this principal holds one permission code."""
+        code = permission.value if isinstance(permission, StrEnum) else permission
+        return self.is_superuser or code in self.permissions
 
-    @property
-    def is_manager(self) -> bool:
-        """Return True if the principal holds an administrative or manager role."""
-        return self.has_any_role(_MANAGER_ROLES)
+    def has_any_permission(self, *permissions: str | StrEnum) -> bool:
+        """Return True when at least one permission is granted."""
+        return any(self.has_permission(permission) for permission in permissions)
 
-    def has_permission(self, permission_name: str) -> bool:
-        """
-        Check if the principal has a specific permission.
-        Admin role automatically grants all permissions.
-        """
-        if any(r.lower() == "admin" for r in self.role_names):
+    def has_all_permissions(self, *permissions: str | StrEnum) -> bool:
+        """Return True when every permission is granted."""
+        return all(self.has_permission(permission) for permission in permissions)
+
+    def can_access_user_resource(
+        self,
+        owner_user_id: int,
+        *,
+        manage_permission: str | StrEnum,
+    ) -> bool:
+        """Allow the resource owner OR a principal holding the manage permission."""
+        if self.is_superuser or self.has_permission(manage_permission):
             return True
-        return permission_name in self.permissions
+        return (
+            self.is_user
+            and self.id is not None
+            and self.id == owner_user_id
+        )
+
+    def require_user_resource_access(
+        self,
+        owner_user_id: int,
+        *,
+        manage_permission: str | StrEnum,
+        message: str = "Bạn không có quyền truy cập tài nguyên của người dùng khác",
+    ) -> None:
+        """Raise ``ForbiddenError`` when owner/manage access is not granted."""
+        if not self.can_access_user_resource(
+            owner_user_id, manage_permission=manage_permission
+        ):
+            code = (
+                manage_permission.value
+                if isinstance(manage_permission, StrEnum)
+                else manage_permission
+            )
+            raise ForbiddenError(
+                message,
+                details={
+                    "owner_user_id": owner_user_id,
+                    "permission": code,
+                },
+            )
 
     @property
     def is_user(self) -> bool:

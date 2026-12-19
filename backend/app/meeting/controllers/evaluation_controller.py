@@ -6,7 +6,6 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, status
 
 from app.core.deps import CurrentUser
-from app.core.permissions import MeetingPermission
 from app.meeting.application.commands import (
     SubmitMeetingOverallEvaluationCommandHandler,
     SubmitTraineeEvaluationCommandHandler,
@@ -16,6 +15,7 @@ from app.meeting.application.queries import (
     GetMeetingOverallEvaluationQueryHandler,
     GetMyEvaluationResultQueryHandler,
 )
+from app.meeting.domain.policy import MeetingAuthorizationPolicy
 from app.meeting.schemas import (
     EvaluationResponse,
     MeetingEvaluationSummaryResponse,
@@ -46,13 +46,7 @@ async def submit_meeting_overall_evaluation(
     handler: FromDishka[SubmitMeetingOverallEvaluationCommandHandler],
     current_user: CurrentUser,
 ):
-    roles_lower = [r.lower() for r in current_user.role_names]
-    is_admin = any(
-        r in {"admin", "superadmin", "leader", "manager"} for r in roles_lower
-    ) or (
-        current_user.has_permission(MeetingPermission.CREATE)
-        or current_user.has_permission(MeetingPermission.UPDATE)
-    )
+    is_admin = MeetingAuthorizationPolicy.can_manage(current_user)
     result = await handler.execute(
         meeting_id=meeting_id,
         trainer_id=current_user.user_id,

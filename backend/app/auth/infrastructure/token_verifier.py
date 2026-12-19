@@ -45,8 +45,9 @@ class JwtTokenVerifierAdapter(TokenVerifierPort):
             name=summary.name,
             email=summary.email,
             timezone=summary.timezone,
+            is_superuser=authorization.is_superuser,
             role_names=list(authorization.role_names),
-            permissions=set(authorization.permissions),
+            permissions=frozenset(authorization.permissions),
         )
 
 

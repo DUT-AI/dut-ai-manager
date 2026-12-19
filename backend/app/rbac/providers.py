@@ -7,15 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.rbac.application.commands import (
     AssignPermissionToRoleCommandHandler,
-    CreatePermissionCommandHandler,
     CreateRoleApiKeyCommandHandler,
     CreateRoleCommandHandler,
-    DeletePermissionCommandHandler,
     DeleteRoleCommandHandler,
     RemovePermissionFromRoleCommandHandler,
     RevokeRoleApiKeyCommandHandler,
+    SetRolePermissionsCommandHandler,
     SetUserRolesCommandHandler,
-    UpdatePermissionCommandHandler,
     UpdateRoleCommandHandler,
 )
 from app.rbac.application.ports import (
@@ -124,22 +122,13 @@ class RbacProvider(Provider):
         return DeleteRoleCommandHandler(repository, uow)
 
     @provide(scope=Scope.REQUEST)
-    def create_permission_handler(
-        self, repository: PermissionRepositoryPort, uow: AsyncUnitOfWork
-    ) -> CreatePermissionCommandHandler:
-        return CreatePermissionCommandHandler(repository, uow)
-
-    @provide(scope=Scope.REQUEST)
-    def update_permission_handler(
-        self, repository: PermissionRepositoryPort, uow: AsyncUnitOfWork
-    ) -> UpdatePermissionCommandHandler:
-        return UpdatePermissionCommandHandler(repository, uow)
-
-    @provide(scope=Scope.REQUEST)
-    def delete_permission_handler(
-        self, repository: PermissionRepositoryPort, uow: AsyncUnitOfWork
-    ) -> DeletePermissionCommandHandler:
-        return DeletePermissionCommandHandler(repository, uow)
+    def set_role_permissions_handler(
+        self,
+        repository: RoleRepositoryPort,
+        read_port: RbacReadPort,
+        uow: AsyncUnitOfWork,
+    ) -> SetRolePermissionsCommandHandler:
+        return SetRolePermissionsCommandHandler(repository, read_port, uow)
 
     @provide(scope=Scope.REQUEST)
     def assign_permission_handler(

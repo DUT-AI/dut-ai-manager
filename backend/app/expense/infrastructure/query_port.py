@@ -6,6 +6,7 @@ from sqlalchemy import desc, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.permissions import ExpensePermission
 from app.core.principal import AuthPrincipal
 from app.expense.application.ports import ExpenseReadPort
 from app.expense.contracts import ExpenseQueryPort
@@ -139,10 +140,7 @@ class SqlExpenseQueryPort(ExpenseQueryPort, ExpenseReadPort):
         year: int,
         fund_code: str | None = None,
     ) -> int:
-        if not (
-            principal.is_manager
-            or principal.has_permission("expense:read")
-        ):
+        if not principal.has_permission(ExpensePermission.READ_ALL):
             raise ForbiddenError(
                 "Bạn không có quyền xem tổng chi tiêu quỹ"
             )

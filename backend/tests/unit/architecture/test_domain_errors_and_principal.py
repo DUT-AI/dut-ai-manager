@@ -94,6 +94,7 @@ def test_auth_principal_admin_bypass() -> None:
         actor_type=PrincipalType.USER,
         name="Admin",
         role_names=["ADMIN"],
+        is_superuser=True,
     )
 
     assert admin.has_permission("any.permission") is True

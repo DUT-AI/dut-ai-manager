@@ -91,13 +91,12 @@ def mock_current_user(db_engine):
         email=user_email,
         timezone="Asia/Ho_Chi_Minh",
         status=UserStatus.ACTIVE,
-        role_names=["admin"],
     )
 
 
 @pytest.fixture
 def member_user(mock_current_user):
-    """User thành viên bình thường, không có role admin hoặc quyền đặc biệt."""
+    """User thành viên bình thường, không có quyền đặc biệt trong catalog."""
     from app.user.domain.entity import UserEntity, UserStatus
 
     return UserEntity(
@@ -106,21 +105,40 @@ def member_user(mock_current_user):
         email=mock_current_user.email,
         timezone="Asia/Ho_Chi_Minh",
         status=UserStatus.ACTIVE,
-        role_names=["member"],
         permissions=set(),
+    )
+
+
+def _principal_for_user(
+    user,
+    *,
+    is_superuser: bool,
+    permissions: frozenset[str] = frozenset(),
+):
+    """Build the immutable ``AuthPrincipal`` matching a fixture user."""
+    from app.core.principal import AuthPrincipal, PrincipalType
+
+    return AuthPrincipal(
+        actor_id=user.id,
+        actor_type=PrincipalType.USER,
+        name=user.name,
+        is_superuser=is_superuser,
+        permissions=permissions,
     )
 
 
 @pytest.fixture
 def api_client(mock_current_user) -> Generator:
-    """TestClient gọi API FastAPI với quyền Admin."""
+    """TestClient gọi API FastAPI với principal superuser."""
     from starlette.testclient import TestClient
 
-    from app.core.deps import get_current_user
+    from app.core.deps import get_current_principal
     from app.main import create_app
 
     app = create_app()
-    app.dependency_overrides[get_current_user] = lambda: mock_current_user
+    app.dependency_overrides[get_current_principal] = lambda: _principal_for_user(
+        mock_current_user, is_superuser=True
+    )
     client = TestClient(app, raise_server_exceptions=False)
     yield client
     app.dependency_overrides.clear()
@@ -128,20 +146,22 @@ def api_client(mock_current_user) -> Generator:
 
 @pytest.fixture
 def admin_client(api_client):
-    """Alias cho api_client có quyền Admin."""
+    """Alias cho api_client có superuser principal."""
     return api_client
 
 
 @pytest.fixture
 def member_client(member_user) -> Generator:
-    """TestClient gọi API với quyền Member bình thường (để kiểm thử 403 Forbidden)."""
+    """TestClient gọi API với principal chỉ có quyền mặc định (để kiểm thử 403)."""
     from starlette.testclient import TestClient
 
-    from app.core.deps import get_current_user
+    from app.core.deps import get_current_principal
     from app.main import create_app
 
     app = create_app()
-    app.dependency_overrides[get_current_user] = lambda: member_user
+    app.dependency_overrides[get_current_principal] = lambda: _principal_for_user(
+        member_user, is_superuser=False
+    )
     client = TestClient(app, raise_server_exceptions=False)
     yield client
     app.dependency_overrides.clear()

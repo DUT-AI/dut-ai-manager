@@ -19,6 +19,7 @@ export const BonusPointPermission = {
   READ: 'bonus_point:read',
   UPDATE: 'bonus_point:update',
   DELETE: 'bonus_point:delete',
+  READ_ALL: 'bonus_point:read_all',
 } as const;
 
 export const ViolationPermission = {
@@ -26,6 +27,7 @@ export const ViolationPermission = {
   READ: 'violation:read',
   UPDATE: 'violation:update',
   DELETE: 'violation:delete',
+  READ_ALL: 'violation:read_all',
 } as const;
 
 export const PermissionRequestPermission = {
@@ -33,13 +35,8 @@ export const PermissionRequestPermission = {
   READ: 'permission_request:read',
   UPDATE: 'permission_request:update',
   DELETE: 'permission_request:delete',
-} as const;
-
-export const PermissionPermission = {
-  CREATE: 'permission:create',
-  READ: 'permission:read',
-  UPDATE: 'permission:update',
-  DELETE: 'permission:delete',
+  READ_ALL: 'permission_request:read_all',
+  MANAGE: 'permission_request:manage',
 } as const;
 
 export const TeamPermission = {
@@ -83,9 +80,7 @@ export type RoleResponse = Schema<'RoleResponse'>;
 
 export type RoleCreate = Schema<'RoleCreate'>;
 export type RoleUpdate = Schema<'RoleUpdate'>;
-
-export type PermissionCreate = Schema<'PermissionCreate'>;
-export type PermissionUpdate = Schema<'PermissionUpdate'>;
+export type RolePermissionsUpdate = Schema<'RolePermissionsUpdate'>;
 
 export type UserRolesResponse = Schema<'UserRolesResponse'>;
 export type UserRolesUpdate = Schema<'UserRolesUpdate'>;

@@ -4,9 +4,8 @@ import type {
   RoleResponse,
   RoleCreate,
   RoleUpdate,
+  RolePermissionsUpdate,
   PermissionResponse,
-  PermissionCreate,
-  PermissionUpdate,
   UserRolesResponse,
   UserRolesUpdate
 } from '@/features/rbac/types/rbac.types';
@@ -38,35 +37,22 @@ export const rbacService = {
     return response.data;
   },
 
-  // Permissions
+  // Permission catalog (read-only, code-first SSOT synced into DB at startup)
   getPermissions: async (): Promise<ApiResponse<PermissionResponse[]>> => {
     const response = await axiosInstance.get<ApiResponse<PermissionResponse[]>>('/rbac/permissions');
     return response.data;
   },
 
-  createPermission: async (data: PermissionCreate): Promise<ApiResponse<PermissionResponse>> => {
-    const response = await axiosInstance.post<ApiResponse<PermissionResponse>>('/rbac/permissions', data);
-    return response.data;
-  },
-
-  updatePermission: async (id: number, data: PermissionUpdate): Promise<ApiResponse<PermissionResponse>> => {
-    const response = await axiosInstance.put<ApiResponse<PermissionResponse>>(`/rbac/permissions/${id}`, data);
-    return response.data;
-  },
-
-  deletePermission: async (id: number): Promise<ApiResponse<boolean>> => {
-    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/rbac/permissions/${id}`);
-    return response.data;
-  },
-
-  // Linking
-  addPermissionToRole: async (roleId: number, permId: number): Promise<ApiResponse<boolean>> => {
-    const response = await axiosInstance.post<ApiResponse<boolean>>(`/rbac/roles/${roleId}/permissions/${permId}`);
-    return response.data;
-  },
-
-  removePermissionFromRole: async (roleId: number, permId: number): Promise<ApiResponse<boolean>> => {
-    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/rbac/roles/${roleId}/permissions/${permId}`);
+  // Role-Permission assignment (atomic bulk replace)
+  setRolePermissions: async (
+    roleId: number,
+    permissionIds: number[]
+  ): Promise<ApiResponse<RoleResponse>> => {
+    const payload: RolePermissionsUpdate = { permission_ids: permissionIds };
+    const response = await axiosInstance.put<ApiResponse<RoleResponse>>(
+      `/rbac/roles/${roleId}/permissions`,
+      payload
+    );
     return response.data;
   },
 

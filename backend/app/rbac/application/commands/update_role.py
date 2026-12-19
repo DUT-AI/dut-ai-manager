@@ -24,7 +24,12 @@ class UpdateRoleCommandHandler:
                 raise EntityNotFoundError(
                     "Không tìm thấy vai trò", details={"role_id": role_id}
                 )
-            if data.name is not None and data.name != role.name:
+            original_name = role.name
+            if data.name is not None and data.name != original_name:
+                if role.is_system:
+                    role.update_info(
+                        name=data.name, description=data.description
+                    )
                 other = await self._repository.get_by_name(data.name)
                 if other is not None and other.id != role_id:
                     raise ResourceConflictError(

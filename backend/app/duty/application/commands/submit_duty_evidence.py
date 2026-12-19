@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
+from app.core.permissions import DutyPermission
 from app.core.principal import AuthPrincipal
 from app.duty.application.dtos import (
     DutyResponse,
@@ -44,18 +45,10 @@ class SubmitDutyEvidenceCommandHandler:
         self._user_query = user_query
         self._meeting_query = meeting_query
 
-    @staticmethod
-    def _is_admin(actor: AuthPrincipal) -> bool:
-        return (
-            actor.has_any_role(("admin", "superadmin", "hr"))
-            or actor.has_permission("duty:update")
-            or actor.has_permission("duty:create")
-        )
-
     async def _authorize(
-        self, duty, actor_id: int, *, is_admin: bool
+        self, duty, actor_id: int, *, can_manage: bool
     ) -> None:
-        if is_admin:
+        if can_manage:
             return
         for team_id in duty.team_ids:
             team = await self._team_query.get_team(team_id)
@@ -78,7 +71,7 @@ class SubmitDutyEvidenceCommandHandler:
         actor: AuthPrincipal,
     ) -> DutyResponse:
         actor_id = actor.user_id
-        is_admin = self._is_admin(actor) or command.is_admin
+        can_manage = actor.has_permission(DutyPermission.MANAGE)
         now = datetime.now(UTC)
         async with self._uow:
             duty = await self._duty_repo.get_by_id(duty_id)
@@ -95,7 +88,7 @@ class SubmitDutyEvidenceCommandHandler:
                 .astimezone(UTC)
             )
             if (
-                not is_admin
+                not can_manage
                 and now > deadline_dt
                 and duty.status != DutyStatus.COMPLETED
             ):
@@ -103,7 +96,7 @@ class SubmitDutyEvidenceCommandHandler:
                     "Đã quá hạn nộp minh chứng trực nhật "
                     f"(Hạn chót: 22:00 ngày {duty.duty_date.strftime('%d/%m/%Y')})"
                 )
-            await self._authorize(duty, actor_id, is_admin=is_admin)
+            await self._authorize(duty, actor_id, can_manage=can_manage)
             existing_urls = list(duty.evidence_image_urls)
             if not command.evidence and not existing_urls:
                 raise ValidationDomainError(

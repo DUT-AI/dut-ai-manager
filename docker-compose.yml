@@ -84,6 +84,33 @@ services:
     networks:
       - dut-ai-network
 
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    container_name: dut-ai-worker
+    restart: always
+    env_file: .env
+    environment:
+      - ENVIRONMENT=production
+      - POSTGRES_SERVER=postgres
+      - POSTGRES_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "arq --check worker_app.settings.WorkerSettings"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - dut-ai-network
+
 networks:
   dut-ai-network:
     driver: bridge

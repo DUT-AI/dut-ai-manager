@@ -31,7 +31,12 @@ dependencies = [
     "sqlmodel>=0.0.38",
     "pywebpush>=2.0.0",
     "redis>=5.0.0",
+    "arq>=0.26.1",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
 
 [tool.pylint.main]
 extension-pkg-allow-list = ["jwt"]
@@ -85,6 +90,7 @@ line-ending = "auto"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
+pythonpath = [".", "../worker"]
 markers = [
     "unit: Unit tests (fast, isolated, mocked)",
     "integration: Integration tests (services, webhooks, databases)",

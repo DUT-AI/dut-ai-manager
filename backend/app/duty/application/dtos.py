@@ -79,7 +79,6 @@ class SubmitDutyEvidenceCommand(_FrozenDto):
     evidence: list[EvidenceUpload] = Field(default_factory=list)
     checklist: list[DutyChecklistItem] | None = None
     note: str | None = None
-    is_admin: bool = False
 
 
 class RejectDutyRequest(_FrozenDto):

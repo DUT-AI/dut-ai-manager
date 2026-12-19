@@ -26,6 +26,8 @@ class CreateRoleCommandHandler:
                 id=saved.id,
                 name=saved.name,
                 description=saved.description,
+                is_system=saved.is_system,
+                is_superuser=saved.is_superuser,
                 created_at=saved.created_at,
                 updated_at=saved.updated_at,
             )

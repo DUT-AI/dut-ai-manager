@@ -21,7 +21,7 @@ def _system_principal() -> AuthPrincipal:
         actor_id=None,
         actor_type=PrincipalType.API_KEY,
         name="Reminder Scanner",
-        role_names=["admin"],
+        is_superuser=True,
     )
 
 
