@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from jwt.exceptions import PyJWTError
 from loguru import logger
 
 from app.auth.contracts import TokenVerifierPort
@@ -29,7 +30,7 @@ class JwtTokenVerifierAdapter(TokenVerifierPort):
             return None
         try:
             payload = decode_access_token(access_token)
-        except Exception as exc:  # noqa: BLE001 - malformed tokens map to None
+        except (PyJWTError, ValueError, KeyError, TypeError) as exc:
             logger.debug(f"JWT decode failed: {exc}")
             return None
         if payload is None or payload.type != "access":

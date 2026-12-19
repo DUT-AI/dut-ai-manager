@@ -107,8 +107,7 @@ export const ParticipantMobileList: React.FC<Props> = ({
               attendanceStatus={record.attendance_status}
               punctualityStatus={record.punctuality_status}
               isManualOverride={record.is_manual_override}
-              pendingPermissionCategory={record.pending_permission_category}
-              expectedArrivalTime={record.expected_arrival_time}
+              expectedArrivalTime={record.excused_late_until}
             />
             <CheckInMethodBadge method={record.check_in_method} />
           </div>

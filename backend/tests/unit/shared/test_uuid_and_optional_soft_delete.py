@@ -6,6 +6,7 @@ import time
 from uuid import UUID
 
 import pytest
+from app.shared.infrastructure.base_repository import BaseRepository
 from sqlalchemy import Integer, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
@@ -22,7 +23,6 @@ from app.shared.infrastructure.base_model import (
     SQLAlchemyTimestampOnlyMixin,
     SQLAlchemyUuidPrimaryKeyMixin,
 )
-from app.shared.infrastructure.base_repository import BaseRepository
 
 # ==============================================================================
 # In-Memory Test Models & Entities Setup

@@ -22,10 +22,32 @@ export const meetingService = {
   },
 
   async getMeetingsByDateRange(startDate: string, endDate: string) {
-    const response = await axiosInstance.get<ApiResponse<MeetingResponse[]>>(`/${this.subPath}`, {
-      params: { start_date: startDate, end_date: endDate, limit: 200 }
-    });
-    return response.data;
+    const pageSize = 100;
+    let page = 1;
+    const allMeetings: MeetingResponse[] = [];
+    let lastResponse: ApiResponse<MeetingResponse[]> | null = null;
+
+    while (true) {
+      const response = await axiosInstance.get<ApiResponse<MeetingResponse[]>>(`/${this.subPath}`, {
+        params: { start_date: startDate, end_date: endDate, page, page_size: pageSize }
+      });
+      lastResponse = response.data;
+      const items = response.data.data ?? [];
+      allMeetings.push(...items);
+
+      const pagination = response.data.pagination;
+      if (!pagination?.has_next || items.length === 0) break;
+      page += 1;
+    }
+
+    const baseResponse: ApiResponse<MeetingResponse[]> = lastResponse ?? {
+      is_success: true,
+      status_code: 200,
+      data: allMeetings,
+      message: 'Lấy danh sách buổi sinh hoạt thành công',
+    };
+
+    return { ...baseResponse, data: allMeetings };
   },
 
   async getMeetingById(id: number) {
@@ -38,15 +60,23 @@ export const meetingService = {
     return response.data;
   },
 
-  async checkIn(meetingId: number, userId: number, image: File) {
+  async checkIn(
+    meetingId: number,
+    userIds: number[],
+    image: File,
+    clientTime?: string,
+    clientEventId?: string
+  ) {
     const formData = new FormData();
+    userIds.forEach((userId) => formData.append('user_ids', String(userId)));
     formData.append('image', image);
+    if (clientTime) formData.append('client_time', clientTime);
+    if (clientEventId) formData.append('client_event_id', clientEventId);
 
-    const response = await axiosInstance.post<ApiResponse<ParticipantResponse>>(
-      `/${this.subPath}/check-in`,
+    const response = await axiosInstance.post<ApiResponse<ParticipantResponse[]>>(
+      `/${this.subPath}/${meetingId}/check-in`,
       formData,
       {
-        params: { meeting_id: meetingId, user_id: userId },
         headers: {
           'Content-Type': 'multipart/form-data',
         },

@@ -21,8 +21,7 @@ import {
     EyeOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { ReportItem } from '@/features/academic-report/types/report.types';
-import type { UserResponse } from '@/features/users/types/user.types';
+import type { ReportItem, UserSummaryDto } from '@/features/academic-report/types/report.types';
 import type { ColumnsType } from 'antd/es/table';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useAcademicReport } from '@/features/academic-report/hooks/useAcademicReport';
@@ -140,12 +139,24 @@ const AcademicReportPage = () => {
     const debouncedSearchText = useDebounce(searchText, 500);
 
     // Detail Modal State
-    const [selectedUser, setSelectedUser] = useState<UserResponse | null>(null);
+    const [selectedUser, setSelectedUser] = useState<UserSummaryDto | null>(null);
     const [selectedUserTotal, setSelectedUserTotal] = useState<number>(0);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const startDateStr = dateRange?.[0] ? dateRange[0].format('YYYY-MM-DD') : undefined;
     const endDateStr = dateRange?.[1] ? dateRange[1].format('YYYY-MM-DD') : undefined;
+    const detailMonth =
+        dateRange?.[0] && dateRange?.[1] &&
+        dateRange[0].month() === dateRange[1].month() &&
+        dateRange[0].year() === dateRange[1].year()
+            ? dateRange[0].month() + 1
+            : undefined;
+    const detailYear =
+        dateRange?.[0] && dateRange?.[1] &&
+        dateRange[0].month() === dateRange[1].month() &&
+        dateRange[0].year() === dateRange[1].year()
+            ? dateRange[0].year()
+            : undefined;
 
     // Use query hook
     const { data: reportData, isLoading } = useAcademicReport({
@@ -308,8 +319,8 @@ const AcademicReportPage = () => {
                 user={selectedUser}
                 type={activeTab}
                 totalValue={selectedUserTotal}
-                startDate={startDateStr}
-                endDate={endDateStr}
+                month={detailMonth}
+                year={detailYear}
                 isMobile={!screens.md}
             />
         </motion.div>

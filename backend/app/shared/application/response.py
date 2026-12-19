@@ -1,6 +1,6 @@
 from typing import Any, TypeVar
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar("T")
 
@@ -96,10 +96,9 @@ class BadRequestException(Exception):
 class UserInfoResponse(BaseModel):
     """Response model for user information"""
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     email: str | None = None
     avatar_url: str | None = None
-
-    class Config:
-        from_attributes = True

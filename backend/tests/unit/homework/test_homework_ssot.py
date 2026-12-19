@@ -3,7 +3,6 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from app.homework.application.get_homework_submission_status_use_case import (
     GetHomeworkSubmissionStatusUseCase,
 )
@@ -17,6 +16,7 @@ from app.homework.application.get_user_homeworks_use_case import (
     GetUserHomeworksUseCase,
 )
 from app.homework.application.helpers import QuizSubmissionHelper
+
 from app.homework.domain.entity import Homework
 from app.homework.domain.value_objects import (
     AssigneeUserInfo,

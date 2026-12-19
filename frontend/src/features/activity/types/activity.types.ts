@@ -1,8 +1,8 @@
 import type { Schema } from '@/types/api';
 
-export type UserRef = Schema<'UserRef'>;
+export type UserRef = Schema<'UserRefDto'>;
 
-export type PermissionRequestCreate = Schema<'PermissionRequestCreate'>;
+export type PermissionRequestCreate = Schema<'PermissionRequestSubmitRequest'>;
 export type PermissionRequestUpdate = Partial<PermissionRequestCreate>;
 
 // Aliases for legacy code
@@ -13,7 +13,7 @@ export const BonusPointType = {
   CLUB_ACTIVITY: 'CLUB_ACTIVITY', // Điểm cộng hoạt động CLB / Lab
   OTHER: 'OTHER',                 // Điểm cộng khác (sinh hoạt, khen thưởng,...)
 } as const;
-export type BonusPointType = Schema<'BonusPointType'>;
+export type BonusPointType = (typeof BonusPointType)[keyof typeof BonusPointType];
 
 export const BONUS_POINT_TYPE_LABELS: Record<string, { label: string; color: string }> = {
   CLUB_ACTIVITY: {
@@ -26,14 +26,23 @@ export const BONUS_POINT_TYPE_LABELS: Record<string, { label: string; color: str
   },
 };
 
-export type BonusPointCreate = Schema<'BonusPointCreate'>;
-export type BonusPointUpdate = Partial<BonusPointCreate>;
+export type BonusPointCreate = Schema<'BonusAwardCreate'>;
+export type BonusPointUpdate = Schema<'BonusReverseRequest'>;
+export type BonusPointResponse = Schema<'BonusLedgerEntryDto'>;
+export type BonusPointBalance = Schema<'UserBonusBalanceDto'>;
 
-export type ViolationCreate = Schema<'ViolationCreate'>;
+export type ViolationCreate = Schema<'ViolationChargeCreateSchema'>;
 export type ViolationUpdate = Partial<ViolationCreate>;
+export type ViolationResponse = Schema<'ViolationLedgerEntryDto'>;
+export type ViolationWaiveRequest = Schema<'ViolationWaiveSchema'>;
+export type BulkWaiveRequest = Schema<'BulkWaiveSchema'>;
+export type ViolationBalance = Schema<'UserViolationBalanceDto'>;
 
-export type BonusPointResponse = Schema<'app__bonus_point__application__dtos__BonusPointResponse'>;
-export type PermissionRequestResponse = Schema<'PermissionRequestResponse'>;
-export type PermissionRequestDetailResponse = Schema<'PermissionRequestDetailResponse'>;
+export type PermissionRequestResponse = Schema<'PermissionRequestSummaryDto'>;
+export type PermissionRequestDetailResponse = Schema<'PermissionRequestDetailDto'>;
+export type PermissionRequestApproveRequest = Schema<'PermissionRequestApproveRequest'>;
+export type PermissionRequestRejectRequest = Schema<'PermissionRequestRejectRequest'>;
+export type PermissionRequestCancelRequest = Schema<'PermissionRequestCancelRequest'>;
 
-export type DailySummaryResponse = Schema<'DailySummaryResponse'>;
+export type DailySummaryResponse = Schema<'DailySummaryDto'>;
+export type MonthlyStatsResponse = Schema<'MonthlyStatsDto'>;

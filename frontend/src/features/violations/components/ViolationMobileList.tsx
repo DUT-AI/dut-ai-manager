@@ -1,5 +1,5 @@
-import { Card, Space, List, Avatar, Typography, Button, Popconfirm, Checkbox } from 'antd';
-import { CalendarOutlined, UserOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Card, Space, List, Avatar, Typography, Button, Checkbox, Tag } from 'antd';
+import { CalendarOutlined, UserOutlined, UndoOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 
@@ -8,25 +8,23 @@ const { Text } = Typography;
 interface ViolationMobileListProps {
     violations: ViolationResponse[];
     isLoading: boolean;
+    userNameById?: Record<number, string>;
     canUpdate: boolean;
-    canDelete: boolean;
     selectedRowKeys?: number[];
     onSelectionChange?: (keys: number[]) => void;
     onViewDetail: (item: ViolationResponse) => void;
-    onEdit: (item: ViolationResponse) => void;
-    onDelete: (id: number) => void;
+    onWaive: (item: ViolationResponse) => void;
 }
 
 const ViolationMobileList = ({
     violations,
     isLoading,
+    userNameById = {},
     canUpdate,
-    canDelete,
     selectedRowKeys = [],
     onSelectionChange,
     onViewDetail,
-    onEdit,
-    onDelete
+    onWaive
 }: ViolationMobileListProps) => (
     <div className="mt-4 px-3">
         <List
@@ -47,9 +45,9 @@ const ViolationMobileList = ({
                         <div className="flex items-center justify-between mb-4">
                             <Space className="text-gray-400 text-xs">
                                 <CalendarOutlined />
-                                <span>{dayjs(record.date).format('DD/MM/YYYY HH:mm')}</span>
+                                <span>{dayjs(record.occurred_at).format('DD/MM/YYYY HH:mm')}</span>
                             </Space>
-                            {canDelete && onSelectionChange && (
+                            {canUpdate && onSelectionChange && record.entry_type === 'CHARGE' && (
                                 <div onClick={(e) => e.stopPropagation()}>
                                     <Checkbox
                                         checked={selectedRowKeys.includes(record.id)}
@@ -66,15 +64,20 @@ const ViolationMobileList = ({
 
                         <div className="flex items-center gap-3 mb-4">
                             <Avatar
-                                src={record.owner?.avatar_url}
                                 icon={<UserOutlined />}
                                 className="bg-linear-to-br from-red-500 to-orange-500 shadow-sm shrink-0"
                                 size="large"
                             />
                             <div className="flex flex-col min-w-0 flex-1">
                                 <Text strong className="truncate text-base">
-                                    {record.owner?.name || 'Unknown'}
+                                    {userNameById[record.user_id] || `User #${record.user_id}`}
                                 </Text>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <Tag color={record.entry_type === 'WAIVER' ? 'green' : 'red'}>{record.entry_type}</Tag>
+                                    <Text strong type={record.weight_delta >= 0 ? 'danger' : 'success'}>
+                                        {record.weight_delta >= 0 ? `+${record.weight_delta}` : record.weight_delta}
+                                    </Text>
+                                </div>
                                 <Text type="danger" className="text-xs italic whitespace-normal break-words">
                                     {record.reason}
                                 </Text>
@@ -87,23 +90,16 @@ const ViolationMobileList = ({
                             onClick={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
                         >
-                            <Button
-                                icon={<EditOutlined />}
-                                size="small"
-                                onClick={() => onEdit(record)}
-                                disabled={!canUpdate}
-                            >
-                                Sửa
-                            </Button>
-                            <Popconfirm
-                                title="Xóa vi phạm này?"
-                                onConfirm={() => onDelete(record.id)}
-                                disabled={!canDelete}
-                                okText="Xóa"
-                                cancelText="Hủy"
-                            >
-                                <Button icon={<DeleteOutlined />} size="small" danger disabled={!canDelete}>Xóa</Button>
-                            </Popconfirm>
+                            {record.entry_type === 'CHARGE' && (
+                                <Button
+                                    icon={<UndoOutlined />}
+                                    size="small"
+                                    onClick={() => onWaive(record)}
+                                    disabled={!canUpdate}
+                                >
+                                    Gỡ phạt
+                                </Button>
+                            )}
                         </div>
                     </Card>
                 </List.Item>

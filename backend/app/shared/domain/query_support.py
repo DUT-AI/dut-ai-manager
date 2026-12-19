@@ -1,8 +1,8 @@
 """Pure query Value Objects shared by every layer.
 
 This module is part of ``app/shared/domain`` and therefore MUST stay free of
-``sqlalchemy``/``fastapi``. The SQLAlchemy compilation of these value objects
-now lives in ``app.shared.infrastructure.sqlalchemy_query_builder``.
+``sqlalchemy``/``fastapi``. Persistence-specific query compilation is owned by
+the migrated module repositories and query ports.
 """
 
 from dataclasses import dataclass

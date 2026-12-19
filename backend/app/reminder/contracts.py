@@ -16,6 +16,9 @@ class PlainTextNotificationDto(_FrozenDto):
     category: str
     level: str
     action_url: str | None = None
+    task_type: str | None = None
+    task_id: int | None = None
+    reminder_stage: str | None = None
 
 
 class NotificationDispatchPort(Protocol):

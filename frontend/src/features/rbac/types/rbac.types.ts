@@ -86,3 +86,6 @@ export type RoleUpdate = Schema<'RoleUpdate'>;
 
 export type PermissionCreate = Schema<'PermissionCreate'>;
 export type PermissionUpdate = Schema<'PermissionUpdate'>;
+
+export type UserRolesResponse = Schema<'UserRolesResponse'>;
+export type UserRolesUpdate = Schema<'UserRolesUpdate'>;

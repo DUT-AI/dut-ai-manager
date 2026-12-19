@@ -132,15 +132,13 @@ _EVENT_TYPE_OVERRIDES: dict[str, str] = {
     "ViolationWaivedEvent": "violation.waived",
     "BonusPointAwardedEvent": "bonus_point.awarded",
     "BonusPointReversedEvent": "bonus_point.reversed",
+    "InvoiceCreatedEvent": "billing.invoice_created",
+    "InvoicePaidEvent": "billing.invoice_paid",
 }
 
 
 def resolve_event_type(event: DomainEvent, *, aggregate_type: str) -> str:
     """Derive the stable ``<module>.<event_name>.v1`` event type."""
-    declared = getattr(event, "event_type", "")
-    if isinstance(declared, str) and declared:
-        return declared
-
     override = _EVENT_TYPE_OVERRIDES.get(type(event).__name__)
     if override is not None:
         return f"{override}.v1"

@@ -96,7 +96,7 @@ const BillingMatrixReport = () => {
     if (!selectedTeamId) return users;
     const team = (teams ?? []).find(t => t.id === selectedTeamId);
     if (!team) return users;
-    const memberIds = team.members.map(m => m.user_id);
+    const memberIds = (team.members ?? []).map(m => m.user_id);
     return users.filter(u => memberIds.includes(u.id));
   }, [users, teams, selectedTeamId]);
 
@@ -259,8 +259,8 @@ const BillingMatrixReport = () => {
         id: invoice.id,
         reference_code: invoice.reference_code ?? '',
         status: invoice.status,
-        amount: invoice.amount ?? invoice.total_amount ?? 0,
-        items: invoice.items.map(i => i.item_type)
+        amount: invoice.amount ?? 0,
+        items: (invoice.items ?? []).map(i => i.item_type)
       });
     });
 

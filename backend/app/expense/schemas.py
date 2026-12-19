@@ -1,6 +1,6 @@
-"""
-Expense Schemas — Pydantic request/response models.
-"""
+"""Frozen schemas for the ``expense`` module."""
+
+from __future__ import annotations
 
 from datetime import date, datetime
 
@@ -9,22 +9,22 @@ from pydantic import BaseModel, ConfigDict
 from app.expense.domain.entity import ExpenseStatus
 
 
-class ExpenseSpenderInfo(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
 
+
+class ExpenseSpenderDto(_FrozenDto):
     id: int
     name: str
     email: str
 
 
-class ExpenseTeamInfo(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class ExpenseTeamDto(_FrozenDto):
     id: int
     team_name: str
 
 
-class ExpenseInvoiceCreate(BaseModel):
+class ExpenseInvoiceCreate(_FrozenDto):
     expense_date: date
     amount: int
     description: str
@@ -36,7 +36,7 @@ class ExpenseInvoiceCreate(BaseModel):
     note: str | None = None
 
 
-class ExpenseInvoiceUpdate(BaseModel):
+class ExpenseInvoiceUpdate(_FrozenDto):
     expense_date: date | None = None
     amount: int | None = None
     description: str | None = None
@@ -48,14 +48,12 @@ class ExpenseInvoiceUpdate(BaseModel):
     note: str | None = None
 
 
-class ExpenseInvoiceStatusUpdate(BaseModel):
+class ExpenseInvoiceStatusUpdate(_FrozenDto):
     status: ExpenseStatus
     payment_date: date | None = None
 
 
-class ExpenseInvoiceResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class ExpenseResponseDto(_FrozenDto):
     id: str
     expense_date: date
     amount: int
@@ -68,11 +66,22 @@ class ExpenseInvoiceResponse(BaseModel):
     note: str | None = None
     created_at: datetime
     updated_at: datetime
-    spender: ExpenseSpenderInfo | None = None
-    team: ExpenseTeamInfo | None = None
+    spender: ExpenseSpenderDto | None = None
+    team: ExpenseTeamDto | None = None
 
 
-class ExpenseSummaryResponse(BaseModel):
+class ExpenseSummaryResponseDto(_FrozenDto):
     total_paid: int
     total_unpaid: int
     total: int
+
+
+__all__ = [
+    "ExpenseInvoiceCreate",
+    "ExpenseInvoiceStatusUpdate",
+    "ExpenseInvoiceUpdate",
+    "ExpenseResponseDto",
+    "ExpenseSpenderDto",
+    "ExpenseSummaryResponseDto",
+    "ExpenseTeamDto",
+]

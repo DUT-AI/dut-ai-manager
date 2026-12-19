@@ -1,37 +1,57 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
-import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import type {
+  BulkWaiveRequest,
+  UserViolationBalance,
+  ViolationCreate,
+  ViolationResponse,
+  ViolationWaiveRequest,
+} from '@/features/violations/types/violation.types';
+
+export interface ViolationListFilters {
+  page?: number;
+  pageSize?: number;
+  userId?: number;
+  entryType?: 'CHARGE' | 'WAIVER';
+  month?: number;
+  year?: number;
+}
 
 export const violationService = {
-  getViolations: async (page = 1, pageSize = 20, userId?: number, month?: number, year?: number, deleted?: boolean, startDate?: string, endDate?: string) => {
+  getViolations: async (filters?: ViolationListFilters) => {
     const response = await axiosInstance.get<ApiResponse<ViolationResponse[]>>('/violations', {
-      params: { page, page_size: pageSize, user_id: userId, month, year, deleted, start_date: startDate, end_date: endDate },
+      params: {
+        page: filters?.page ?? 1,
+        page_size: filters?.pageSize ?? 20,
+        user_id: filters?.userId,
+        entry_type: filters?.entryType,
+        month: filters?.month,
+        year: filters?.year,
+      },
     });
     return response.data;
   },
 
-  createViolation: async (data: Record<string, unknown>) => {
+  createViolation: async (data: ViolationCreate) => {
     const response = await axiosInstance.post<ApiResponse<ViolationResponse[]>>('/violations', data);
     return response.data;
   },
 
-  updateViolation: async (id: number, data: Record<string, unknown>) => {
-    const response = await axiosInstance.put<ApiResponse<ViolationResponse>>(`/violations/${id}`, data);
+  waiveViolation: async (entryId: number, data: ViolationWaiveRequest) => {
+    const response = await axiosInstance.post<ApiResponse<ViolationResponse>>(
+      `/violations/${entryId}/waive`,
+      data
+    );
     return response.data;
   },
 
-  deleteViolation: async (id: number) => {
-    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/violations/${id}`);
+  bulkWaiveViolations: async (data: BulkWaiveRequest) => {
+    const response = await axiosInstance.post<ApiResponse<ViolationResponse[]>>('/violations/bulk-waive', data);
     return response.data;
   },
 
-  bulkDeleteViolations: async (ids: number[]) => {
-    const response = await axiosInstance.post<ApiResponse<{ deleted_count: number }>>('/violations/bulk-delete', { ids });
+  getViolationBalance: async (userId: number) => {
+    const response = await axiosInstance.get<ApiResponse<UserViolationBalance>>(`/violations/balance/${userId}`);
     return response.data;
   },
-
-  restoreViolation: async (id: number) => {
-    const response = await axiosInstance.put<ApiResponse<ViolationResponse>>(`/violations/${id}/restore`);
-    return response.data;
-  }
 };

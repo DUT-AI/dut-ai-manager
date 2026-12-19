@@ -14,7 +14,7 @@ export const UserStatus = {
 export type UserStatus = Schema<'UserStatus'>;
 
 // User Response Type from OpenAPI
-export type UserResponse = Schema<'UserResponse'>;
+export type UserResponse = Schema<'UserResponseDto'>;
 
 // Create User Type
 export type UserCreate = Schema<'UserCreate'>;

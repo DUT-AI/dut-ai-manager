@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import cast
 
 import httpx
 
@@ -52,16 +52,22 @@ class AuthenticateZaloPhoneCommandHandler:
                         url, headers=headers, params={"code": phone_token}
                     )
             response.raise_for_status()
-            data: Any = response.json()
+            raw_data = response.json()
+            if not isinstance(raw_data, dict):
+                raise ValidationDomainError(
+                    "Phản hồi Zalo API giải mã SĐT không hợp lệ"
+                )
+            data = cast(dict[str, object], raw_data)
         except ValidationDomainError:
             raise
-        except Exception as exc:  # noqa: BLE001 - map transport failures to domain error
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
             raise ValidationDomainError(
                 "Lỗi khi kết nối Zalo API giải mã SĐT"
             ) from exc
 
         if data.get("error") == 0 and isinstance(data.get("data"), dict):
-            number = data["data"].get("number")
+            nested = cast(dict[str, object], data["data"])
+            number = nested.get("number")
             if number:
                 raw_number = str(number)
                 if raw_number.startswith("84"):

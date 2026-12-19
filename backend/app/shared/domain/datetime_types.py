@@ -50,15 +50,15 @@ def parse_to_utc_for_timezone(val: Any, user_timezone: str) -> datetime | None:
         try:
             dt = datetime.fromisoformat(clean_val)
         except ValueError:
-            for fmt in (
-                "%Y-%m-%d %H:%M:%S",
-                "%Y-%m-%d %H:%M:%S.%f",
-                "%Y/%m/%d %H:%M:%S",
-                "%Y-%m-%d %H:%M",
-                "%Y-%m-%d",
-            ):
+            candidates = (
+                val,
+                val.replace("/", "-"),
+                val.replace(" ", "T"),
+                val.replace("/", "-").replace(" ", "T"),
+            )
+            for candidate in candidates:
                 try:
-                    dt = datetime.strptime(val, fmt)  # noqa: DTZ007
+                    dt = datetime.fromisoformat(candidate)
                     break
                 except ValueError:
                     continue

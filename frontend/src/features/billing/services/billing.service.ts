@@ -3,6 +3,8 @@ import type {
   BillingSummary,
   Invoice,
   InvoiceCreate,
+  InvoiceStatusUpdate,
+  InvoiceUpdate,
   MonthlyInvoiceCreate,
   MonthlyInvoicePreviewResponse,
   UpdateInvoiceFormValues
@@ -34,7 +36,7 @@ const billingService = {
       if (filters.search !== undefined && filters.search.trim()) apiParams.search = filters.search.trim();
     }
 
-    const response = await axiosInstance.get<ApiResponse<Invoice[]>>("/billing/", {
+    const response = await axiosInstance.get<ApiResponse<Invoice[]>>("/billing", {
       params: apiParams
     });
     return response.data;
@@ -60,22 +62,24 @@ const billingService = {
   },
 
   createInvoice: async (data: InvoiceCreate) => {
-    const response = await axiosInstance.post<ApiResponse<Invoice[]>>("/billing/", data);
+    const response = await axiosInstance.post<ApiResponse<Invoice[]>>("/billing", data);
     return response.data;
   },
 
-  updateInvoice: async (invoiceId: number, data: UpdateInvoiceFormValues | Omit<InvoiceCreate, 'user_ids' | 'user_id'>) => {
+  updateInvoice: async (invoiceId: number, data: UpdateInvoiceFormValues | InvoiceUpdate) => {
     const response = await axiosInstance.put<ApiResponse<Invoice>>(`/billing/${invoiceId}`, data);
     return response.data;
   },
 
-  updateInvoiceStatus: async (invoiceId: number, status: string) => {
-    const response = await axiosInstance.patch<ApiResponse<Invoice>>(`/billing/${invoiceId}/status`, { status });
+  updateInvoiceStatus: async (invoiceId: number, status: InvoiceStatusUpdate["status"]) => {
+    const response = await axiosInstance.patch<ApiResponse<Invoice>>(`/billing/${invoiceId}/status`, {
+      status
+    } satisfies InvoiceStatusUpdate);
     return response.data;
   },
 
   createMonthlyInvoices: async (data: MonthlyInvoiceCreate) => {
-    const response = await axiosInstance.post<ApiResponse<MonthlyInvoicePreviewResponse | Invoice[]>>("/billing/monthly", data);
+    const response = await axiosInstance.post<ApiResponse<MonthlyInvoicePreviewResponse | Invoice[]>>("/billing/generate", data);
     return response.data;
   },
 

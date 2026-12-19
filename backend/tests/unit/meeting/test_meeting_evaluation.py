@@ -2,7 +2,6 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
-
 from app.meeting.application.get_my_evaluation_result_use_case import (
     GetMyEvaluationResultUseCase,
 )
@@ -12,6 +11,7 @@ from app.meeting.application.submit_meeting_overall_evaluation_use_case import (
 from app.meeting.application.submit_trainee_evaluation_use_case import (
     SubmitTraineeEvaluationUseCase,
 )
+
 from app.meeting.domain.entity import (
     Meeting,
     MeetingParticipant,
@@ -265,6 +265,7 @@ async def test_get_meeting_evaluation_summary_use_case():
     from app.meeting.application.get_meeting_evaluation_summary_use_case import (
         GetMeetingEvaluationSummaryUseCase,
     )
+
     from app.meeting.domain.entity import EvaluationScoreItem, MeetingEvaluation
 
     meeting_repo = MagicMock()
@@ -347,6 +348,7 @@ async def test_submit_meeting_overall_evaluation_success():
     from app.meeting.application.submit_meeting_overall_evaluation_use_case import (
         SubmitMeetingOverallEvaluationUseCase,
     )
+
     from app.meeting.domain.entity import MeetingOverallEvaluation
 
     meeting_repo = MagicMock()
@@ -682,6 +684,7 @@ async def test_check_evaluation_deadline_uses_24h_bound_and_9d_window():
     from app.meeting.application.check_evaluation_deadline_job_use_case import (
         CheckEvaluationDeadlineJobUseCase,
     )
+
     from app.meeting.domain.constants import (
         MEETING_EVALUATION_DEADLINE_HOURS,
         MEETING_EVALUATION_SCAN_WINDOW_DAYS,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import smtplib
 from dataclasses import dataclass
 
 from loguru import logger
@@ -88,7 +89,12 @@ class OnPasswordResetNotificationHandler:
                 name=name,
                 password=password,
             )
-        except Exception as exc:  # noqa: BLE001 - SMTP failures are non-fatal
+        except (
+            smtplib.SMTPException,
+            OSError,
+            TimeoutError,
+            ValueError,
+        ) as exc:
             logger.warning(
                 f"Password reset email delivery failed: {type(exc).__name__}"
             )

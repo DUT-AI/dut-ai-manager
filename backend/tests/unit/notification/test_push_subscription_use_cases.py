@@ -6,12 +6,6 @@ from datetime import datetime
 from unittest.mock import MagicMock
 
 import pytest
-
-from app.reminder.application.dtos import (
-    PushSubscriptionKeysDto,
-    PushSubscriptionRequestDto,
-    UnregisterPushSubscriptionRequestDto,
-)
 from app.reminder.application.register_push_subscription_use_case import (
     RegisterPushSubscriptionUseCase,
 )
@@ -20,6 +14,12 @@ from app.reminder.application.send_web_push_notification_use_case import (
 )
 from app.reminder.application.unregister_push_subscription_use_case import (
     UnregisterPushSubscriptionUseCase,
+)
+
+from app.reminder.application.dtos import (
+    PushSubscriptionKeysDto,
+    PushSubscriptionRequestDto,
+    UnregisterPushSubscriptionRequestDto,
 )
 from app.reminder.domain.entity import PushSubscription
 from app.reminder.infrastructure.web_push_service import (

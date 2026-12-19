@@ -1,7 +1,11 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
-import type { LoginRequest, TokenResponse, RegisterRequest, ChangePasswordRequest } from '@/features/auth/types/auth.types';
-import type { UserResponse } from '@/features/users/types/user.types';
+import type {
+  LoginRequest,
+  TokenResponse,
+  ChangePasswordRequest,
+  UserReponseMe,
+} from '@/features/auth/types/auth.types';
 
 export const authService = {
   login: async (data: LoginRequest): Promise<ApiResponse<TokenResponse>> => {
@@ -9,23 +13,18 @@ export const authService = {
     return response.data;
   },
 
-  register: async (data: RegisterRequest): Promise<ApiResponse<UserResponse>> => {
-    const response = await axiosInstance.post<ApiResponse<UserResponse>>('/auth/register', data);
+  logout: async (): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.post<ApiResponse<boolean>>('/auth/logout');
     return response.data;
   },
 
-  logout: async (): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.post<ApiResponse<null>>('/auth/logout');
+  getMe: async (): Promise<ApiResponse<UserReponseMe>> => {
+    const response = await axiosInstance.get<ApiResponse<UserReponseMe>>('/auth/me');
     return response.data;
   },
 
-  getMe: async (): Promise<ApiResponse<UserResponse>> => {
-    const response = await axiosInstance.get<ApiResponse<UserResponse>>('/auth/me');
-    return response.data;
-  },
-
-  changePassword: async (data: ChangePasswordRequest): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.post<ApiResponse<null>>('/auth/change-password', data);
+  changePassword: async (data: ChangePasswordRequest): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.post<ApiResponse<boolean>>('/auth/change-password', data);
     return response.data;
   },
 
@@ -36,8 +35,8 @@ export const authService = {
     return response.data;
   },
 
-  forgotPassword: async (email: string): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.post<ApiResponse<null>>('/auth/forgot-password', { email });
+  forgotPassword: async (email: string): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.post<ApiResponse<boolean>>('/auth/forgot-password', { email });
     return response.data;
   },
 };

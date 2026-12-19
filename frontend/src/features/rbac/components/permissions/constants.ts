@@ -16,3 +16,17 @@ export const CATEGORY_LABELS: Record<string, string> = {
     other: 'Khác',
 };
 
+export const STATUS_COLORS: Record<string, string> = {
+    submitted: 'blue',
+    approved: 'green',
+    rejected: 'red',
+    cancelled: 'default',
+};
+
+export const STATUS_LABELS: Record<string, string> = {
+    submitted: 'Chờ duyệt',
+    approved: 'Đã duyệt',
+    rejected: 'Từ chối',
+    cancelled: 'Đã hủy',
+};
+

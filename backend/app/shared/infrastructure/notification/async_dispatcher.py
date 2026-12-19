@@ -63,6 +63,14 @@ class SqlAlchemyAsyncInAppNotificationStore:
             )
 
         now = datetime.now(UTC)
+        category = payload.category.value.lower()
+        level = payload.level.value.upper()
+        task_type = (
+            payload.task_type.upper() if payload.task_type else None
+        )
+        reminder_stage = (
+            payload.reminder_stage.upper() if payload.reminder_stage else None
+        )
         async with self._session_factory() as session:
             # Raw INSERT keeps the shared kernel free of any business ORM model
             # import (business modules are reconnected in Phases 3-6).
@@ -72,23 +80,23 @@ class SqlAlchemyAsyncInAppNotificationStore:
                     INSERT INTO notifications
                         (user_id, title, content, category, level, action_url,
                          is_read, task_type, task_id, reminder_stage,
-                         created_at, updated_at, is_deleted)
+                         created_at, updated_at)
                     VALUES
                         (:user_id, :title, :content, :category, :level, :action_url,
                          FALSE, :task_type, :task_id, :reminder_stage,
-                         :created_at, :updated_at, FALSE)
+                         :created_at, :updated_at)
                     """
                 ),
                 {
                     "user_id": recipient.id,
                     "title": payload.title,
                     "content": payload.content,
-                    "category": payload.category.value,
-                    "level": payload.level.value,
+                    "category": category,
+                    "level": level,
                     "action_url": payload.action_url,
-                    "task_type": payload.task_type,
+                    "task_type": task_type,
                     "task_id": payload.task_id,
-                    "reminder_stage": payload.reminder_stage,
+                    "reminder_stage": reminder_stage,
                     "created_at": now,
                     "updated_at": now,
                 },

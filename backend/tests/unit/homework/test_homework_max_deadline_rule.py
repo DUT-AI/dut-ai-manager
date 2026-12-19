@@ -7,12 +7,12 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
+from app.homework.application.delete_homework_use_case import DeleteHomeworkUseCase
+from app.homework.application.update_homework_use_case import UpdateHomeworkUseCase
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.homework.application.delete_homework_use_case import DeleteHomeworkUseCase
 from app.homework.application.dtos import HomeworkUpdate
-from app.homework.application.update_homework_use_case import UpdateHomeworkUseCase
 from app.homework.domain.entity import Homework
 from app.homework.infrastructure.homework_assignee_repository import (
     HomeworkAssigneeRepository,

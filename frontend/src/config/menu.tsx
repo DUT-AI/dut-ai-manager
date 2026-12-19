@@ -9,7 +9,6 @@ import {
     WarningOutlined,
     FileTextOutlined,
     UserOutlined,
-    DeleteOutlined,
     TrophyOutlined,
     DashboardOutlined,
     SafetyCertificateOutlined,
@@ -143,11 +142,5 @@ export const sidebarMenuConfig: MenuItemConfig[] = [
         icon: <SettingOutlined />,
         label: 'Cài đặt',
         path: '/dashboard/settings',
-    },
-    {
-        key: 'trash',
-        icon: <DeleteOutlined />,
-        label: 'Thùng rác',
-        path: '/dashboard/trash',
     },
 ];

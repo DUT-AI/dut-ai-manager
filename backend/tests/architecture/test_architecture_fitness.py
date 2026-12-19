@@ -124,6 +124,7 @@ FORBIDDEN_LEGACY_FILES: tuple[str, ...] = (
     "app/core/context.py",
     "app/core/database.py",
     "app/core/events.py",
+    "app/core/scheduler.py",
     "app/middleware/auth.py",
     "app/shared/domain/event_bus.py",
     "app/shared/infrastructure/database.py",
@@ -283,6 +284,12 @@ STRICT_MODULE_PATHS: tuple[str, ...] = (
     "app/permission_request",
     "app/violation",
     "app/bonus_point",
+    "app/zalo",
+    "app/billing",
+    "app/expense",
+    "app/reminder",
+    "app/report",
+    "app/chatbot",
 )
 SHARED_UTILITY_IMPORT_PREFIXES = ("app.core.", "app.shared.", "app.utils.")
 

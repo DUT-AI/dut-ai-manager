@@ -128,7 +128,7 @@ const CreateInvoiceModal = ({
                       form.setFieldsValue({ user_ids: memberIds });
                     }}
                   >
-                    ⚡ Chọn cả team ({currentTeam.members.length})
+                    ⚡ Chọn cả team ({currentTeam.members?.length ?? 0})
                   </Button>
                 )}
                 {selectedUserIds.length > 0 && (

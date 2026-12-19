@@ -8,14 +8,12 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-
 from app.homework.application.backfill_homework_exercises_use_case import (
     BackfillHomeworkExercisesUseCase,
 )
 from app.homework.application.check_overdue_homework_use_case import (
     CheckOverdueHomeworkUseCase,
 )
-from app.homework.application.dtos import HomeworkSubmissionWebhookIn
 from app.homework.application.get_user_homework_submissions_use_case import (
     GetUserHomeworkSubmissionsUseCase,
 )
@@ -25,6 +23,8 @@ from app.homework.application.record_submission_use_case import (
 from app.homework.application.sync_homework_use_case import (
     SyncHomeworkFromQuizUseCase,
 )
+
+from app.homework.application.dtos import HomeworkSubmissionWebhookIn
 from app.homework.domain.entity import Homework as HomeworkEntity
 from app.homework.domain.entity import SubmissionType
 from app.homework.domain.value_objects import (

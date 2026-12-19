@@ -6,10 +6,10 @@ Uses In-Memory Fake Repositories (Zero-Mock for persistence layer).
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from app.homework.application.create_homework_use_case import CreateHomeworkUseCase
-from app.homework.application.dtos import HomeworkCreate, HomeworkUpdate
 from app.homework.application.update_homework_use_case import UpdateHomeworkUseCase
+
+from app.homework.application.dtos import HomeworkCreate, HomeworkUpdate
 from app.homework.domain.entity import Homework, HomeworkSubmission, SubmissionType
 from app.shared.application.response import BadRequestException
 from tests.fixtures.homework_fixtures import (

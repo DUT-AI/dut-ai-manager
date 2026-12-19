@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from app.shared.domain.event_bus import EventBus
 
 from app.homework.application import (
     CheckOverdueHomeworkUseCase,
@@ -24,7 +25,6 @@ from app.homework.infrastructure.in_memory import (
     InMemoryHomeworkSubmissionRepository,
 )
 from app.homework.infrastructure.quiz_api import QuizApiClient
-from app.shared.domain.event_bus import EventBus
 
 
 @pytest.mark.asyncio

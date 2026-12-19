@@ -2,24 +2,25 @@ from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
-
 from app.billing.application.use_cases import (
     CreateInvoiceUseCase,
     CreateMonthlyInvoicesUseCase,
     UpdateInvoiceUseCase,
 )
+
 from app.billing.domain.entity import (
     Invoice,
     InvoiceItemType,
     InvoiceStatus,
 )
 from app.shared.application.response import BadRequestException
+from app.shared.domain.exceptions import ValidationDomainError
 from app.team.domain.entity import Team, TeamMemberInfo
 
 
 def test_invoice_entity_requires_team_id():
     # Without team_id, should raise ValidationError
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationDomainError):
         Invoice(
             user_id=1,
             amount=50000,

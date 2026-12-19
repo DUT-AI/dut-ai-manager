@@ -6,42 +6,56 @@ import {
     Badge,
     Typography,
     Empty,
-    Tooltip,
-    Popconfirm,
     Drawer,
     Descriptions,
     Divider,
-    message
+    Modal,
+    Input,
+    Button,
+    message,
 } from 'antd';
 import {
     FileTextOutlined,
     ClockCircleOutlined,
-    EditOutlined,
-    DeleteOutlined
+    StopOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
 import { permissionService } from '@/features/rbac/services/permission.service';
+import { STATUS_COLORS, STATUS_LABELS } from '@/features/rbac/components/permissions/constants';
 
 const { Text } = Typography;
+const { TextArea } = Input;
 
 interface Props {
     data: PermissionRequestResponse[];
-    onEdit: (item: PermissionRequestResponse) => void;
     onRefresh: () => void;
 }
 
-export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => {
+export const PermissionRequestSection = ({ data, onRefresh }: Props) => {
     const [detailItem, setDetailItem] = useState<PermissionRequestResponse | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [cancelItem, setCancelItem] = useState<PermissionRequestResponse | null>(null);
+    const [cancelReason, setCancelReason] = useState('');
+    const [cancelLoading, setCancelLoading] = useState(false);
 
-    const handleDelete = async (id: number) => {
+    const handleCancel = async () => {
+        if (!cancelItem) return;
+        if (!cancelReason.trim()) {
+            message.warning('Vui lòng nhập lý do hủy đơn');
+            return;
+        }
         try {
-            await permissionService.deletePermission(id);
-            message.success('Đã xóa đơn xin phép');
+            setCancelLoading(true);
+            await permissionService.cancelPermission(cancelItem.id, { cancel_reason: cancelReason.trim() });
+            message.success('Đã hủy đơn xin phép');
+            setCancelItem(null);
+            setCancelReason('');
             onRefresh();
         } catch {
-            message.error('Xóa thất bại');
+            message.error('Hủy đơn thất bại');
+        } finally {
+            setCancelLoading(false);
         }
     };
 
@@ -63,37 +77,48 @@ export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => 
             {data.length ? (
                 <List
                     dataSource={data}
-                    renderItem={(item) => (
-                        <Card
-                            size="small"
-                            className="mb-3 border-l-4 border-l-blue-400 bg-blue-50/20 hover:shadow-sm transition-shadow cursor-pointer"
-                            onClick={() => openDetail(item)}
-                        >
-                            <div className="flex justify-between items-start mb-2">
-                                <Tag color="blue">{item.category.toUpperCase()}</Tag>
-                                <div role="presentation" className="flex gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                                    <Tooltip title="Sửa">
-                                        <EditOutlined
-                                            className="text-gray-400 hover:text-blue-600 cursor-pointer"
-                                            onClick={() => onEdit(item)}
-                                        />
-                                    </Tooltip>
-                                    <Popconfirm title="Xóa đơn này?" onConfirm={() => handleDelete(item.id)}>
-                                        <DeleteOutlined className="text-gray-400 hover:text-red-500 cursor-pointer" />
-                                    </Popconfirm>
+                    renderItem={(item) => {
+                        const canCancel = item.status === 'SUBMITTED' || item.status === 'APPROVED';
+                        return (
+                            <Card
+                                size="small"
+                                className="mb-3 border-l-4 border-l-blue-400 bg-blue-50/20 hover:shadow-sm transition-shadow cursor-pointer"
+                                onClick={() => openDetail(item)}
+                            >
+                                <div className="flex justify-between items-start mb-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <Tag color="blue">{item.category.toUpperCase()}</Tag>
+                                        <Tag color={STATUS_COLORS[item.status.toLowerCase()] || 'default'}>
+                                            {STATUS_LABELS[item.status.toLowerCase()] || item.status}
+                                        </Tag>
+                                    </div>
+                                    {canCancel && (
+                                        <div role="presentation" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                                            <Button
+                                                size="small"
+                                                icon={<StopOutlined />}
+                                                onClick={() => {
+                                                    setCancelItem(item);
+                                                    setCancelReason('');
+                                                }}
+                                            >
+                                                Hủy
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-                            <div className="flex items-center text-gray-500 text-xs mb-2">
-                                <ClockCircleOutlined className="mr-1" />
-                                {item.start_time ? dayjs(item.start_time).format('DD/MM/YYYY HH:mm') : 'N/A'}
-                            </div>
-                            <Text className="block text-sm text-gray-700 line-clamp-2">{item.note}</Text>
-                            <div className="mt-2 pt-2 border-t border-blue-100 flex justify-between items-center text-[10px] text-gray-400">
-                                <span>Tạo bởi: {item.creator?.name || 'System'}</span>
-                                <span>{dayjs(item.created_at).format('DD/MM HH:mm')}</span>
-                            </div>
-                        </Card>
-                    )}
+                                <div className="flex items-center text-gray-500 text-xs mb-2">
+                                    <ClockCircleOutlined className="mr-1" />
+                                    {item.start_time ? dayjs(item.start_time).format('DD/MM/YYYY HH:mm') : 'N/A'}
+                                </div>
+                                <Text className="block text-sm text-gray-700 line-clamp-2">{item.note}</Text>
+                                <div className="mt-2 pt-2 border-t border-blue-100 flex justify-between items-center text-[10px] text-gray-400">
+                                    <span>Người gửi: User #{item.user_id}</span>
+                                    <span>{dayjs(item.created_at).format('DD/MM HH:mm')}</span>
+                                </div>
+                            </Card>
+                        );
+                    }}
                 />
             ) : (
                 <Empty
@@ -102,7 +127,6 @@ export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => 
                 />
             )}
 
-            {/* Detail Drawer */}
             <Drawer
                 title="Chi tiết đơn xin phép"
                 open={drawerOpen}
@@ -115,8 +139,16 @@ export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => 
                             <Descriptions.Item label="Loại">
                                 <Tag color="blue">{detailItem.category.toUpperCase()}</Tag>
                             </Descriptions.Item>
+                            <Descriptions.Item label="Trạng thái">
+                                <Tag color={STATUS_COLORS[detailItem.status.toLowerCase()] || 'default'}>
+                                    {STATUS_LABELS[detailItem.status.toLowerCase()] || detailItem.status}
+                                </Tag>
+                            </Descriptions.Item>
                             <Descriptions.Item label="Thời gian">
                                 {detailItem.start_time ? dayjs(detailItem.start_time).format('DD/MM/YYYY HH:mm') : 'N/A'}
+                            </Descriptions.Item>
+                            <Descriptions.Item label="Người gửi">
+                                User #{detailItem.user_id}
                             </Descriptions.Item>
                         </Descriptions>
 
@@ -127,18 +159,36 @@ export const PermissionRequestSection = ({ data, onEdit, onRefresh }: Props) => 
 
                         <Divider style={{ textAlign: 'left' }} className="mb-2!">Thông tin hệ thống</Divider>
                         <Descriptions column={1} size="small" className="text-gray-500">
-                            <Descriptions.Item label="Tạo bởi">{detailItem.creator?.name || 'N/A'}</Descriptions.Item>
                             <Descriptions.Item label="Ngày tạo">{dayjs(detailItem.created_at).format('DD/MM/YYYY HH:mm:ss')}</Descriptions.Item>
-                            {detailItem.updated_at !== detailItem.created_at && (
-                                <>
-                                    <Descriptions.Item label="Sửa bởi">{detailItem.updater?.name || 'N/A'}</Descriptions.Item>
-                                    <Descriptions.Item label="Ngày sửa">{dayjs(detailItem.updated_at).format('DD/MM/YYYY HH:mm:ss')}</Descriptions.Item>
-                                </>
-                            )}
                         </Descriptions>
                     </div>
                 )}
             </Drawer>
+
+            <Modal
+                title="Hủy đơn xin phép"
+                open={cancelItem !== null}
+                onCancel={() => {
+                    setCancelItem(null);
+                    setCancelReason('');
+                }}
+                onOk={handleCancel}
+                confirmLoading={cancelLoading}
+                okText="Hủy đơn"
+                cancelText="Không"
+                okButtonProps={{ danger: true }}
+                destroyOnClose
+            >
+                <div className="mb-3 text-sm text-gray-600">
+                    Đơn #{cancelItem?.id} ({cancelItem?.category})
+                </div>
+                <TextArea
+                    rows={3}
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="Nhập lý do hủy đơn"
+                />
+            </Modal>
         </section>
     );
 };

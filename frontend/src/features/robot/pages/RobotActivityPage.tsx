@@ -5,7 +5,7 @@ import { authService } from '@/features/auth/services/auth.service';
 import { message, Spin, ConfigProvider, theme, Modal, Table, Tag, Button } from 'antd';
 import { MeetingModal } from '@/features/meeting/components';
 import { useNavigate } from 'react-router-dom';
-import type { UserResponse } from '@/features/users/types/user.types';
+import type { UserReponseMe } from '@/features/auth/types/auth.types';
 import type { MeetingCreate, MeetingResponse, ParticipantResponse } from '@/features/meeting/types/meeting.types';
 import dayjs from 'dayjs';
 
@@ -20,7 +20,7 @@ const RobotActivityPage = () => {
     const [registeringId, setRegisteringId] = useState<number | null>(null);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isMyShiftsModalOpen, setIsMyShiftsModalOpen] = useState(false);
-    const [currentUser, setCurrentUser] = useState<UserResponse | null>(null);
+    const [currentUser, setCurrentUser] = useState<UserReponseMe | null>(null);
     const [now, setNow] = useState(dayjs());
 
     // Update 'now' every minute to refresh UI states

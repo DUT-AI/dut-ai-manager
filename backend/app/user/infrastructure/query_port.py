@@ -98,6 +98,7 @@ class SqlUserQueryPort(UserQueryPort, UserReadPort):
             UserModel.timezone,
             UserModel.status,
             UserModel.is_deleted,
+            UserModel.check_in_card_code,
         ).where(UserModel.id == user_id, UserModel.is_deleted.is_(False))
         row = (await self.session.execute(stmt)).first()
         if row is None:
@@ -111,6 +112,7 @@ class SqlUserQueryPort(UserQueryPort, UserReadPort):
             zalo_bot_id=row.zalo_bot_id,
             timezone=row.timezone,
             is_active=_is_active(row.status, row.is_deleted),
+            check_in_card_code_configured=bool(row.check_in_card_code),
         )
 
     async def list_active_user_ids(self) -> list[int]:

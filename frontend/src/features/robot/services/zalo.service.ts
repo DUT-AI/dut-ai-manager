@@ -1,13 +1,17 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
-import type { UserResponse } from '@/features/users/types/user.types';
+import type { Schema } from '@/types/api';
+
+export type ZaloLoginUrlResponse = Schema<'ZaloLoginUrlResponse'>;
+export type ZaloBindCodeResponse = Schema<'ZaloBindCodeResponse'>;
+export type ZaloProfileDto = Schema<'ZaloProfileDto'>;
 
 export const zaloService = {
   /**
    * Get Zalo Login URL for OAuth flow
    */
   getLoginUrl: async () => {
-    const response = await axiosInstance.get<ApiResponse<{ login_url: string; code_verifier: string }>>('/zalo/login-url');
+    const response = await axiosInstance.get<ApiResponse<ZaloLoginUrlResponse>>('/zalo/login-url');
     return response.data;
   },
 
@@ -15,7 +19,7 @@ export const zaloService = {
    * Generate new Bind Code for Zalo Bot Webhook
    */
   getBotBindCode: async () => {
-    const response = await axiosInstance.get<ApiResponse<{ bind_code: string }>>('/zalo/bot/generate-bind-code');
+    const response = await axiosInstance.get<ApiResponse<ZaloBindCodeResponse>>('/zalo/bot/generate-bind-code');
     return response.data;
   },
 
@@ -25,7 +29,7 @@ export const zaloService = {
    * @param code_verifier The PKCE verifier generated before
    */
   bindZaloAccount: async (oauth_code: string, code_verifier: string) => {
-    const response = await axiosInstance.post<ApiResponse<UserResponse>>('/zalo/bind', {
+    const response = await axiosInstance.post<ApiResponse<ZaloProfileDto>>('/zalo/bind', {
       oauth_code,
       code_verifier
     });

@@ -1,98 +1,106 @@
+"""Thin async FastAPI router for the pure-CQRS ``report`` module."""
+
+from __future__ import annotations
+
 from datetime import date
-from typing import Literal, Optional
+from typing import Literal
 
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Query
 
 from app.core.deps import CurrentUser
-from app.report.application.participation_use_cases import (
-    GetParticipationAnalysisUseCase,
-    GetParticipationLeaderboardUseCase,
-    ParticipationStats,
+from app.report.application.dtos import (
+    ActivityTrendItemDto,
+    DailySummaryDto,
+    DashboardOverviewDto,
+    MonthlyStatsDto,
+    ParticipationReportDto,
+    ReportResponseDto,
+    TitleReportItemDto,
 )
-from app.report.application.title_use_cases import (
-    GetCurrentTitleUseCase,
-    GetMonthlyTitlesReportUseCase,
-    TitleReportItem,
+from app.report.application.queries import (
+    GetActivityTrendQueryHandler,
+    GetBonusPointsReportQueryHandler,
+    GetDailySummaryQueryHandler,
+    GetDashboardOverviewQueryHandler,
+    GetLeaderboardQueryHandler,
+    GetMonthlyStatsQueryHandler,
+    GetParticipationReportQueryHandler,
+    GetTitlesReportQueryHandler,
+    GetUserCurrentTitleQueryHandler,
+    GetViolationsReportQueryHandler,
 )
-from app.report.application.trend_use_cases import (
-    ActivityTrendItem,
-    GetActivityTrendUseCase,
-)
-from app.report.application.use_cases import (
-    GetBonusPointReportUseCase,
-    GetDailySummaryUseCase,
-    GetDashboardOverviewUseCase,
-    GetMonthlyActivityDatesUseCase,
-    GetViolationReportUseCase,
-)
-from app.report.schemas import (
-    DailySummaryResponse,
-    DashboardOverviewResponse,
-    ReportResponse,
-)
+from app.report.contracts import MemberMonthlySummaryDto
 from app.shared.application.response import ApiResponse
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-@router.get("/daily-summary", response_model=ApiResponse[DailySummaryResponse])
-@inject
-async def get_daily_summary(
-    uc: FromDishka[GetDailySummaryUseCase],
-    _current_user: CurrentUser,
-    target_date: date = Query(alias="date"),
-):
-    """Lấy tổng hợp hoạt động (yêu cầu, điểm, vi phạm) trong một ngày cụ thể"""
-    summary = uc.execute(target_date)
-    return ApiResponse.success(data=summary)
-
-
-@router.get("/monthly-stats", response_model=ApiResponse[list[date]])
-@inject
-async def get_monthly_activity_dates(
-    uc: FromDishka[GetMonthlyActivityDatesUseCase],
-    _current_user: CurrentUser,
-    month: int,
-    year: int,
-):
-    """Trả về danh sách các ngày có BẤT KỲ hoạt động nào trong tháng"""
-    activity_dates = uc.execute(month, year)
-    return ApiResponse.success(data=activity_dates)
-
-
 @router.get(
-    "/dashboard-overview", response_model=ApiResponse[DashboardOverviewResponse]
+    "/dashboard-overview", response_model=ApiResponse[DashboardOverviewDto]
 )
 @inject
 async def get_dashboard_overview(
-    uc: FromDishka[GetDashboardOverviewUseCase],
+    handler: FromDishka[GetDashboardOverviewQueryHandler],
     current_user: CurrentUser,
-    month: int = Query(..., description="Month (1-12)"),
-    year: int = Query(..., description="Year"),
+    month: int = Query(...),
+    year: int = Query(...),
 ):
-    """
-    Lấy thông tin tổng quan Dashboard cho người dùng trong một tháng cụ thể.
-    Bao gồm: Yêu cầu xin phép, Điểm cộng, Vi phạm, Bài tập chưa nộp, Buổi sinh hoạt tham gia.
-    """
-    assert current_user.id is not None
-    overview = await uc.execute(user_id=current_user.id, month=month, year=year)
+    overview = await handler.execute(
+        current_user, current_user.user_id, month, year
+    )
     return ApiResponse.success(data=overview)
 
 
-@router.get("/bonus-points", response_model=ApiResponse[ReportResponse])
+@router.get("/daily-summary", response_model=ApiResponse[DailySummaryDto])
+@inject
+async def get_daily_summary(
+    handler: FromDishka[GetDailySummaryQueryHandler],
+    current_user: CurrentUser,
+    target_date: date = Query(alias="date"),
+):
+    summary = await handler.execute(current_user, target_date)
+    return ApiResponse.success(data=summary)
+
+
+@router.get("/monthly-stats", response_model=ApiResponse[MonthlyStatsDto])
+@inject
+async def get_monthly_stats(
+    handler: FromDishka[GetMonthlyStatsQueryHandler],
+    current_user: CurrentUser,
+    month: int = Query(...),
+    year: int = Query(...),
+):
+    stats = await handler.execute(current_user, month, year)
+    return ApiResponse.success(data=stats)
+
+
+@router.get("/participation", response_model=ApiResponse[list[ParticipationReportDto]])
+@inject
+async def get_participation_report(
+    handler: FromDishka[GetParticipationReportQueryHandler],
+    current_user: CurrentUser,
+    month: int = Query(...),
+    year: int = Query(...),
+    user_id: int | None = Query(default=None),
+):
+    stats = await handler.execute(current_user, month, year, user_id)
+    return ApiResponse.success(data=stats)
+
+
+@router.get("/bonus-points", response_model=ApiResponse[ReportResponseDto])
 @inject
 async def get_bonus_point_report(
-    uc: FromDishka[GetBonusPointReportUseCase],
-    _current_user: CurrentUser,
-    month: int = Query(None, description="Month"),
-    year: int = Query(None, description="Year"),
-    start_date: date = Query(None, description="Start date (YYYY-MM-DD)"),
-    end_date: date = Query(None, description="End date (YYYY-MM-DD)"),
-    keyword: str = Query(None, description="Search keyword"),
+    handler: FromDishka[GetBonusPointsReportQueryHandler],
+    current_user: CurrentUser,
+    month: int | None = Query(default=None),
+    year: int | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    keyword: str | None = Query(default=None),
 ):
-    """Lấy báo cáo tổng hợp điểm cộng (xếp hạng)"""
-    report = uc.execute(
+    report = await handler.execute(
+        current_user,
         month=month,
         year=year,
         start_date=start_date,
@@ -102,19 +110,19 @@ async def get_bonus_point_report(
     return ApiResponse.success(data=report)
 
 
-@router.get("/violations", response_model=ApiResponse[ReportResponse])
+@router.get("/violations", response_model=ApiResponse[ReportResponseDto])
 @inject
 async def get_violation_report(
-    uc: FromDishka[GetViolationReportUseCase],
-    _current_user: CurrentUser,
-    month: int = Query(None, description="Month"),
-    year: int = Query(None, description="Year"),
-    start_date: date = Query(None, description="Start date (YYYY-MM-DD)"),
-    end_date: date = Query(None, description="End date (YYYY-MM-DD)"),
-    keyword: str = Query(None, description="Search keyword"),
+    handler: FromDishka[GetViolationsReportQueryHandler],
+    current_user: CurrentUser,
+    month: int | None = Query(default=None),
+    year: int | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    keyword: str | None = Query(default=None),
 ):
-    """Lấy báo cáo tổng hợp vi phạm (xếp hạng)"""
-    report = uc.execute(
+    report = await handler.execute(
+        current_user,
         month=month,
         year=year,
         start_date=start_date,
@@ -124,70 +132,61 @@ async def get_violation_report(
     return ApiResponse.success(data=report)
 
 
-@router.get("/titles", response_model=ApiResponse[list[TitleReportItem]])
+@router.get("/titles", response_model=ApiResponse[list[TitleReportItemDto]])
 @inject
 async def get_monthly_titles_report(
-    uc: FromDishka[GetMonthlyTitlesReportUseCase],
-    _current_user: CurrentUser,
-    month: int = Query(..., description="Month (1-12)"),
-    year: int = Query(..., description="Year"),
+    handler: FromDishka[GetTitlesReportQueryHandler],
+    current_user: CurrentUser,
+    month: int = Query(...),
+    year: int = Query(...),
 ):
-    """Lấy bảng danh hiệu tháng"""
-    report = uc.execute(month=month, year=year)
+    report = await handler.execute(current_user, month, year)
     return ApiResponse.success(data=report)
 
 
-@router.get("/users/{user_id}/current-title", response_model=ApiResponse[Optional[str]])
+@router.get(
+    "/users/{user_id}/current-title",
+    response_model=ApiResponse[str | None],
+)
 @inject
 async def get_user_current_title(
     user_id: int,
-    uc: FromDishka[GetCurrentTitleUseCase],
-    _current_user: CurrentUser,
+    handler: FromDishka[GetUserCurrentTitleQueryHandler],
+    current_user: CurrentUser,
 ):
-    """Lấy danh hiệu hiện tại của user"""
-    title = uc.execute(user_id=user_id)
+    title = await handler.execute(current_user, user_id)
     return ApiResponse.success(data=title)
 
 
 @router.get(
-    "/users/{user_id}/participation", response_model=ApiResponse[ParticipationStats]
+    "/leaderboard", response_model=ApiResponse[list[MemberMonthlySummaryDto]]
 )
 @inject
-async def get_participation_analysis(
-    user_id: int,
-    uc: FromDishka[GetParticipationAnalysisUseCase],
-    _current_user: CurrentUser,
+async def get_leaderboard(
+    handler: FromDishka[GetLeaderboardQueryHandler],
+    current_user: CurrentUser,
     month: int = Query(...),
     year: int = Query(...),
 ):
-    """Phân tích mức độ tham gia: số lần, giờ, tần suất, streak, tỉ lệ đúng giờ"""
-    return ApiResponse.success(data=uc.execute(user_id, month, year))
+    leaderboard = await handler.execute(current_user, month, year)
+    return ApiResponse.success(data=leaderboard)
 
 
 @router.get(
-    "/participation/leaderboard", response_model=ApiResponse[list[ParticipationStats]]
+    "/activity-trend", response_model=ApiResponse[list[ActivityTrendItemDto]]
 )
 @inject
-async def get_participation_leaderboard(
-    uc: FromDishka[GetParticipationLeaderboardUseCase],
-    _current_user: CurrentUser,
+async def get_activity_trend(
+    handler: FromDishka[GetActivityTrendQueryHandler],
+    current_user: CurrentUser,
     month: int = Query(...),
     year: int = Query(...),
-):
-    """Bảng xếp hạng mức độ tham gia trong tháng."""
-    return ApiResponse.success(data=uc.execute(month, year))
-
-
-@router.get("/activity-trend", response_model=ApiResponse[list[ActivityTrendItem]])
-@inject
-async def get_activity_trend(
-    uc: FromDishka[GetActivityTrendUseCase],
-    _current_user: CurrentUser,
-    month: int = Query(..., description="Month (1-12)"),
-    year: int = Query(..., description="Year"),
     mode: Literal["week", "month"] = Query(
         "week", description="Aggregation mode: 'week' or 'month'"
     ),
 ):
-    """Lấy dữ liệu xu hướng hoạt động (điểm cộng + vi phạm) theo tuần hoặc tháng."""
-    return ApiResponse.success(data=uc.execute(month, year, mode))
+    items = await handler.execute(current_user, month, year, mode)
+    return ApiResponse.success(data=items)
+
+
+__all__ = ["router"]

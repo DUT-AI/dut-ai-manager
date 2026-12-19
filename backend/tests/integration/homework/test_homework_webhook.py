@@ -2,13 +2,13 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 import pytest
+from app.homework.application.record_submission_use_case import (
+    RecordHomeworkSubmissionUseCase,
+)
 
 from app.homework.application.dtos import (
     HomeworkSubmissionWebhookIn,
     HomeworkWebhookResponse,
-)
-from app.homework.application.record_submission_use_case import (
-    RecordHomeworkSubmissionUseCase,
 )
 from app.homework.domain.entity import Homework, HomeworkSubmission, SubmissionType
 from app.homework.infrastructure.homework_repository import HomeworkRepository

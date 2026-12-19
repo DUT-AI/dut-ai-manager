@@ -6,15 +6,6 @@ from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
-from app.duty.domain.entity import CleaningDuty, DutyStatus
-from app.homework.domain.entity import Homework, HomeworkSubmission
-from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import (
-    AttendanceStatus,
-    ParticipantRole,
-    PunctualityStatus,
-)
 from app.reminder.application.get_my_notifications_use_case import (
     GetMyNotificationsUseCase,
 )
@@ -27,10 +18,19 @@ from app.reminder.application.mark_all_notifications_as_read_use_case import (
 from app.reminder.application.mark_notification_as_read_use_case import (
     MarkNotificationAsReadUseCase,
 )
-from app.reminder.application.reminder_dispatcher import ReminderDispatcher
 from app.reminder.application.scan_and_send_reminders_use_case import (
     ScanAndSendRemindersUseCase,
 )
+
+from app.duty.domain.entity import CleaningDuty, DutyStatus
+from app.homework.domain.entity import Homework, HomeworkSubmission
+from app.meeting.domain.entity import Meeting, MeetingParticipant
+from app.meeting.domain.value_objects import (
+    AttendanceStatus,
+    ParticipantRole,
+    PunctualityStatus,
+)
+from app.reminder.application.reminder_dispatcher import ReminderDispatcher
 from app.reminder.application.scanners.duty_scanner import DutyTaskScanner
 from app.reminder.application.scanners.homework_scanner import HomeworkTaskScanner
 from app.reminder.application.scanners.meeting_evaluation_scanner import (

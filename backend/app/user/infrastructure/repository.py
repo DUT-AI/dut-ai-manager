@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.shared.domain.exceptions import EntityNotFoundError
+from app.shared.domain.exceptions import (
+    EntityNotFoundError,
+    ResourceConflictError,
+)
 from app.user.application.ports import UserRepositoryPort
 from app.user.domain.entity import User
 from app.user.infrastructure.model import UserModel
@@ -20,7 +24,13 @@ class AsyncUserRepository(UserRepositoryPort):
     async def add(self, user: User) -> User:
         model = UserModel.from_entity(user)
         self.session.add(model)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            raise ResourceConflictError(
+                "Email hoặc mã thẻ check-in đã tồn tại",
+                details={"email": user.email},
+            ) from exc
         if model.id is not None:
             user.assign_id(model.id)
         user.created_at = model.created_at

@@ -92,21 +92,21 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
               updatedChecklist.length > 0
                 ? updatedChecklist
                 : [
-                  { id: '1', title: 'Lau kính', checked: true },
-                  { id: '2', title: 'Quạt + Đổ rác', checked: false },
-                  { id: '3', title: 'Quét nhà', checked: false },
-                  { id: '4', title: 'Lau bàn', checked: false },
-                  { id: '5', title: 'Xếp dép', checked: false },
+                  { id: '1', title: 'Lau kính', checked: true, completed: true },
+                  { id: '2', title: 'Quạt + Đổ rác', checked: false, completed: false },
+                  { id: '3', title: 'Quét nhà', checked: false, completed: false },
+                  { id: '4', title: 'Lau bàn', checked: false, completed: false },
+                  { id: '5', title: 'Xếp dép', checked: false, completed: false },
                 ]
             );
           }
         } catch {
           setChecklist([
-            { id: '1', title: 'Lau kính', checked: true },
-            { id: '2', title: 'Quạt + Đổ rác', checked: false },
-            { id: '3', title: 'Quét nhà', checked: false },
-            { id: '4', title: 'Lau bàn', checked: false },
-            { id: '5', title: 'Xếp dép', checked: false },
+            { id: '1', title: 'Lau kính', checked: true, completed: true },
+            { id: '2', title: 'Quạt + Đổ rác', checked: false, completed: false },
+            { id: '3', title: 'Quét nhà', checked: false, completed: false },
+            { id: '4', title: 'Lau bàn', checked: false, completed: false },
+            { id: '5', title: 'Xếp dép', checked: false, completed: false },
           ]);
         } finally {
           setLoadingDuty(false);
@@ -132,7 +132,7 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
 
   const handleToggleChecklist = (id: string, checked: boolean) => {
     setChecklist(
-      checklist.map((it) => (it.id === id ? { ...it, checked } : it))
+      checklist.map((it) => (it.id === id ? { ...it, checked, completed: checked } : it))
     );
   };
 
@@ -238,7 +238,7 @@ export const SubmitDutyModal: React.FC<SubmitDutyModalProps> = ({
                 <div>
                   <span className="font-semibold text-indigo-900">👥 Nhóm trực: </span>
                   <span className="text-indigo-800 font-medium">
-                    {dutyDetail.team_name || `Nhóm ID: ${dutyDetail.team_id}`}
+                    {dutyDetail.team_name || `Nhóm ID: ${(dutyDetail.team_ids ?? []).join(', ')}`}
                   </span>
                 </div>
                 <div>

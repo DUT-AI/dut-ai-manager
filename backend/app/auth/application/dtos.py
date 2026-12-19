@@ -54,7 +54,10 @@ class UserReponseMe(_FrozenDto):
     email: str
     status: str = "ACTIVE"
     avatar_url: str | None = None
+    discord_id: str | None = None
+    timezone: str = "Asia/Ho_Chi_Minh"
     zalo_bot_id: str | None = None
+    check_in_card_code_configured: bool = False
     role_names: list[str] = Field(default_factory=list)
     permissions: list[str] = Field(default_factory=list)
 

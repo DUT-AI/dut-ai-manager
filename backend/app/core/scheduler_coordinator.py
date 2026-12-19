@@ -158,9 +158,9 @@ class RedisSchedulerCoordinator:
                     logger.warning(
                         f"⚠️ [SchedulerCoordinator] Leader {self.worker_id} lost lock ownership! Demoting to STANDBY..."
                     )
-                    from app.core.scheduler import shutdown_scheduler
-
-                    await shutdown_scheduler()
+                    logger.warning(
+                        "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+                    )
                     self.state.role = LeaderRole.STANDBY
                     # Switch to standby polling
                     if self.state.is_running:
@@ -191,9 +191,9 @@ class RedisSchedulerCoordinator:
                     logger.info(
                         f"👑 [SchedulerCoordinator] Worker {self.worker_id} successfully promoted to LEADER! Starting scheduler..."
                     )
-                    from app.core.scheduler import start_scheduler
-
-                    await start_scheduler(self.dishka_container)
+                    logger.info(
+                        "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+                    )
                     self.state.heartbeat_task = asyncio.create_task(
                         self._heartbeat_loop()
                     )
@@ -211,9 +211,9 @@ class RedisSchedulerCoordinator:
         acquired = await self.acquire_leadership()
 
         if acquired:
-            from app.core.scheduler import start_scheduler
-
-            await start_scheduler(self.dishka_container)
+            logger.info(
+                "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+            )
             self.state.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
         else:
             self.state.standby_task = asyncio.create_task(self._standby_poll_loop())
@@ -229,7 +229,7 @@ class RedisSchedulerCoordinator:
             self.state.standby_task.cancel()
 
         if self.is_leader:
-            from app.core.scheduler import shutdown_scheduler
-
-            await shutdown_scheduler()
+            logger.info(
+                "Legacy APScheduler removed; cron jobs run in WorkerCronCoordinator"
+            )
             await self.release_leadership()

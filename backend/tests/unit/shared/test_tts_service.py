@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from app.meeting.application.checkin_with_card_use_case import (
     CheckInWithCardUseCase,
 )
+
 from app.meeting.domain.entity import Meeting, MeetingParticipant
 from app.meeting.domain.value_objects import AttendanceStatus, CheckInMethod
 from app.shared.infrastructure.tts_service import (

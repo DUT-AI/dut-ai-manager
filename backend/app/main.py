@@ -22,11 +22,17 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth.controller import router as auth_router
 from app.auth.providers import AuthProvider
+from app.billing.controller import router as billing_router
+from app.billing.providers import BillingProvider
 from app.bonus_point.controller import router as bonus_point_router
 from app.bonus_point.providers import BonusPointProvider
+from app.chatbot.controller import router as chatbot_router
+from app.chatbot.providers import ChatbotProvider
 from app.core.logging_config import setup_logging
 from app.duty.controller import router as duty_router
 from app.duty.providers import DutyProvider
+from app.expense.controller import router as expense_router
+from app.expense.providers import ExpenseProvider
 from app.homework.controller import router as homework_router
 from app.homework.providers import HomeworkProvider
 from app.meeting.controller import router as meeting_router
@@ -35,6 +41,10 @@ from app.permission_request.controller import router as permission_request_route
 from app.permission_request.providers import PermissionRequestProvider
 from app.rbac.controller import router as rbac_router
 from app.rbac.providers import RbacProvider
+from app.reminder.controller import router as reminder_router
+from app.reminder.providers import ReminderProvider
+from app.report.controller import router as report_router
+from app.report.providers import ReportProvider
 from app.shared.application.response import BadRequestException
 from app.shared.domain.exceptions import (
     DomainError,
@@ -48,6 +58,8 @@ from app.user.controller import router as user_router
 from app.user.providers import UserProvider
 from app.violation.controller import router as violation_router
 from app.violation.providers import ViolationProvider
+from app.zalo.controller import router as zalo_router
+from app.zalo.providers import ZaloProvider
 
 
 @asynccontextmanager
@@ -192,6 +204,12 @@ def _build_container() -> AsyncContainer:
         PermissionRequestProvider(),
         ViolationProvider(),
         BonusPointProvider(),
+        ZaloProvider(),
+        BillingProvider(),
+        ExpenseProvider(),
+        ReminderProvider(),
+        ReportProvider(),
+        ChatbotProvider(),
     )
 
 
@@ -206,6 +224,12 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(permission_request_router, prefix="/api/v1")
     app.include_router(violation_router, prefix="/api/v1")
     app.include_router(bonus_point_router, prefix="/api/v1")
+    app.include_router(zalo_router, prefix="/api/v1")
+    app.include_router(billing_router, prefix="/api/v1")
+    app.include_router(expense_router, prefix="/api/v1")
+    app.include_router(reminder_router, prefix="/api/v1")
+    app.include_router(report_router, prefix="/api/v1")
+    app.include_router(chatbot_router, prefix="/api/v1")
 
 
 def _configure_middleware(app: FastAPI) -> None:

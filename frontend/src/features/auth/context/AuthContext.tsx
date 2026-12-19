@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { authService } from '../services/auth.service';
 import { resetSessionExpiredState } from '../../../services/axiosInstance';
-import type { UserResponse } from '../../users/types/user.types';
+import type { UserReponseMe } from '../types/auth.types';
 import { AuthContext } from './authContextState';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<UserResponse | null>(null);
+    const [user, setUser] = useState<UserReponseMe | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const fetchUser = async (): Promise<UserResponse | null> => {
+    const fetchUser = async (): Promise<UserReponseMe | null> => {
         try {
             const response = await authService.getMe();
             if (response.is_success && response.data) {
@@ -30,7 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchUser();
     }, []);
 
-    const login = async (): Promise<UserResponse> => {
+    const login = async (): Promise<UserReponseMe> => {
         resetSessionExpiredState();
         const authenticatedUser = await fetchUser();
         if (!authenticatedUser) {

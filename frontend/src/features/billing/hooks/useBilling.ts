@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import billingService from '../services/billing.service';
-import type { InvoiceCreate, MonthlyInvoiceCreate, UpdateInvoiceFormValues } from '@/features/billing/types/billing.types';
+import type { InvoiceCreate, InvoiceStatusUpdate, MonthlyInvoiceCreate, UpdateInvoiceFormValues } from '@/features/billing/types/billing.types';
 import type { PaginationMeta } from '@/types/api.types';
 
 // Query Keys
@@ -116,7 +116,7 @@ export const useUpdateInvoiceStatus = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, status }: { id: number; status: string }) =>
+    mutationFn: ({ id, status }: { id: number; status: InvoiceStatusUpdate['status'] }) =>
       billingService.updateInvoiceStatus(id, status),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: billingKeys.all });

@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Table, Modal, Descriptions } from 'antd';
+import { Table, Modal, Descriptions, Tag, Typography } from 'antd';
 import { WarningOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import { useViolations } from '@/features/violations';
+import { useViolations, useViolationBalance } from '@/features/violations';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import MonthFilterBar from './MonthFilterBar';
+
+const { Text } = Typography;
 
 interface ProfileViolationsTabProps {
     userId: number;
@@ -17,7 +19,6 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
     userId,
     isActive
 }) => {
-    // Default to null (no filter by month, showing all)
     const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
     const [selectedViolation, setSelectedViolation] = useState<ViolationResponse | null>(null);
 
@@ -28,20 +29,52 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
         enabled: isActive && !!userId,
     });
 
+    const { data: balance } = useViolationBalance(userId, isActive && !!userId);
+
     const sortedViolations = useMemo(() => {
         const violations = violationsResult?.data ?? [];
-        return [...violations].sort((a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf());
+        return [...violations].sort((a, b) => dayjs(b.occurred_at).valueOf() - dayjs(a.occurred_at).valueOf());
     }, [violationsResult?.data]);
 
     const columns: ColumnsType<ViolationResponse> = [
+        {
+            title: 'Loại',
+            dataIndex: 'entry_type',
+            key: 'entry_type',
+            width: 100,
+            render: (type: string) => (
+                <Tag color={type === 'WAIVER' ? 'green' : 'red'}>{type}</Tag>
+            ),
+        },
+        {
+            title: 'Trọng số',
+            dataIndex: 'weight_delta',
+            key: 'weight_delta',
+            width: 100,
+            render: (delta: number) => (
+                <Text strong type={delta >= 0 ? 'danger' : 'success'}>{delta >= 0 ? `+${delta}` : delta}</Text>
+            ),
+        },
         { title: 'Lý do', dataIndex: 'reason', key: 'reason', ellipsis: true },
-        { title: 'Ngày vi phạm', dataIndex: 'date', key: 'date', width: 120, render: (d) => dayjs(d).format('DD/MM/YYYY') },
-        { title: 'Ngày tạo', dataIndex: 'created_at', key: 'created_at', width: 120, render: (d) => dayjs(d).format('DD/MM/YYYY') }
+        {
+            title: 'Thời gian',
+            dataIndex: 'occurred_at',
+            key: 'occurred_at',
+            width: 140,
+            render: (d: string) => dayjs(d).format('DD/MM/YYYY HH:mm'),
+        },
     ];
 
     return (
         <>
             <MonthFilterBar selectedDate={selectedDate} onChange={setSelectedDate} />
+            {balance && (
+                <div className="mb-4 flex flex-wrap gap-3">
+                    <Tag color="red">Vi phạm hiệu lực: {balance.active_violation_count}</Tag>
+                    <Tag color="orange">Tổng CHARGE: {balance.total_charges}</Tag>
+                    <Tag color="green">Tổng WAIVER: {balance.total_waivers}</Tag>
+                </div>
+            )}
             <Table
                 dataSource={sortedViolations}
                 columns={columns}
@@ -63,15 +96,17 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
             >
                 {selectedViolation && (
                     <Descriptions column={1} bordered size="small">
+                        <Descriptions.Item label="Loại">{selectedViolation.entry_type}</Descriptions.Item>
+                        <Descriptions.Item label="Trọng số">{selectedViolation.weight_delta}</Descriptions.Item>
                         <Descriptions.Item label="Lý do">{selectedViolation.reason}</Descriptions.Item>
-                        <Descriptions.Item label="Ngày vi phạm">
-                            {dayjs(selectedViolation.date).format('DD/MM/YYYY')}
+                        <Descriptions.Item label="Thời gian">
+                            {dayjs(selectedViolation.occurred_at).format('DD/MM/YYYY HH:mm')}
                         </Descriptions.Item>
-                        <Descriptions.Item label="Người tạo">
-                            {selectedViolation.creator?.name || 'N/A'}
+                        <Descriptions.Item label="Tham chiếu">
+                            {selectedViolation.reference_entry_id ?? '--'}
                         </Descriptions.Item>
-                        <Descriptions.Item label="Ngày tạo">
-                            {dayjs(selectedViolation.created_at).format('DD/MM/YYYY HH:mm')}
+                        <Descriptions.Item label="Nguồn">
+                            {selectedViolation.source_type} {selectedViolation.source_id ?? ''}
                         </Descriptions.Item>
                     </Descriptions>
                 )}

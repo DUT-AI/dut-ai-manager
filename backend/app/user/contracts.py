@@ -30,6 +30,19 @@ class UserContactDto(_FrozenDto):
     zalo_bot_id: str | None = None
     timezone: str
     is_active: bool
+    check_in_card_code_configured: bool = False
+
+
+class UserZaloLinkPort(Protocol):
+    """Zalo-link mutations owned by the ``user`` module."""
+
+    async def bind_zalo_id(self, user_id: int, zalo_id: str) -> None: ...
+
+    async def set_zalo_bind_code(self, user_id: int, bind_code: str) -> None: ...
+
+    async def bind_zalo_bot_by_code(
+        self, bind_code: str, zalo_bot_id: str
+    ) -> UserSummaryDto | None: ...
 
 
 class UserMonthlyStatsPort(Protocol):

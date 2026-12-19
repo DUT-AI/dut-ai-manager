@@ -27,10 +27,13 @@ from app.auth.application.event_handlers import (
     OnUserRegisteredHandler,
 )
 from app.auth.providers import AuthProvider
+from app.billing.application.event_handlers import OnInvoiceNotificationHandler
+from app.billing.providers import BillingProvider
 from app.bonus_point.application.event_handlers import (
     OnBonusPointNotificationHandler,
 )
 from app.bonus_point.providers import BonusPointProvider
+from app.chatbot.providers import ChatbotProvider
 from app.core.config import settings
 from app.duty.application.commands import CheckOverdueDutiesCommandHandler
 from app.duty.application.event_handlers import (
@@ -39,6 +42,7 @@ from app.duty.application.event_handlers import (
     OnTraineeEnrolledDutyHandler,
 )
 from app.duty.providers import DutyProvider
+from app.expense.providers import ExpenseProvider
 from app.homework.application.commands import CheckOverdueHomeworkCommandHandler
 from app.homework.application.event_handlers import (
     OnHomeworkAssignedNotificationHandler,
@@ -57,6 +61,12 @@ from app.permission_request.application.event_handlers import (
 )
 from app.permission_request.providers import PermissionRequestProvider
 from app.rbac.providers import RbacProvider
+from app.reminder.application.commands import (
+    CleanExpiredNotificationsCommandHandler,
+    ScanAndSendRemindersCommandHandler,
+)
+from app.reminder.providers import ReminderProvider
+from app.report.providers import ReportProvider
 from app.shared.providers import InfrastructureProvider
 from app.team.providers import TeamProvider
 from app.user.providers import UserProvider
@@ -68,6 +78,7 @@ from app.violation.providers import ViolationProvider
 from app.worker.cron_runner import WorkerCronCoordinator
 from app.worker.outbox_relay import OutboxRelayRunner
 from app.worker.registry import OutboxHandlerRegistry
+from app.zalo.providers import ZaloProvider
 
 CRON_JOB_INTERVAL_SECONDS: float = 300.0
 CRON_JOB_HANDLERS: dict[str, type[Any]] = {
@@ -75,6 +86,8 @@ CRON_JOB_HANDLERS: dict[str, type[Any]] = {
     "meeting_evaluation_overdue": CheckEvaluationDeadlineCommandHandler,
     "homework_overdue_scan": CheckOverdueHomeworkCommandHandler,
     "duty_overdue_scan": CheckOverdueDutiesCommandHandler,
+    "reminder_scan_and_send": ScanAndSendRemindersCommandHandler,
+    "reminder_housekeeping": CleanExpiredNotificationsCommandHandler,
 }
 
 # Leader-owned cron tasks kept per container so shutdown cancels them cleanly.
@@ -155,6 +168,12 @@ def build_registry() -> OutboxHandlerRegistry:
     registry.register(
         "bonus_point.reversed.v1", OnBonusPointNotificationHandler
     )
+    registry.register(
+        "billing.invoice_created.v1", OnInvoiceNotificationHandler
+    )
+    registry.register(
+        "billing.invoice_paid.v1", OnInvoiceNotificationHandler
+    )
     return registry
 
 
@@ -234,6 +253,12 @@ async def build_container() -> AsyncContainer:
         PermissionRequestProvider(),
         ViolationProvider(),
         BonusPointProvider(),
+        ZaloProvider(),
+        BillingProvider(),
+        ExpenseProvider(),
+        ReminderProvider(),
+        ReportProvider(),
+        ChatbotProvider(),
     )
 
 

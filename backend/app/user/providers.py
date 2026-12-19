@@ -26,12 +26,17 @@ from app.user.application.queries import (
     ListUsersQueryHandler,
 )
 from app.user.application.user_import_parser import UserImportParser
-from app.user.contracts import UserMonthlyStatsPort, UserQueryPort
+from app.user.contracts import (
+    UserMonthlyStatsPort,
+    UserQueryPort,
+    UserZaloLinkPort,
+)
 from app.user.infrastructure.avatar_storage import MinioAvatarStorageAdapter
 from app.user.infrastructure.monthly_stats_port import SqlUserMonthlyStatsPort
 from app.user.infrastructure.monthly_stats_repository import MonthlyUserStatsRepository
 from app.user.infrastructure.query_port import SqlUserQueryPort
 from app.user.infrastructure.repository import AsyncUserRepository
+from app.user.infrastructure.zalo_link_port import SqlUserZaloLinkPort
 
 
 class UserProvider(Provider):
@@ -75,6 +80,18 @@ class UserProvider(Provider):
     def user_monthly_stats_port(
         self, port: SqlUserMonthlyStatsPort
     ) -> UserMonthlyStatsPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def sql_user_zalo_link_port(
+        self, session: AsyncSession
+    ) -> SqlUserZaloLinkPort:
+        return SqlUserZaloLinkPort(session)
+
+    @provide(scope=Scope.REQUEST)
+    def user_zalo_link_port(
+        self, port: SqlUserZaloLinkPort
+    ) -> UserZaloLinkPort:
         return port
 
     @provide(scope=Scope.REQUEST)

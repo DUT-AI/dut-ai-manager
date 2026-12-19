@@ -2,22 +2,24 @@ import { Modal, Space, Avatar, Typography, Tag, Table, Spin, Empty } from 'antd'
 import { TrophyOutlined, WarningOutlined, UserOutlined, CalendarOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
-import type { UserResponse } from '@/features/users/types/user.types';
-import { BonusPointType, type BonusPointResponse } from '@/features/activity/types/activity.types';
+import type { Schema } from '@/types/api';
+import type { BonusPointResponse } from '@/features/activity/types/activity.types';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import { useBonusPoints } from '@/features/activity';
 import { useViolations } from '@/features/violations';
 
 const { Text, Title } = Typography;
 
+type UserSummary = Schema<'UserSummaryDto'>;
+
 interface UserRecordDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  user: UserResponse | null;
+  user: UserSummary | null;
   type: 'bonus' | 'violation';
   totalValue?: number;
-  startDate?: string;
-  endDate?: string;
+  month?: number;
+  year?: number;
   isMobile?: boolean;
 }
 
@@ -27,25 +29,25 @@ export const UserRecordDetailModal = ({
   user,
   type,
   totalValue = 0,
-  startDate,
-  endDate,
+  month,
+  year,
   isMobile,
 }: UserRecordDetailModalProps) => {
   const isBonus = type === 'bonus';
 
-  // Fetch bonus points if active tab is bonus
   const { data: bonusPoints = [], isLoading: isBonusLoading } = useBonusPoints({
     userId: user?.id,
-    startDate,
-    endDate,
+    month,
+    year,
+    pageSize: 100,
     enabled: isOpen && !!user?.id && isBonus,
   });
 
-  // Fetch violations if active tab is violation
   const { data: violationsResult, isLoading: isViolationLoading } = useViolations({
     userId: user?.id,
-    startDate,
-    endDate,
+    month,
+    year,
+    pageSize: 100,
     enabled: isOpen && !!user?.id && !isBonus,
   });
   const violations = violationsResult?.data ?? [];
@@ -55,28 +57,31 @@ export const UserRecordDetailModal = ({
   const bonusColumns: ColumnsType<BonusPointResponse> = [
     {
       title: 'Thời gian',
-      dataIndex: 'date',
-      key: 'date',
-      width: 120,
+      dataIndex: 'occurred_at',
+      key: 'occurred_at',
+      width: 140,
       render: (dateStr: string) => (
         <Space size="small">
           <CalendarOutlined className="text-gray-400" />
-          <Text className="text-sm">{dayjs(dateStr).format('DD/MM/YYYY')}</Text>
+          <Text className="text-sm">{dayjs(dateStr).format('DD/MM/YYYY HH:mm')}</Text>
         </Space>
       ),
     },
     {
-      title: 'Phân loại',
-      dataIndex: 'type',
-      key: 'type',
-      width: 130,
-      render: (typeVal: string, record: BonusPointResponse) => {
-        const isClub = typeVal === BonusPointType.CLUB_ACTIVITY || (!typeVal && (record.reason?.toLowerCase().includes('hoạt động tại clb') || record.reason?.toLowerCase().includes('lab')));
-        if (isClub) {
-          return <Tag color="blue">Hoạt động CLB</Tag>;
-        }
-        return <Tag color="purple">Điểm cộng khác</Tag>;
-      },
+      title: 'Loại',
+      dataIndex: 'entry_type',
+      key: 'entry_type',
+      width: 100,
+      render: (entryType: string) => (
+        <Tag color={entryType === 'REVERSAL' ? 'red' : 'green'}>{entryType}</Tag>
+      ),
+    },
+    {
+      title: 'Hoạt động',
+      dataIndex: 'activity_type',
+      key: 'activity_type',
+      width: 140,
+      render: (activityType: string) => <Tag color="blue">{activityType}</Tag>,
     },
     {
       title: 'Lý do cộng điểm',
@@ -90,9 +95,9 @@ export const UserRecordDetailModal = ({
       key: 'points',
       width: 90,
       align: 'right',
-      render: (pts: number) => (
-        <Tag color="green" className="font-semibold text-sm px-2 py-0.5">
-          +{pts}
+      render: (pts: number, record: BonusPointResponse) => (
+        <Tag color={record.entry_type === 'REVERSAL' ? 'red' : 'green'} className="font-semibold text-sm px-2 py-0.5">
+          {record.entry_type === 'REVERSAL' ? `-${pts}` : `+${pts}`}
         </Tag>
       ),
     },
@@ -101,14 +106,33 @@ export const UserRecordDetailModal = ({
   const violationColumns: ColumnsType<ViolationResponse> = [
     {
       title: 'Thời gian',
-      dataIndex: 'date',
-      key: 'date',
+      dataIndex: 'occurred_at',
+      key: 'occurred_at',
       width: 140,
       render: (dateStr: string) => (
         <Space size="small">
           <CalendarOutlined className="text-gray-400" />
-          <Text className="text-sm">{dayjs(dateStr).format('DD/MM/YYYY')}</Text>
+          <Text className="text-sm">{dayjs(dateStr).format('DD/MM/YYYY HH:mm')}</Text>
         </Space>
+      ),
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'entry_type',
+      key: 'entry_type',
+      width: 100,
+      render: (entryType: string) => (
+        <Tag color={entryType === 'WAIVER' ? 'green' : 'red'}>{entryType}</Tag>
+      ),
+    },
+    {
+      title: 'Trọng số',
+      dataIndex: 'weight_delta',
+      key: 'weight_delta',
+      width: 90,
+      align: 'right',
+      render: (delta: number) => (
+        <Text strong type={delta >= 0 ? 'danger' : 'success'}>{delta >= 0 ? `+${delta}` : delta}</Text>
       ),
     },
     {
@@ -116,17 +140,6 @@ export const UserRecordDetailModal = ({
       dataIndex: 'reason',
       key: 'reason',
       render: (reason: string) => <Text>{reason}</Text>,
-    },
-    {
-      title: 'Trạng thái',
-      key: 'status',
-      width: 110,
-      align: 'right',
-      render: () => (
-        <Tag color="red" className="font-semibold text-xs px-2 py-0.5">
-          Vi phạm
-        </Tag>
-      ),
     },
   ];
 
@@ -153,10 +166,9 @@ export const UserRecordDetailModal = ({
     >
       {user && (
         <div className="py-2">
-          {/* Header Info Card */}
           <div className="flex items-center justify-between p-4 mb-4 rounded-xl bg-gray-50 border border-gray-100">
             <Space size="middle">
-              <Avatar src={user.avatar_url} icon={<UserOutlined />} size={48} className="border border-indigo-100" />
+              <Avatar src={user.avatar_url ?? undefined} icon={<UserOutlined />} size={48} className="border border-indigo-100" />
               <div>
                 <Title level={5} className="!mb-0">{user.name}</Title>
                 <Text type="secondary" className="text-xs">{user.email}</Text>
@@ -172,7 +184,6 @@ export const UserRecordDetailModal = ({
             </div>
           </div>
 
-          {/* Records Table / Loading */}
           {loading ? (
             <div className="py-12 text-center">
               <Spin tip="Đang tải danh sách..." />

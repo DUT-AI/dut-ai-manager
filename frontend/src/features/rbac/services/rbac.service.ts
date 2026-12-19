@@ -6,7 +6,9 @@ import type {
   RoleUpdate,
   PermissionResponse,
   PermissionCreate,
-  PermissionUpdate
+  PermissionUpdate,
+  UserRolesResponse,
+  UserRolesUpdate
 } from '@/features/rbac/types/rbac.types';
 
 export const rbacService = {
@@ -31,8 +33,8 @@ export const rbacService = {
     return response.data;
   },
 
-  deleteRole: async (id: number): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.delete<ApiResponse<null>>(`/rbac/roles/${id}`);
+  deleteRole: async (id: number): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/rbac/roles/${id}`);
     return response.data;
   },
 
@@ -52,19 +54,32 @@ export const rbacService = {
     return response.data;
   },
 
-  deletePermission: async (id: number): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.delete<ApiResponse<null>>(`/rbac/permissions/${id}`);
+  deletePermission: async (id: number): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/rbac/permissions/${id}`);
     return response.data;
   },
 
   // Linking
-  addPermissionToRole: async (roleId: number, permId: number): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.post<ApiResponse<null>>(`/rbac/roles/${roleId}/permissions/${permId}`);
+  addPermissionToRole: async (roleId: number, permId: number): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.post<ApiResponse<boolean>>(`/rbac/roles/${roleId}/permissions/${permId}`);
     return response.data;
   },
 
-  removePermissionFromRole: async (roleId: number, permId: number): Promise<ApiResponse<null>> => {
-    const response = await axiosInstance.delete<ApiResponse<null>>(`/rbac/roles/${roleId}/permissions/${permId}`);
+  removePermissionFromRole: async (roleId: number, permId: number): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/rbac/roles/${roleId}/permissions/${permId}`);
+    return response.data;
+  },
+
+  getUserRoles: async (userId: number): Promise<ApiResponse<UserRolesResponse>> => {
+    const response = await axiosInstance.get<ApiResponse<UserRolesResponse>>(`/rbac/users/${userId}/roles`);
+    return response.data;
+  },
+
+  setUserRoles: async (userId: number, roleIds: number[]): Promise<ApiResponse<boolean>> => {
+    const response = await axiosInstance.put<ApiResponse<boolean>>(
+      `/rbac/users/${userId}/roles`,
+      { role_ids: roleIds } satisfies UserRolesUpdate
+    );
     return response.data;
   },
 };

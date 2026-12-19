@@ -1,32 +1,29 @@
-"""Pydantic Request and Response Schemas for Chatbot API."""
+"""Frozen schemas for the ``chatbot`` module."""
+
+from __future__ import annotations
 
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.chatbot.domain.value_objects import ChatMessageMetadata, MessageRole
 
 
-class SendChatRequest(BaseModel):
-    """Payload to send a message to the chatbot."""
-
-    message: str = Field(..., min_length=1, max_length=4000, description="Nội dung câu hỏi của người dùng")
-    session_id: UUID | None = Field(default=None, description="ID phiên trò chuyện (nếu có)")
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
 
 
-class ChatSessionDto(BaseModel):
-    """Response DTO representing a chat session."""
+class SendChatRequest(_FrozenDto):
+    message: str = Field(
+        ..., min_length=1, max_length=4000, description="Nội dung câu hỏi của người dùng"
+    )
+    session_id: UUID | None = Field(
+        default=None, description="ID phiên trò chuyện (nếu có)"
+    )
 
-    id: UUID
-    title: str
-    created_at: datetime
-    updated_at: datetime
 
-
-class ChatMessageDto(BaseModel):
-    """Response DTO representing an individual chat message."""
-
+class ChatMessageDto(_FrozenDto):
     id: UUID
     session_id: UUID
     role: MessageRole
@@ -35,9 +32,10 @@ class ChatMessageDto(BaseModel):
     created_at: datetime
 
 
-class QuickPromptItem(BaseModel):
-    """Response DTO for role-adaptive quick question suggestions."""
-
+class QuickPromptItem(_FrozenDto):
     label: str
     prompt: str
     category: str = Field(..., description="'personal' hoặc 'administrative'")
+
+
+__all__ = ["ChatMessageDto", "QuickPromptItem", "SendChatRequest"]

@@ -31,11 +31,6 @@ type HomeworkRequirementsSource =
   | null
   | undefined;
 
-const EMPTY_CATEGORY_STATUS: CategoryStatus = {
-  submitted: [],
-  not_submitted: [],
-};
-
 /**
  * Computes submission metrics (coding, game, overall progress) directly from backend SSOT fields.
  */
@@ -47,8 +42,14 @@ export function useHomeworkSubmissionMetrics(
     const hasCoding = homework?.requires_coding ?? true;
     const hasGame = homework?.requires_game ?? false;
 
-    const codingStatus = statusData?.coding ?? EMPTY_CATEGORY_STATUS;
-    const gameStatus = statusData?.game ?? EMPTY_CATEGORY_STATUS;
+    const codingStatus: CategoryStatus = {
+      submitted: statusData?.coding?.submitted ?? [],
+      not_submitted: statusData?.coding?.not_submitted ?? [],
+    };
+    const gameStatus: CategoryStatus = {
+      submitted: statusData?.game?.submitted ?? [],
+      not_submitted: statusData?.game?.not_submitted ?? [],
+    };
 
     const codingSubmittedCount = codingStatus.submitted.length;
     const codingTotalCount = codingSubmittedCount + codingStatus.not_submitted.length;

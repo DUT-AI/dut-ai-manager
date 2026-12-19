@@ -2,9 +2,9 @@ from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from app.billing.application.notification_handler import BillingNotificationHandler
 from app.billing.domain.events import InvoiceCreated, InvoicePaid
+
 from app.shared.infrastructure.notification_payload import NotificationCategory
 
 

@@ -1,16 +1,16 @@
 import { createContext, useContext } from 'react';
-import type { UserResponse } from '../../users/types/user.types';
+import type { UserReponseMe } from '../types/auth.types';
 
 export interface AuthContextType {
-  user: UserResponse | null;
+  user: UserReponseMe | null;
   loading: boolean;
   isAuthenticated: boolean;
-  login: () => Promise<UserResponse>;
+  login: () => Promise<UserReponseMe>;
   logout: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
   isAdminOrLeader: () => boolean;
   isOnlyMember: () => boolean;
-  refreshUser: () => Promise<UserResponse | null>;
+  refreshUser: () => Promise<UserReponseMe | null>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

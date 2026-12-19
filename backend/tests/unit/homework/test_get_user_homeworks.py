@@ -3,7 +3,6 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from app.homework.application.get_user_homeworks_use_case import (
     GetUserHomeworksUseCase,
 )
@@ -13,6 +12,7 @@ from app.homework.application.sync_homework_use_case import (
 from app.homework.application.sync_my_unsubmitted_homeworks_use_case import (
     SyncMyUnsubmittedHomeworksUseCase,
 )
+
 from app.homework.domain.entity import Homework
 from app.homework.domain.value_objects import CompletionStatus, TimelinessStatus
 from tests.fixtures.homework_fixtures import (

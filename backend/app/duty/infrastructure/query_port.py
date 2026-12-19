@@ -71,12 +71,12 @@ class SqlDutyQueryPort(DutyQueryPort):
             raise ForbiddenError(
                 "Bạn không có quyền xem lịch trực của người dùng khác"
             )
-        target_id = user_id if user_id is not None else actor_id
-        if target_id is None:
-            raise ForbiddenError("Không xác định được người dùng hiện tại")
         if is_admin and user_id is None:
             duties = await self._repository.list_all_duties()
             return await self._to_summaries(duties)
+        target_id = user_id if user_id is not None else actor_id
+        if target_id is None:
+            raise ForbiddenError("Không xác định được người dùng hiện tại")
         team_ids = set(await self._team_query.get_user_team_ids(target_id))
         duties = await self._repository.list_all_duties()
         matched = []

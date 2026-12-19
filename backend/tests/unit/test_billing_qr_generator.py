@@ -1,8 +1,7 @@
 from datetime import date
 
-import pytest
-
 from app.billing.application.use_cases import QRGenerator
+
 from app.billing.domain.entity import (
     Invoice,
     InvoiceItem,

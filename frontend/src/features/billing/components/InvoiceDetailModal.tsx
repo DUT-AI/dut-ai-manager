@@ -36,7 +36,7 @@ const InvoiceDetailModal = ({
   const month = match ? parseInt(match[1]) : (detail ? dayjs(detail.created_at).month() + 1 : undefined);
   const year = match ? parseInt(match[2]) : (detail ? dayjs(detail.created_at).year() : undefined);
 
-  const hasViolation = detail?.items.some(item => item.item_type === 'VIOLATION');
+  const hasViolation = detail?.items?.some(item => item.item_type === 'VIOLATION');
 
   const { data: violationsResult, isLoading: isViolationsLoading } = useViolations({
     userId: detail?.user_id,
@@ -82,7 +82,7 @@ const InvoiceDetailModal = ({
 
           <Title level={5} className="mb-3">Danh sách hạng mục</Title>
           <Table
-            dataSource={detail.items}
+            dataSource={detail.items ?? []}
             pagination={false}
             size="small"
             rowKey="id"
@@ -107,11 +107,11 @@ const InvoiceDetailModal = ({
                 rowKey="id"
                 columns={[
                   {
-                    title: 'Ngày vi phạm',
-                    dataIndex: 'date',
-                    key: 'date',
+                    title: 'Thời gian vi phạm',
+                    dataIndex: 'occurred_at',
+                    key: 'occurred_at',
                     width: 140,
-                    render: (d) => dayjs(d).format('DD/MM/YYYY')
+                    render: (d) => dayjs(d).format('DD/MM/YYYY HH:mm')
                   },
                   {
                     title: 'Lý do',

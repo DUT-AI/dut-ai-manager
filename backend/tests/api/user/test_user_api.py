@@ -3,6 +3,8 @@ API Tests for User Controller (/api/v1/users).
 Covers success responses, 401 Unauthorized, 403 Forbidden, and 404 Not Found.
 """
 
+import uuid
+
 from sqlalchemy import text
 
 
@@ -60,9 +62,6 @@ def test_get_user_by_id_not_found(admin_client):
     """Tìm user với ID không tồn tại phải trả về 404 Not Found."""
     res = admin_client.get("/api/v1/users/99999999")
     assert res.status_code == 404
-
-
-import uuid
 
 
 def test_update_me_settings_success(member_client):

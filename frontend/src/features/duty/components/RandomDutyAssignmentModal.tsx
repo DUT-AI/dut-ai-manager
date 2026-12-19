@@ -45,7 +45,7 @@ interface RandomDutyAssignmentModalProps {
   startTime?: string | null;
   endTime?: string | null;
   onConfirm: (payload: {
-    team_id: number | number[];
+    team_ids: number[];
     duty_date: string;
     enabled: boolean;
     responsible_ids: number[];
@@ -260,6 +260,7 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
       id: t.id,
       title: t.title,
       checked: false,
+      completed: false,
       assignee_id: t.assignee_id,
       assignee_name: t.assignee_name,
     }));
@@ -267,7 +268,7 @@ export const RandomDutyAssignmentModal: React.FC<RandomDutyAssignmentModalProps>
     setSubmitting(true);
     try {
       await onConfirm({
-        team_id: teamId,
+        team_ids: Array.isArray(teamId) ? teamId : [teamId],
         duty_date: dutyDate,
         enabled: true,
         responsible_ids: responsibleIds,

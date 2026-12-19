@@ -6,12 +6,9 @@ from datetime import UTC, date, datetime, time
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi import HTTPException, UploadFile
-
 from app.duty.application.check_overdue_duties_use_case import (
     CheckOverdueDutiesUseCase,
 )
-from app.duty.application.dtos import UpdateDutyRequest
 from app.duty.application.get_duties_use_case import GetDutiesUseCase
 from app.duty.application.manage_duty_use_case import (
     DeleteDutyUseCase,
@@ -25,19 +22,22 @@ from app.duty.application.toggle_duty_schedule_use_case import (
     BatchCreateDutyUseCase,
     ToggleDutyScheduleUseCase,
 )
+from app.duty.notification_handler import DutyNotificationHandler
+from app.meeting.domain.events import MeetingUpdated
+from app.violation.domain.events import ViolationCreated
+from app.violation.notification_handler import ViolationNotificationHandler
+from fastapi import HTTPException, UploadFile
+
+from app.duty.application.dtos import UpdateDutyRequest
 from app.duty.domain.entity import CleaningDuty, DutyStatus
 from app.duty.domain.events import (
     DutyScheduled,
     DutySubmitted,
     DutyUpdated,
 )
-from app.duty.notification_handler import DutyNotificationHandler
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.events import MeetingUpdated
 from app.meeting.domain.value_objects import AttendanceStatus, PunctualityStatus
 from app.shared.application.response import BadRequestException
-from app.violation.domain.events import ViolationCreated
-from app.violation.notification_handler import ViolationNotificationHandler
 
 
 @pytest.fixture

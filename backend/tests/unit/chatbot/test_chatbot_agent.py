@@ -5,11 +5,11 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from app.chatbot.infrastructure.tools_registry import ChatbotToolRegistry
 
 from app.chatbot.domain.agent import Agent
 from app.chatbot.domain.entity import ChatMessage
 from app.chatbot.domain.value_objects import MessageRole
-from app.chatbot.infrastructure.tools_registry import ChatbotToolRegistry
 from app.core.principal import AuthPrincipal, PrincipalType
 
 

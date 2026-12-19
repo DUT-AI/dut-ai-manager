@@ -1,113 +1,82 @@
-# Implementation Plan: [FEATURE]
+# Kế hoạch Triển khai: PHA 6 — Tầng Tiện ích, Báo cáo Tổng hợp & AI Agent (`zalo`, `billing`, `expense`, `reminder`, `report`, `chatbot`)
 
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+**Branch**: `083-phase6-utilities-reports-chatbot` | **Date**: 2026-12-19 | **Spec**: [spec.md](file:///Users/nguyenhuynh/Documents/dut-ai-manager/specs/083-phase6-utilities-reports-chatbot/spec.md)
 
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
-
-**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+**Input**: Feature specification from `/specs/083-phase6-utilities-reports-chatbot/spec.md`
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+Di cư 6 phân hệ cuối cùng của hệ thống (`zalo`, `billing`, `expense` ở Tier 8 $\rightarrow$ `reminder`, `report` ở Tier 9 $\rightarrow$ `chatbot` ở Tier 10) sang kiến trúc **Strict Modular Monolith + Pragmatic CQRS + 100% Native Async + Explicit `AsyncUnitOfWork` + Outbox Worker**, hoàn tất **16/16 modules** trên `app/main.py`, `app/worker/main.py`, và `backend/tach.toml`, đồng thời dọn sạch toàn bộ code legacy cũ.
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
-
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
-
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
-
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
-
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
-
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
-
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
-
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
-
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: Python 3.12+  
+**Primary Dependencies**: FastAPI, SQLAlchemy 2.0 (`AsyncSession` + `psycopg` v3), Pydantic V2 (`ConfigDict(frozen=True)`), Dishka 1.9+, `httpx` (async Zalo/LLM clients), `pywebpush` (chạy qua `asyncio.to_thread` không chặn event loop)  
+**Storage**: PostgreSQL (head `053_violation_bonus_ledgers`, không cần migration mới) + Redis  
+**Testing**: `pytest`, `pytest-asyncio`, `httpx.AsyncClient`, PostgreSQL thật (`POSTGRES_SERVER=127.0.0.1`), `ruff`, `ty`, `tests/architecture/`  
+**Target Platform**: Linux/macOS server (FastAPI Gateway + Dedicated Outbox & Cron Worker)  
+**Project Type**: Backend web service (Modular Monolith)  
+**Performance Goals**: `report` dùng Pure Async SQL Analytics Queries (0 ORM entity mapping thừa); `chatbot` streaming SSE không chặn event loop; `reminder` scanners chạy trên 1 Leader Worker.  
+**Constraints**: Khóa cứng **16/16 modules** trong `backend/tach.toml`; 0 import chéo ngoài `contracts.py`; 0 `# noqa`, 0 `hasattr`/`getattr`, 0 `# type: ignore`; 100% UTC datetime (`DTZ`); AI Agent tools bắt buộc truyền `AuthPrincipal`.  
+**Scale/Scope**: 6 module cuối cùng (`zalo`, `billing`, `expense`, `reminder`, `report`, `chatbot`), mở rộng `UserZaloLinkPort` trên `user`, xóa `app/core/scheduler.py` legacy, gắn vào `app/main.py` + `app/worker/main.py` + `backend/tach.toml`, và bộ integration tests Pha 6.
 
 ## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- **I, II, VII, IX (Clean Arch, Dishka, SRP Handlers, Pure Composition)**: Đạt — Xóa sạch toàn bộ `use_cases.py` gom cục (`zalo`, `billing`, `expense`, `report`) và `*_use_case.py` cũ (`reminder`, `chatbot`).
+- **III (UTC `DTZ`)**: Đạt — Toàn bộ `spent_at`, `paid_at`, `created_at`, lịch quét nhắc nhở dùng UTC và chiếu sang `Asia/Ho_Chi_Minh` khi tính ngày/tháng.
+- **IV & VI (Outbox & Idempotency)**: Đạt — Webhook SePay lũy đẳng theo `transaction_id`, `InvoiceCreatedEvent`/`InvoicePaidEvent` gửi qua Outbox Worker, `reminder` scanners chống spam theo `(task_type, task_id, reminder_stage)`.
+- **XI (Plain Text Notifications)**: Đạt — Mọi nội dung nhắc nhở và `ZaloMessagingPort` dùng plain text sạch (không raw markdown).
+- **XVIII (Autonomous Agent & ReAct Separation)**: Đạt — `SendChatMessageCommandHandler` chỉ là Thin Orchestrator; ReAct loop + `ContextBudgetPolicy` nằm trọn trong Domain Service `Agent`; mọi Tools chỉ gọi qua `contracts.py` với `AuthPrincipal`.
+- **XIII, XIV, XVII, XIX, XX (Type Safety, Typed JSON, SSOT, Zero `# noqa`)**: Đạt — Tuyệt đối 0 `# noqa`, 0 `hasattr`/`getattr`, 0 `# type: ignore`.
+
+*Post-Design Re-check*: Thiết kế đạt 100% các cổng Hiến pháp v1.15.0.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+specs/083-phase6-utilities-reports-chatbot/
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── checklists/
+│   └── requirements.md
+├── contracts/
+│   └── phase6-contracts.md
+└── tasks.md             # Sinh bởi /speckit-tasks
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
 backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
+├── tach.toml                                # Thêm app/zalo, app/billing, app/expense, app/reminder, app/report, app/chatbot (16/16 enforced!)
+├── app/
+│   ├── main.py                              # Đăng ký 6 providers & mount 6 routers cuối cùng (đủ 16/16 modules)
+│   ├── worker/
+│   │   └── main.py                          # Đăng ký 6 providers, Outbox consumers billing & 2 Leader Cron Jobs reminder
+│   ├── core/                                # Xóa scheduler.py legacy nếu không còn sử dụng
+│   ├── user/
+│   │   ├── contracts.py                     # Thêm UserZaloLinkPort
+│   │   └── infrastructure/zalo_link_port.py # Hiện thực hóa liên kết Zalo trên AsyncSession
+│   ├── zalo/                                # Tier 8 (depends_on: ["user"])
+│   ├── billing/                             # Tier 8 (depends_on: ["user", "team", "violation"])
+│   ├── expense/                             # Tier 8 (depends_on: ["user", "team"])
+│   ├── reminder/                            # Tier 9 (Notifications, Web Push, Leader Cron Scanners)
+│   ├── report/                              # Tier 9 (Pure CQRS Read Module — queries/ + SqlReportQueryPort)
+│   └── chatbot/                             # Tier 10 (Principal-Scoped ReAct Agent + AsyncUoW + contracts.py Tools)
 └── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+    └── integration/
+        └── phase6/                          # Integration tests Full Async cho cả 6 modules trên PostgreSQL thật
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: Hoàn tất thống nhất 16/16 module theo cùng chuẩn Modular Monolith + CQRS (`domain/`, `application/commands/`, `application/queries/`, `application/event_handlers/`, `infrastructure/`, `controller.py`, `providers.py`), riêng `report` là Pure CQRS Read Module không tạo Write Aggregate giả tạo.
 
 ## Complexity Tracking
 
-> **Fill ONLY if Constitution Check has violations that must be justified**
-
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+Không có vi phạm Hiến pháp nào cần giải trình.

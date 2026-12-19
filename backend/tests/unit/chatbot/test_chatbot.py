@@ -1,11 +1,11 @@
 """Unit tests for Chatbot domain, repository FIFO pruning, and tool RBAC security."""
 
 import pytest
+from app.chatbot.infrastructure.tools_registry import ChatbotToolRegistry
 
 from app.chatbot.domain.agent import Agent
 from app.chatbot.domain.entity import ChatSession
 from app.chatbot.infrastructure.repository import ChatRepository
-from app.chatbot.infrastructure.tools_registry import ChatbotToolRegistry
 from app.core.permissions import ViolationPermission
 from app.core.principal import AuthPrincipal, PrincipalType
 

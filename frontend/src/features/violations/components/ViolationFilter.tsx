@@ -1,5 +1,5 @@
 import { Select, DatePicker, Button } from 'antd';
-import { UserOutlined, CalendarOutlined } from '@ant-design/icons';
+import { UserOutlined, CalendarOutlined, WarningOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import { useUserOptions } from '@/features/users';
 
@@ -10,6 +10,8 @@ interface ViolationFilterProps {
     setFilterUserId: (id: number | undefined) => void;
     filterDate: Dayjs | null;
     setFilterDate: (date: Dayjs | null) => void;
+    filterEntryType?: 'CHARGE' | 'WAIVER';
+    setFilterEntryType?: (entryType: 'CHARGE' | 'WAIVER' | undefined) => void;
 }
 
 const ViolationFilter = ({
@@ -17,6 +19,8 @@ const ViolationFilter = ({
     setFilterUserId,
     filterDate,
     setFilterDate,
+    filterEntryType,
+    setFilterEntryType,
 }: ViolationFilterProps) => {
     const { data: users = [] } = useUserOptions();
     return (
@@ -55,7 +59,24 @@ const ViolationFilter = ({
                     format="MM/YYYY"
                 />
             </div>
-            {(filterUserId || filterDate) && (
+            {setFilterEntryType && (
+                <div className="flex flex-col gap-1.5 min-w-[160px] w-full md:w-auto">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <WarningOutlined className="text-red-400" /> Loại bút toán
+                    </span>
+                    <Select
+                        allowClear
+                        placeholder="Tất cả loại"
+                        className="w-full"
+                        value={filterEntryType}
+                        onChange={setFilterEntryType}
+                    >
+                        <Option value="CHARGE">CHARGE (+1)</Option>
+                        <Option value="WAIVER">WAIVER (-1)</Option>
+                    </Select>
+                </div>
+            )}
+            {(filterUserId || filterDate || filterEntryType) && (
                 <Button
                     type="link"
                     danger
@@ -63,6 +84,7 @@ const ViolationFilter = ({
                     onClick={() => {
                         setFilterUserId(undefined);
                         setFilterDate(null);
+                        setFilterEntryType?.(undefined);
                     }}
                 >
                     Xóa bộ lọc

@@ -2,58 +2,61 @@ import React from 'react';
 import { Table, Space, Tag, Avatar, Typography, Button, Popconfirm, type TablePaginationConfig } from 'antd';
 import {
     UserOutlined,
-    EditOutlined,
-    DeleteOutlined,
+    CheckOutlined,
+    CloseOutlined,
+    StopOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
-import { CATEGORY_COLORS, CATEGORY_LABELS } from './constants';
+import { CATEGORY_COLORS, CATEGORY_LABELS, STATUS_COLORS, STATUS_LABELS } from './constants';
 
 const { Text } = Typography;
 
 interface PermissionTableProps {
     permissions: PermissionRequestResponse[];
     isLoading: boolean;
-    canUpdate: boolean;
-    canDelete: boolean;
+    userNameById?: Record<number, string>;
+    canApprove: boolean;
+    canReject: boolean;
+    canCancel: boolean;
     pagination?: TablePaginationConfig | false;
     onViewDetail: (item: PermissionRequestResponse) => void;
-    onEdit: (item: PermissionRequestResponse) => void;
-    onDelete: (id: number) => void;
+    onApprove: (item: PermissionRequestResponse) => void;
+    onReject: (item: PermissionRequestResponse) => void;
+    onCancel: (item: PermissionRequestResponse) => void;
 }
 
 export const PermissionTable: React.FC<PermissionTableProps> = ({
     permissions,
     isLoading,
-    canUpdate,
-    canDelete,
+    userNameById = {},
+    canApprove,
+    canReject,
+    canCancel,
     pagination,
     onViewDetail,
-    onEdit,
-    onDelete,
+    onApprove,
+    onReject,
+    onCancel,
 }) => {
     const columns = [
         {
-            title: 'Người tạo',
-            key: 'creator',
-            render: (_: unknown, record: PermissionRequestResponse) => {
-                const user = record.creator;
-                return (
-                    <Space>
-                        <Avatar
-                            src={user?.avatar_url}
-                            icon={<UserOutlined />}
-                            className="bg-linear-to-br from-indigo-500 to-purple-500 shadow-sm"
-                            size="small"
-                        />
-                        <div>
-                            <Text strong className="block">
-                                {user?.name || (record.creator?.id ? `#${record.creator.id}` : 'N/A')}
-                            </Text>
-                        </div>
-                    </Space>
-                );
-            },
+            title: 'Người gửi',
+            key: 'user',
+            render: (_: unknown, record: PermissionRequestResponse) => (
+                <Space>
+                    <Avatar
+                        icon={<UserOutlined />}
+                        className="bg-linear-to-br from-indigo-500 to-purple-500 shadow-sm"
+                        size="small"
+                    />
+                    <div>
+                        <Text strong className="block">
+                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                        </Text>
+                    </div>
+                </Space>
+            ),
         },
         {
             title: 'Loại phép',
@@ -62,6 +65,17 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
             render: (category: string) => (
                 <Tag color={CATEGORY_COLORS[category.toLowerCase()] || 'default'} className="font-medium px-3 rounded-full">
                     {CATEGORY_LABELS[category.toLowerCase()] || category}
+                </Tag>
+            ),
+        },
+        {
+            title: 'Trạng thái',
+            dataIndex: 'status',
+            key: 'status',
+            width: 120,
+            render: (status: string) => (
+                <Tag color={STATUS_COLORS[status.toLowerCase()] || 'default'} className="font-medium px-2 rounded-full">
+                    {STATUS_LABELS[status.toLowerCase()] || status}
                 </Tag>
             ),
         },
@@ -89,26 +103,44 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 120,
-            render: (_: unknown, record: PermissionRequestResponse) => (
-                <Space onClick={(e) => e.stopPropagation()}>
-                    <Button
-                        icon={<EditOutlined />}
-                        size="small"
-                        onClick={() => onEdit(record)}
-                        disabled={!canUpdate}
-                    />
-                    <Popconfirm
-                        title="Xóa đơn này?"
-                        onConfirm={() => onDelete(record.id)}
-                        disabled={!canDelete}
-                        okText="Xóa"
-                        cancelText="Hủy"
-                    >
-                        <Button icon={<DeleteOutlined />} size="small" danger disabled={!canDelete} />
-                    </Popconfirm>
-                </Space>
-            ),
+            width: 170,
+            render: (_: unknown, record: PermissionRequestResponse) => {
+                const canDecide = record.status === 'SUBMITTED';
+                const canCancelItem = record.status === 'SUBMITTED' || record.status === 'APPROVED';
+                return (
+                    <Space onClick={(e) => e.stopPropagation()}>
+                        {canDecide && (
+                            <Button
+                                icon={<CheckOutlined />}
+                                size="small"
+                                type="primary"
+                                onClick={() => onApprove(record)}
+                                disabled={!canApprove}
+                            />
+                        )}
+                        {canDecide && (
+                            <Button
+                                icon={<CloseOutlined />}
+                                size="small"
+                                danger
+                                onClick={() => onReject(record)}
+                                disabled={!canReject}
+                            />
+                        )}
+                        {canCancelItem && (
+                            <Popconfirm
+                                title="Hủy đơn này?"
+                                onConfirm={() => onCancel(record)}
+                                disabled={!canCancel}
+                                okText="Hủy đơn"
+                                cancelText="Không"
+                            >
+                                <Button icon={<StopOutlined />} size="small" disabled={!canCancel} />
+                            </Popconfirm>
+                        )}
+                    </Space>
+                );
+            },
         },
     ];
 

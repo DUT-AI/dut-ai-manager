@@ -1,8 +1,8 @@
 import pytest
-
 from app.homework.application.get_homework_detail_use_case import (
     GetHomeworkDetailUseCase,
 )
+
 from app.homework.domain.entity import Homework
 from tests.fixtures.homework_fixtures import (
     InMemoryHomeworkAssigneeRepository,

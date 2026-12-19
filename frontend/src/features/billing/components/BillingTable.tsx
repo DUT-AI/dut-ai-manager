@@ -46,7 +46,7 @@ const BillingTable = ({
     {
       title: 'Mã hóa đơn',
       key: 'reference_code',
-      render: (_: unknown, record: Invoice) => <Text strong>{record.reference_code || record.invoice_code || 'N/A'}</Text>,
+      render: (_: unknown, record: Invoice) => <Text strong>{record.reference_code || 'N/A'}</Text>,
     },
     {
       title: 'Thành viên',
@@ -87,7 +87,7 @@ const BillingTable = ({
     {
       title: 'Số tiền',
       key: 'amount',
-      render: (_: unknown, record: Invoice) => <Text strong>{(Number(record.amount ?? record.total_amount) || 0).toLocaleString()} VNĐ</Text>,
+      render: (_: unknown, record: Invoice) => <Text strong>{(Number(record.amount) || 0).toLocaleString()} VNĐ</Text>,
     },
     {
       title: 'Trạng thái',

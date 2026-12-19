@@ -56,7 +56,7 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
   // Tải danh sách thành viên của nhóm để phục vụ đổi phân công
   useEffect(() => {
     if (open && duty && canManage) {
-      const primaryTeamId = Array.isArray(duty.team_id) ? duty.team_id[0] : duty.team_id;
+      const primaryTeamId = duty.team_ids?.[0];
       if (primaryTeamId) {
         dutyService.getCandidates(Number(primaryTeamId)).then((res) => {
           if (res.data?.all_members) {
@@ -83,7 +83,8 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
   const totalTasks = checklist.length;
   const checkedTasks = checklist.filter((item) => item.checked);
   const uncheckedTasks = checklist.filter((item) => !item.checked);
-  const imageCount = duty.evidence_image_urls?.length || 0;
+  const evidenceImages = duty.evidence_image_urls ?? [];
+  const imageCount = evidenceImages.length;
 
   // Ca trực đã hoàn tất hoặc bị hủy thì không cho phép duyệt lại nhiều lần
   const isFinalized = duty.status === 'COMPLETED' || duty.status === 'CANCELLED';
@@ -343,7 +344,7 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
                   </div>
                 ) : (
                   <Text strong className="text-blue-600">
-                    {duty.team_name || `Nhóm ID: ${duty.team_id}`}
+                    {duty.team_name || `Nhóm ID: ${(duty.team_ids ?? []).join(', ')}`}
                   </Text>
                 )}
               </Descriptions.Item>
@@ -517,15 +518,15 @@ export const DutyDetailModal: React.FC<DutyDetailModalProps> = ({
           {/* CỘT PHẢI: MINH CHỨNG THÀNH PHẨM (ẢNH CHỤP) */}
           <div className="flex flex-col h-full">
             <div className="font-semibold text-gray-800 text-xs mb-2 flex justify-between items-center">
-              <span>📸 Ảnh chụp thành phẩm ({duty.evidence_image_urls.length} ảnh):</span>
+              <span>📸 Ảnh chụp thành phẩm ({evidenceImages.length} ảnh):</span>
               <span className="text-[11px] text-gray-400">Nhấp vào ảnh để phóng to</span>
             </div>
 
             <div className="p-2.5 bg-gray-50/80 rounded-xl border border-gray-200 flex-1 min-h-[300px] overflow-y-auto">
-              {duty.evidence_image_urls.length > 0 ? (
+              {evidenceImages.length > 0 ? (
                 <Image.PreviewGroup>
                   <div className="grid grid-cols-2 gap-2.5">
-                    {duty.evidence_image_urls.map((url, idx) => (
+                    {evidenceImages.map((url, idx) => (
                       <div key={idx} className="relative group overflow-hidden rounded-lg border border-gray-200 bg-white">
                         <Image
                           src={url}

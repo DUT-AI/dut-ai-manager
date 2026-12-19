@@ -57,8 +57,8 @@ class TTSService:
         api_url: str | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ):
-        configured_url = getattr(settings, "TTS_API_URL", DEFAULT_TTS_API_URL)
-        self.api_url = api_url or configured_url or DEFAULT_TTS_API_URL
+        configured_url = settings.TTS_API_URL or DEFAULT_TTS_API_URL
+        self.api_url = api_url or configured_url
         self.timeout_seconds = timeout_seconds
         self.headers = {
             "Content-Type": "application/json",

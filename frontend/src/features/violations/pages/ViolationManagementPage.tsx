@@ -1,20 +1,20 @@
-import { useState } from 'react';
-import { Button, Card, Space, Form, message, Typography, Grid, Popconfirm } from 'antd';
-import { PlusOutlined, WarningOutlined, DeleteOutlined } from '@ant-design/icons';
+import { useMemo, useState } from 'react';
+import { Button, Card, Space, Form, Modal, Input, message, Typography, Grid, Tag } from 'antd';
+import { PlusOutlined, WarningOutlined, UndoOutlined } from '@ant-design/icons';
 import {
     useViolations,
     useCreateViolation,
-    useUpdateViolation,
-    useDeleteViolation,
-    useBulkDeleteViolations
+    useWaiveViolation,
+    useBulkWaiveViolations,
+    useViolationBalance,
 } from '../hooks/useViolations';
 import { useAuth } from '@/features/auth';
 import { ViolationPermission } from '@/features/rbac/types/rbac.types';
-import type { ViolationResponse, ViolationCreate } from '@/types';
+import type { ViolationResponse, ViolationCreate } from '@/features/violations/types/violation.types';
+import { useUserOptions } from '@/features/users';
 import dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 
-// Sub-components
 import ViolationFilter from '../components/ViolationFilter';
 import ViolationTable from '../components/ViolationTable';
 import ViolationMobileList from '../components/ViolationMobileList';
@@ -23,6 +23,7 @@ import ViolationDetailDrawer from '../components/ViolationDetailDrawer';
 import { useTablePagination } from '@/hooks';
 
 const { Title, Text } = Typography;
+const { TextArea } = Input;
 
 const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -47,12 +48,11 @@ const ViolationManagementPage = () => {
     const { hasPermission } = useAuth();
     const screens = Grid.useBreakpoint();
 
-    // Table pagination with URL synchronization
     const { page, pageSize, resetPage, getPaginationProps } = useTablePagination();
 
-    // Filters
     const [filterUserId, setFilterUserId] = useState<number | undefined>(undefined);
     const [filterDate, setFilterDate] = useState<dayjs.Dayjs | null>(null);
+    const [filterEntryType, setFilterEntryType] = useState<'CHARGE' | 'WAIVER' | undefined>(undefined);
 
     const handleFilterUserChange = (userId: number | undefined) => {
         setFilterUserId(userId);
@@ -64,57 +64,65 @@ const ViolationManagementPage = () => {
         resetPage();
     };
 
-    // TanStack Query hooks
+    const handleFilterEntryTypeChange = (entryType: 'CHARGE' | 'WAIVER' | undefined) => {
+        setFilterEntryType(entryType);
+        resetPage();
+    };
+
     const { data: violationsResult, isLoading } = useViolations({
         page,
         pageSize,
         userId: filterUserId,
+        entryType: filterEntryType,
         month: filterDate ? filterDate.month() + 1 : undefined,
         year: filterDate ? filterDate.year() : undefined,
     });
     const violations = violationsResult?.data ?? [];
     const paginationMeta = violationsResult?.pagination;
 
-    const createViolation = useCreateViolation();
-    const updateViolation = useUpdateViolation();
-    const deleteViolation = useDeleteViolation();
-    const bulkDeleteViolation = useBulkDeleteViolations();
+    const { data: users = [] } = useUserOptions();
+    const userNameById = useMemo(() => {
+        const map: Record<number, string> = {};
+        users.forEach((user) => {
+            map[user.id] = user.name;
+        });
+        return map;
+    }, [users]);
 
-    // Selection for bulk delete
+    const { data: balance } = useViolationBalance(filterUserId, !!filterUserId);
+
+    const createViolation = useCreateViolation();
+    const waiveViolation = useWaiveViolation();
+    const bulkWaiveViolations = useBulkWaiveViolations();
+
     const [selectedRowKeys, setSelectedRowKeys] = useState<number[]>([]);
 
-    // Modal Create/Edit
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<ViolationResponse | null>(null);
     const [form] = Form.useForm();
 
-    // Drawer View Detail
     const [detailItem, setDetailItem] = useState<ViolationResponse | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
+    const [waiveTarget, setWaiveTarget] = useState<ViolationResponse | null>(null);
+    const [isBulkWaiveOpen, setIsBulkWaiveOpen] = useState(false);
+    const [waiveReason, setWaiveReason] = useState('');
+    const [waiveLoading, setWaiveLoading] = useState(false);
+
     const canCreate = hasPermission(ViolationPermission.CREATE);
     const canUpdate = hasPermission(ViolationPermission.UPDATE);
-    const canDelete = hasPermission(ViolationPermission.DELETE);
 
-    const handleCreateOrUpdate = async (values: Record<string, unknown>) => {
+    const handleCreate = async (values: Record<string, unknown>) => {
         try {
-            const dateStr = (values.date as { toISOString?: () => string })?.toISOString?.() || String(values.date);
-            if (editingItem) {
-                const updateData = {
-                    reason: values.reason as string,
-                    date: dateStr,
-                };
-                await updateViolation.mutateAsync({ id: editingItem.id, data: updateData });
-                message.success('Cập nhật vi phạm thành công');
-            } else {
-                const formattedValues: ViolationCreate = {
-                    user_ids: values.user_ids as number[],
-                    reason: values.reason as string,
-                    date: dateStr,
-                };
-                await createViolation.mutateAsync(formattedValues);
-                message.success('Ghi nhận vi phạm thành công');
-            }
+            const occurredAt =
+                (values.occurred_at as { toISOString?: () => string })?.toISOString?.() ||
+                String(values.occurred_at);
+            const formattedValues: ViolationCreate = {
+                user_ids: values.user_ids as number[],
+                reason: values.reason as string,
+                occurred_at: occurredAt,
+            };
+            await createViolation.mutateAsync(formattedValues);
+            message.success('Ghi nhận vi phạm thành công');
             setIsModalOpen(false);
             form.resetFields();
         } catch (error: unknown) {
@@ -123,40 +131,52 @@ const ViolationManagementPage = () => {
         }
     };
 
-    const handleDelete = async (id: number) => {
-        try {
-            await deleteViolation.mutateAsync(id);
-            message.success('Xóa vi phạm thành công');
-            setIsDetailOpen(false);
-            setSelectedRowKeys((prev) => prev.filter((k) => k !== id));
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
-            message.error(err?.response?.data?.message || 'Xóa thất bại');
-        }
-    };
-
-    const handleBulkDelete = async () => {
-        if (selectedRowKeys.length === 0) return;
-        try {
-            const res = await bulkDeleteViolation.mutateAsync(selectedRowKeys);
-            const count = res?.data?.deleted_count ?? selectedRowKeys.length;
-            message.success(`Đã xóa thành công ${count} vi phạm`);
-            setSelectedRowKeys([]);
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
-            message.error(err?.response?.data?.message || 'Xóa hàng loạt thất bại');
-        }
-    };
-
-    const handleOpenEdit = (item: ViolationResponse) => {
-        setEditingItem(item);
-        form.setFieldsValue({
-            ...item,
-            user_name: item.owner?.name || 'Unknown',
-            date: dayjs(item.date)
-        });
-        setIsModalOpen(true);
+    const handleOpenWaive = (item: ViolationResponse) => {
+        setWaiveTarget(item);
+        setIsBulkWaiveOpen(false);
+        setWaiveReason('');
         setIsDetailOpen(false);
+    };
+
+    const handleOpenBulkWaive = () => {
+        if (selectedRowKeys.length === 0) return;
+        setWaiveTarget(null);
+        setIsBulkWaiveOpen(true);
+        setWaiveReason('');
+    };
+
+    const handleConfirmWaive = async () => {
+        const trimmed = waiveReason.trim();
+        if (!trimmed) {
+            message.warning('Vui lòng nhập lý do gỡ phạt');
+            return;
+        }
+        try {
+            setWaiveLoading(true);
+            if (isBulkWaiveOpen) {
+                await bulkWaiveViolations.mutateAsync({
+                    entry_ids: selectedRowKeys,
+                    reason: trimmed,
+                });
+                message.success(`Đã gỡ phạt ${selectedRowKeys.length} vi phạm`);
+                setSelectedRowKeys([]);
+                setIsBulkWaiveOpen(false);
+            } else if (waiveTarget) {
+                await waiveViolation.mutateAsync({
+                    entryId: waiveTarget.id,
+                    data: { reason: trimmed },
+                });
+                message.success('Gỡ phạt vi phạm thành công');
+                setWaiveTarget(null);
+                setIsDetailOpen(false);
+            }
+            setWaiveReason('');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            message.error(err?.response?.data?.message || 'Gỡ phạt thất bại');
+        } finally {
+            setWaiveLoading(false);
+        }
     };
 
     const handleOpenDetail = (item: ViolationResponse) => {
@@ -175,7 +195,6 @@ const ViolationManagementPage = () => {
                 className={!screens.md ? "bg-transparent shadow-none border-none" : "shadow-sm border-gray-100 rounded-xl overflow-hidden"}
                 styles={{ body: { padding: !screens.md ? 0 : undefined } }}
             >
-                {/* Header */}
                 <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 px-3 md:px-0">
                     <Space size="middle">
                         <div className="hidden md:flex w-12 h-12 rounded-xl bg-red-50 items-center justify-center text-red-500">
@@ -183,7 +202,7 @@ const ViolationManagementPage = () => {
                         </div>
                         <div>
                             <Title level={3} className="text-xl md:text-2xl mt-4 text-red-600">Quản lý Vi phạm</Title>
-                            <Text type="secondary" className="text-xs md:text-sm">Danh sách và công cụ xử lý các vi phạm</Text>
+                            <Text type="secondary" className="text-xs md:text-sm">Sổ cái vi phạm và công cụ gỡ phạt</Text>
                         </div>
                     </Space>
                     {canCreate && (
@@ -191,9 +210,8 @@ const ViolationManagementPage = () => {
                             type="primary"
                             icon={<PlusOutlined />}
                             onClick={() => {
-                                setEditingItem(null);
                                 form.resetFields();
-                                form.setFieldsValue({ date: dayjs() });
+                                form.setFieldsValue({ occurred_at: dayjs() });
                                 setIsModalOpen(true);
                             }}
                             className="w-full md:w-auto bg-linear-to-r from-red-500 to-orange-500 border-none shadow-md h-10 px-6 font-semibold"
@@ -203,18 +221,26 @@ const ViolationManagementPage = () => {
                     )}
                 </motion.div>
 
-                {/* Filter Bar */}
                 <motion.div variants={itemVariants}>
                     <ViolationFilter
                         filterUserId={filterUserId}
                         setFilterUserId={handleFilterUserChange}
                         filterDate={filterDate}
                         setFilterDate={handleFilterDateChange}
+                        filterEntryType={filterEntryType}
+                        setFilterEntryType={handleFilterEntryTypeChange}
                     />
                 </motion.div>
 
-                {/* Bulk Action Bar khi có dòng được chọn */}
-                {selectedRowKeys.length > 0 && canDelete && (
+                {balance && filterUserId && (
+                    <motion.div variants={itemVariants} className="mb-4 mx-3 md:mx-0 flex flex-wrap gap-2">
+                        <Tag color="red">Vi phạm hiệu lực: {balance.active_violation_count}</Tag>
+                        <Tag color="orange">Tổng CHARGE: {balance.total_charges}</Tag>
+                        <Tag color="green">Tổng WAIVER: {balance.total_waivers}</Tag>
+                    </motion.div>
+                )}
+
+                {selectedRowKeys.length > 0 && canUpdate && (
                     <motion.div
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -232,47 +258,36 @@ const ViolationManagementPage = () => {
                             <Button
                                 size="small"
                                 onClick={() => setSelectedRowKeys([])}
-                                disabled={bulkDeleteViolation.isPending}
+                                disabled={waiveLoading}
                                 className="text-xs rounded-lg"
                             >
                                 Bỏ chọn
                             </Button>
-                            <Popconfirm
-                                title="Xóa các vi phạm đã chọn?"
-                                description={`Bạn có chắc chắn muốn xóa ${selectedRowKeys.length} vi phạm này không? Dữ liệu có thể khôi phục từ Thùng rác.`}
-                                onConfirm={handleBulkDelete}
-                                okText="Xóa tất cả"
-                                cancelText="Hủy"
-                                okButtonProps={{ danger: true, loading: bulkDeleteViolation.isPending }}
+                            <Button
+                                type="primary"
+                                size="small"
+                                icon={<UndoOutlined />}
+                                onClick={handleOpenBulkWaive}
+                                loading={waiveLoading}
+                                className="text-xs font-semibold rounded-lg shadow-xs"
                             >
-                                <Button
-                                    type="primary"
-                                    danger
-                                    size="small"
-                                    icon={<DeleteOutlined />}
-                                    loading={bulkDeleteViolation.isPending}
-                                    className="text-xs font-semibold rounded-lg shadow-xs"
-                                >
-                                    Xóa hàng loạt ({selectedRowKeys.length})
-                                </Button>
-                            </Popconfirm>
+                                Gỡ phạt hàng loạt ({selectedRowKeys.length})
+                            </Button>
                         </Space>
                     </motion.div>
                 )}
 
-                {/* Content Area */}
                 {!screens.md ? (
                     <motion.div variants={itemVariants}>
                         <ViolationMobileList
                             violations={violations}
                             isLoading={isLoading}
+                            userNameById={userNameById}
                             canUpdate={canUpdate}
-                            canDelete={canDelete}
                             selectedRowKeys={selectedRowKeys}
                             onSelectionChange={setSelectedRowKeys}
                             onViewDetail={handleOpenDetail}
-                            onEdit={handleOpenEdit}
-                            onDelete={handleDelete}
+                            onWaive={handleOpenWaive}
                         />
                     </motion.div>
                 ) : (
@@ -280,26 +295,23 @@ const ViolationManagementPage = () => {
                         <ViolationTable
                             violations={violations}
                             isLoading={isLoading}
+                            userNameById={userNameById}
                             paginationProps={getPaginationProps(paginationMeta?.total)}
                             canUpdate={canUpdate}
-                            canDelete={canDelete}
                             selectedRowKeys={selectedRowKeys}
                             onSelectionChange={setSelectedRowKeys}
-                            onEdit={handleOpenEdit}
-                            onDelete={handleDelete}
+                            onWaive={handleOpenWaive}
                             onRowClick={handleOpenDetail}
                         />
                     </motion.div>
                 )}
             </Card>
 
-            {/* Modals & Drawers */}
             <ViolationFormModal
                 isOpen={isModalOpen}
                 onCancel={() => setIsModalOpen(false)}
-                onFinish={handleCreateOrUpdate}
-                editingItem={editingItem}
-                loading={createViolation.isPending || updateViolation.isPending}
+                onFinish={handleCreate}
+                loading={createViolation.isPending}
                 form={form}
                 isMobile={!screens.md}
             />
@@ -308,12 +320,38 @@ const ViolationManagementPage = () => {
                 isOpen={isDetailOpen}
                 onClose={() => setIsDetailOpen(false)}
                 detailItem={detailItem}
+                userNameById={userNameById}
                 canUpdate={canUpdate}
-                canDelete={canDelete}
-                onEdit={handleOpenEdit}
-                onDelete={handleDelete}
+                onWaive={handleOpenWaive}
                 isMobile={!screens.md}
             />
+
+            <Modal
+                title={isBulkWaiveOpen ? `Gỡ phạt ${selectedRowKeys.length} vi phạm` : 'Gỡ phạt vi phạm'}
+                open={isBulkWaiveOpen || waiveTarget !== null}
+                onCancel={() => {
+                    setIsBulkWaiveOpen(false);
+                    setWaiveTarget(null);
+                    setWaiveReason('');
+                }}
+                onOk={handleConfirmWaive}
+                confirmLoading={waiveLoading}
+                okText="Gỡ phạt"
+                cancelText="Hủy"
+                destroyOnClose
+            >
+                {waiveTarget && (
+                    <div className="mb-3 text-sm text-gray-600">
+                        Vi phạm #{waiveTarget.id} của User #{waiveTarget.user_id}
+                    </div>
+                )}
+                <TextArea
+                    rows={3}
+                    value={waiveReason}
+                    onChange={(e) => setWaiveReason(e.target.value)}
+                    placeholder="Nhập lý do gỡ phạt"
+                />
+            </Modal>
         </motion.div>
     );
 };

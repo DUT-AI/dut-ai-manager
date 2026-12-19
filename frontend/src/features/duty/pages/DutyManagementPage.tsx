@@ -110,7 +110,7 @@ export const DutyManagementPage: React.FC = () => {
   const handleCreateOrUpdateDuty = async (values: CreateDutyFormValues) => {
     if (editingDuty) {
       await updateDuty(editingDuty.id, {
-        team_id: values.team_id,
+        team_ids: values.team_ids ?? (values.team_id ? [values.team_id] : []),
         duty_date: values.duty_date,
         start_time: values.start_time,
         end_time: values.end_time,
@@ -132,6 +132,7 @@ export const DutyManagementPage: React.FC = () => {
         end_time: values.end_time,
         checklist: values.checklist,
         note: values.note,
+        random_round: 1,
       });
     }
     await fetchWeeklySchedule(currentDate.format('YYYY-MM-DD'));
@@ -214,7 +215,7 @@ export const DutyManagementPage: React.FC = () => {
         }
         return (
           <span className="font-medium text-blue-700 whitespace-nowrap">
-            {val || `Nhóm ID: ${Array.isArray(record.team_id) ? record.team_id.join(', ') : record.team_id}`}
+            {val || `Nhóm ID: ${(record.team_ids ?? []).join(', ')}`}
           </span>
         );
       },
@@ -263,10 +264,10 @@ export const DutyManagementPage: React.FC = () => {
       key: 'evidence_image_urls',
       width: 110,
       align: 'center',
-      render: (urls: string[]) => (
+      render: (urls?: string[]) => (
         <div className="whitespace-nowrap">
-          {urls && urls.length > 0 ? (
-            <Tag color="cyan">{urls.length} ảnh</Tag>
+          {(urls ?? []).length > 0 ? (
+            <Tag color="cyan">{(urls ?? []).length} ảnh</Tag>
           ) : (
             <Text type="secondary">0 ảnh</Text>
           )}

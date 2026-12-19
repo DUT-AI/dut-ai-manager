@@ -95,7 +95,7 @@ export const useDutyManagement = () => {
   ) => {
     try {
       await dutyService.toggleSchedule({
-        team_id: teamId,
+        team_ids: Array.isArray(teamId) ? teamId : [teamId],
         duty_date: dutyDate,
         enabled,
         ...options,
@@ -112,7 +112,7 @@ export const useDutyManagement = () => {
   const batchCreateDuties = async (data: import('../types/duty.types').BatchCreateDutyRequest) => {
     try {
       const res = await dutyService.batchCreateDuties(data);
-      message.success(`Đã tạo thành công ${res.data?.length || 1} ca trực nhật`);
+      message.success(`Đã tạo thành công ${res.data ? 1 : 0} ca trực nhật`);
       fetchWeeklySchedule();
       fetchDuties();
       return res.data;

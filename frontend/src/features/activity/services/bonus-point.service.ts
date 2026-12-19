@@ -1,37 +1,34 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
 import type {
+  BonusPointBalance,
   BonusPointCreate,
-  BonusPointUpdate,
   BonusPointResponse,
+  BonusPointUpdate,
 } from '@/features/activity/types/activity.types';
+
+export interface BonusPointListFilters {
+  userId?: number;
+  entryType?: 'AWARD' | 'REVERSAL';
+  month?: number;
+  year?: number;
+  page?: number;
+  pageSize?: number;
+}
 
 export const bonusPointService = {
   subPath: 'bonus-points',
 
-  async getBonusPoints(
-    userId?: number,
-    type?: string,
-    month?: number,
-    year?: number,
-    deleted?: boolean,
-    startDate?: string,
-    endDate?: string,
-    page: number = 1,
-    pageSize: number = 20
-  ) {
+  async getBonusPoints(filters?: BonusPointListFilters) {
     const response = await axiosInstance.get<ApiResponse<BonusPointResponse[]>>(`/${this.subPath}`, {
       params: {
-        user_id: userId,
-        type,
-        month,
-        year,
-        deleted,
-        start_date: startDate,
-        end_date: endDate,
-        page,
-        page_size: pageSize,
-      }
+        user_id: filters?.userId,
+        entry_type: filters?.entryType,
+        month: filters?.month,
+        year: filters?.year,
+        page: filters?.page ?? 1,
+        page_size: filters?.pageSize ?? 20,
+      },
     });
     return response.data;
   },
@@ -41,18 +38,16 @@ export const bonusPointService = {
     return response.data;
   },
 
-  async updateBonusPoint(id: number, data: BonusPointUpdate) {
-    const response = await axiosInstance.put<ApiResponse<BonusPointResponse>>(`/${this.subPath}/${id}`, data);
+  async reverseBonusPoint(entryId: number, data: BonusPointUpdate) {
+    const response = await axiosInstance.post<ApiResponse<BonusPointResponse>>(
+      `/${this.subPath}/${entryId}/reverse`,
+      data
+    );
     return response.data;
   },
 
-  async deleteBonusPoint(id: number) {
-    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/${this.subPath}/${id}`);
-    return response.data;
-  },
-
-  async restoreBonusPoint(id: number) {
-    const response = await axiosInstance.put<ApiResponse<BonusPointResponse>>(`/${this.subPath}/${id}/restore`);
+  async getBonusBalance(userId: number) {
+    const response = await axiosInstance.get<ApiResponse<BonusPointBalance>>(`/${this.subPath}/balance/${userId}`);
     return response.data;
   },
 };

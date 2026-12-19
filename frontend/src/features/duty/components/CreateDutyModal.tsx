@@ -49,11 +49,11 @@ interface CreateDutyModalProps {
 }
 
 const DEFAULT_CHECKLIST: DutyChecklistItem[] = [
-  { id: '1', title: '🧹 Quét & lau sàn nhà', checked: true },
-  { id: '2', title: '🪑 Lau bàn ghế học tập', checked: true },
-  { id: '3', title: '💨 Lau quạt trần / quạt điện', checked: false },
-  { id: '4', title: '🗄️ Lau tủ tài liệu & thiết bị', checked: false },
-  { id: '5', title: '🪟 Lau cửa kính & cửa sổ phòng Lab', checked: false },
+  { id: '1', title: '🧹 Quét & lau sàn nhà', checked: true, completed: true },
+  { id: '2', title: '🪑 Lau bàn ghế học tập', checked: true, completed: true },
+  { id: '3', title: '💨 Lau quạt trần / quạt điện', checked: false, completed: false },
+  { id: '4', title: '🗄️ Lau tủ tài liệu & thiết bị', checked: false, completed: false },
+  { id: '5', title: '🪟 Lau cửa kính & cửa sổ phòng Lab', checked: false, completed: false },
 ];
 
 export const CreateDutyModal: React.FC<CreateDutyModalProps> = ({
@@ -126,9 +126,10 @@ export const CreateDutyModal: React.FC<CreateDutyModalProps> = ({
           ];
         }
 
+        const initialTeamIds = initialDuty.team_ids ?? [];
         form.setFieldsValue({
-          team_id: Array.isArray(initialDuty.team_id) ? initialDuty.team_id[0] : initialDuty.team_id,
-          team_ids: Array.isArray(initialDuty.team_id) ? initialDuty.team_id : (initialDuty.team_id ? [initialDuty.team_id] : []),
+          team_id: initialTeamIds[0],
+          team_ids: initialTeamIds,
           duty_date: dayjs(initialDuty.duty_date),
           time_range: initialTimeRange,
           note: initialDuty.note || '',
@@ -216,6 +217,7 @@ export const CreateDutyModal: React.FC<CreateDutyModalProps> = ({
       id: `task_${Date.now()}`,
       title: trimmed,
       checked: true,
+      completed: true,
     };
     setChecklist([...checklist, item]);
     setNewTitle('');
@@ -248,7 +250,7 @@ export const CreateDutyModal: React.FC<CreateDutyModalProps> = ({
   // Toggle tick chọn đầu việc
   const handleToggleChecklist = (id: string, checked: boolean) => {
     setChecklist(
-      checklist.map((it) => (it.id === id ? { ...it, checked } : it))
+      checklist.map((it) => (it.id === id ? { ...it, checked, completed: checked } : it))
     );
   };
 
@@ -277,9 +279,17 @@ export const CreateDutyModal: React.FC<CreateDutyModalProps> = ({
         }
       }
 
+      const editTeamIds = isEditMode
+        ? values.team_id
+          ? [values.team_id]
+          : Array.isArray(values.team_ids)
+            ? values.team_ids
+            : []
+        : formattedTeamIds ?? [];
+
       const payload: CreateDutyFormValues = {
         team_id: isEditMode ? values.team_id : undefined,
-        team_ids: formattedTeamIds,
+        team_ids: editTeamIds,
         duty_date: values.duty_date.format('YYYY-MM-DD'),
         start_time: startTime,
         end_time: endTime,

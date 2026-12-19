@@ -264,11 +264,11 @@ const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyI
                     size="small"
                     className="p-0 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
                     onClick={() => {
-                      const memberIds = currentTeam.members.map(m => m.user_id);
+                      const memberIds = (currentTeam.members ?? []).map(m => m.user_id);
                       form.setFieldsValue({ user_ids: memberIds });
                     }}
                   >
-                    ⚡ Chọn cả team ({currentTeam.members.length})
+                    ⚡ Chọn cả team ({currentTeam.members?.length ?? 0})
                   </Button>
                 )}
                 {selectedUserIds.length > 0 && (

@@ -3,10 +3,10 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from app.homework.application.get_my_homework_detail_use_case import (
     GetMyHomeworkDetailUseCase,
 )
+
 from app.homework.domain.entity import Homework
 from app.homework.domain.value_objects import CompletionStatus, TimelinessStatus
 from tests.fixtures.homework_fixtures import (

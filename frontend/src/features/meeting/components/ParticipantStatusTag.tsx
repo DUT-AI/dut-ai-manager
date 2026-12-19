@@ -94,7 +94,7 @@ export const ParticipantStatusTag: React.FC<ParticipantStatusTagProps> = ({
 
   const showPendingLate =
     attendanceStatus === AttendanceStatus.NOT_CHECKED_IN &&
-    pendingPermissionCategory === 'LATE';
+    (pendingPermissionCategory === 'LATE' || Boolean(expectedArrivalTime));
 
   const formattedExpectedArrival =
     expectedArrivalTime && dayjs(expectedArrivalTime).isValid()

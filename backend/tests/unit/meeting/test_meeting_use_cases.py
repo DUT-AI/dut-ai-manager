@@ -4,6 +4,12 @@ from unittest.mock import AsyncMock, MagicMock
 from zoneinfo import ZoneInfo
 
 import pytest
+from app.meeting.domain.events import (
+    ParticipantAbsenceRecorded,
+    ParticipantCheckedIn,
+    ParticipantCheckedOut,
+    ParticipantLateRecorded,
+)
 
 import app.homework.infrastructure.model  # noqa: F401
 import app.permission_request.infrastructure.model  # noqa: F401
@@ -17,12 +23,6 @@ from app.meeting.application import (
 )
 from app.meeting.domain.constants import MEETING_ATTENDANCE_CHECK_DELAY_DAYS
 from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.events import (
-    ParticipantAbsenceRecorded,
-    ParticipantCheckedIn,
-    ParticipantCheckedOut,
-    ParticipantLateRecorded,
-)
 from app.meeting.domain.value_objects import (
     AttendanceStatus,
     CheckInMethod,
@@ -192,10 +192,11 @@ def test_check_meeting_attendance_default_target_date_delays_2_days():
 
 def test_meeting_repository_save_hard_deletes_removed_participants():
     """Kiểm tra ParticipantRepository.remove_participant thực hiện session.delete trực tiếp."""
+    from app.meeting.infrastructure.repository import ParticipantRepository
+
     from app.meeting.infrastructure.model import (
         MeetingParticipant as ORMParticipant,
     )
-    from app.meeting.infrastructure.repository import ParticipantRepository
 
     session = MagicMock()
     orm_p = ORMParticipant(id=2, meeting_id=10, user_id=102)
@@ -211,13 +212,14 @@ def test_meeting_repository_save_hard_deletes_removed_participants():
 
 def test_meeting_mapping_participants():
     """Kiểm tra Meeting.to_entity() và MeetingRepository._to_domain() map đầy đủ danh sách participant."""
+    from app.meeting.infrastructure.repository import MeetingRepository
+
     from app.meeting.infrastructure.model import (
         Meeting as ORMMeeting,
     )
     from app.meeting.infrastructure.model import (
         MeetingParticipant as ORMParticipant,
     )
-    from app.meeting.infrastructure.repository import MeetingRepository
 
     orm_p1 = ORMParticipant(
         id=1,
@@ -259,6 +261,7 @@ def test_meeting_mapping_participants():
 def test_update_meeting_preserves_participant_attendance_status():
     """Kiểm tra UpdateMeetingUseCase không reset trạng thái điểm danh của participant cũ khi cập nhật meeting."""
     from app.meeting.application.update_meeting_use_case import UpdateMeetingUseCase
+
     from app.meeting.schemas import MeetingUpdate
 
     repo = MagicMock()
@@ -350,6 +353,7 @@ def test_update_meeting_preserves_participant_attendance_status():
 def test_update_meeting_without_user_ids_preserves_participants():
     """Kiểm tra UpdateMeetingUseCase không làm mất participants khi không truyền user_ids."""
     from app.meeting.application.update_meeting_use_case import UpdateMeetingUseCase
+
     from app.meeting.schemas import MeetingUpdate
 
     repo = MagicMock()
@@ -397,8 +401,9 @@ def test_update_meeting_without_user_ids_preserves_participants():
 
 def test_participant_repository_save_persists_all_fields():
     """Kiểm tra ParticipantRepository.save ánh xạ và lưu đầy đủ 6 trường mới."""
-    from app.meeting.infrastructure.model import MeetingParticipant as ORMParticipant
     from app.meeting.infrastructure.repository import ParticipantRepository
+
+    from app.meeting.infrastructure.model import MeetingParticipant as ORMParticipant
 
     session = MagicMock()
     orm_p = ORMParticipant(id=1, meeting_id=10, user_id=101)

@@ -2,62 +2,41 @@ import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse, PaginationMeta } from '@/types/api.types';
 import type {
   PermissionCreate,
-  PermissionUpdate,
-  PermissionRequestResponse,
+  PermissionRequestApproveRequest,
+  PermissionRequestCancelRequest,
   PermissionRequestDetailResponse,
+  PermissionRequestRejectRequest,
+  PermissionRequestResponse,
 } from '@/features/activity/types/activity.types';
 
 export type PaginatedPermissionList = PermissionRequestResponse[] & {
   pagination?: PaginationMeta | null;
 };
 
+export interface PermissionListFilters {
+  userId?: number;
+  month?: number;
+  year?: number;
+  category?: string;
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export const permissionService = {
   subPath: 'permissions',
 
-  async getPermissions(
-    paramsOrUserId?:
-      | {
-          userId?: number;
-          month?: number;
-          year?: number;
-          category?: string;
-          deleted?: boolean;
-          page?: number;
-          pageSize?: number;
-        }
-      | number,
-    month?: number,
-    year?: number,
-    category?: string,
-    deleted?: boolean,
-    page?: number,
-    pageSize?: number
-  ) {
-    let params: Record<string, string | number | boolean | undefined> = {};
-    if (typeof paramsOrUserId === 'object' && paramsOrUserId !== null) {
-      params = {
-        user_id: paramsOrUserId.userId,
-        month: paramsOrUserId.month,
-        year: paramsOrUserId.year,
-        category: paramsOrUserId.category,
-        deleted: paramsOrUserId.deleted,
-        page: paramsOrUserId.page,
-        page_size: paramsOrUserId.pageSize,
-      };
-    } else {
-      params = {
-        user_id: paramsOrUserId,
-        month,
-        year,
-        category,
-        deleted,
-        page,
-        page_size: pageSize,
-      };
-    }
-
+  async getPermissions(filters?: PermissionListFilters) {
     const response = await axiosInstance.get<ApiResponse<PermissionRequestResponse[]>>(`/${this.subPath}`, {
-      params,
+      params: {
+        user_id: filters?.userId,
+        month: filters?.month,
+        year: filters?.year,
+        category: filters?.category,
+        status: filters?.status,
+        page: filters?.page,
+        page_size: filters?.pageSize,
+      },
     });
     const items: PaginatedPermissionList = response.data.data ?? [];
     if (response.data.pagination) {
@@ -72,22 +51,31 @@ export const permissionService = {
   },
 
   async createPermission(data: PermissionCreate) {
-    const response = await axiosInstance.post<ApiResponse<PermissionRequestResponse>>(`/${this.subPath}`, data);
+    const response = await axiosInstance.post<ApiResponse<PermissionRequestDetailResponse>>(`/${this.subPath}`, data);
     return response.data;
   },
 
-  async updatePermission(id: number, data: PermissionUpdate) {
-    const response = await axiosInstance.put<ApiResponse<PermissionRequestResponse>>(`/${this.subPath}/${id}`, data);
+  async approvePermission(id: number, data: PermissionRequestApproveRequest) {
+    const response = await axiosInstance.post<ApiResponse<PermissionRequestDetailResponse>>(
+      `/${this.subPath}/${id}/approve`,
+      data
+    );
     return response.data;
   },
 
-  async deletePermission(id: number) {
-    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/${this.subPath}/${id}`);
+  async rejectPermission(id: number, data: PermissionRequestRejectRequest) {
+    const response = await axiosInstance.post<ApiResponse<PermissionRequestDetailResponse>>(
+      `/${this.subPath}/${id}/reject`,
+      data
+    );
     return response.data;
   },
 
-  async restorePermission(id: number) {
-    const response = await axiosInstance.put<ApiResponse<PermissionRequestResponse>>(`/${this.subPath}/${id}/restore`);
+  async cancelPermission(id: number, data: PermissionRequestCancelRequest) {
+    const response = await axiosInstance.post<ApiResponse<PermissionRequestDetailResponse>>(
+      `/${this.subPath}/${id}/cancel`,
+      data
+    );
     return response.data;
   },
 };

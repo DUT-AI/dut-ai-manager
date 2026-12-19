@@ -33,7 +33,7 @@ const expenseService = {
       page: params?.page ?? (params?.offset !== undefined && params?.limit ? Math.floor(params.offset / params.limit) + 1 : undefined),
       page_size: params?.pageSize ?? params?.limit,
     };
-    const response = await axiosInstance.get<ApiResponse<ExpenseInvoice[]>>("/expenses/", {
+    const response = await axiosInstance.get<ApiResponse<ExpenseInvoice[]>>("/expenses", {
       params: queryParams,
     });
     return response.data;
@@ -52,7 +52,7 @@ const expenseService = {
   },
 
   createExpense: async (data: CreateExpenseDto) => {
-    const response = await axiosInstance.post<ApiResponse<ExpenseInvoice>>("/expenses/", data);
+    const response = await axiosInstance.post<ApiResponse<ExpenseInvoice>>("/expenses", data);
     return response.data;
   },
 

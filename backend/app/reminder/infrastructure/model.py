@@ -1,8 +1,6 @@
-"""
-SQLAlchemy ORM Model for Notifications.
-Unified table 'notifications' supporting both user-facing notification feeds
-and internal reminder tracking/deduplication.
-"""
+"""Isolated reminder ORM models — no cross-module relationships/imports."""
+
+from __future__ import annotations
 
 from datetime import datetime
 
@@ -24,7 +22,7 @@ from app.shared.infrastructure.base_model import (
 )
 
 
-class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
+class NotificationModel(SQLAlchemyAuditTimestampMixin, Base):
     __tablename__ = "notifications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -40,8 +38,6 @@ class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
     read_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-
-    # Technical metadata for reminder engine, deduplication and audit logging
     task_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
     task_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reminder_stage: Mapped[str | None] = mapped_column(String(50), nullable=True)
@@ -50,13 +46,7 @@ class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
 
     __table_args__ = (
         Index("idx_notif_user_unread", "user_id", "is_read", "created_at"),
-        Index(
-            "idx_notif_dedup",
-            "task_type",
-            "task_id",
-            "user_id",
-            "reminder_stage",
-        ),
+        Index("idx_notif_dedup", "task_type", "task_id", "user_id", "reminder_stage"),
         Index("idx_notif_user_created", "user_id", "created_at"),
     )
 
@@ -66,14 +56,14 @@ class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
             user_id=self.user_id,
             title=self.title,
             content=self.content,
-            category=NotificationCategory(self.category),
-            level=NotificationLevel(self.level),
+            category=NotificationCategory(self.category.upper()),
+            level=NotificationLevel(self.level.upper()),
             action_url=self.action_url,
             is_read=self.is_read,
             read_at=self.read_at,
-            task_type=TaskType(self.task_type) if self.task_type else None,
+            task_type=TaskType(self.task_type.upper()) if self.task_type else None,
             task_id=self.task_id,
-            reminder_stage=ReminderStage(self.reminder_stage)
+            reminder_stage=ReminderStage(self.reminder_stage.upper())
             if self.reminder_stage
             else None,
             discord_status=ReminderStatus(self.discord_status)
@@ -81,10 +71,13 @@ class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
             else None,
             error_message=self.error_message,
             created_at=self.created_at,
+            updated_at=self.updated_at,
+            created_by=self.created_by,
+            updated_by=self.updated_by,
         )
 
     @classmethod
-    def from_entity(cls, entity: Notification) -> "NotificationModel":
+    def from_entity(cls, entity: Notification) -> NotificationModel:
         return cls(
             id=entity.id,
             user_id=entity.user_id,
@@ -105,15 +98,13 @@ class NotificationModel(Base, SQLAlchemyAuditTimestampMixin):
             else None,
             error_message=entity.error_message,
             created_at=entity.created_at,
+            updated_at=entity.updated_at,
+            created_by=entity.created_by,
+            updated_by=entity.updated_by,
         )
 
 
-class PushSubscriptionModel(Base, SQLAlchemyAuditTimestampMixin):
-    """
-    Database ORM mapping cho bảng 'push_subscriptions'.
-    Lưu trữ các endpoint VAPID đã đăng ký từ trình duyệt client.
-    """
-
+class PushSubscriptionModel(SQLAlchemyAuditTimestampMixin, Base):
     __tablename__ = "push_subscriptions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -140,12 +131,15 @@ class PushSubscriptionModel(Base, SQLAlchemyAuditTimestampMixin):
             auth=self.auth,
             user_agent=self.user_agent,
             is_active=self.is_active,
-            created_at=self.created_at,
             last_used_at=self.last_used_at,
+            created_at=self.created_at,
+            updated_at=self.updated_at,
+            created_by=self.created_by,
+            updated_by=self.updated_by,
         )
 
     @classmethod
-    def from_entity(cls, entity: PushSubscription) -> "PushSubscriptionModel":
+    def from_entity(cls, entity: PushSubscription) -> PushSubscriptionModel:
         return cls(
             id=entity.id,
             user_id=entity.user_id,
@@ -155,4 +149,11 @@ class PushSubscriptionModel(Base, SQLAlchemyAuditTimestampMixin):
             user_agent=entity.user_agent,
             is_active=entity.is_active,
             last_used_at=entity.last_used_at,
+            created_at=entity.created_at,
+            updated_at=entity.updated_at,
+            created_by=entity.created_by,
+            updated_by=entity.updated_by,
         )
+
+
+__all__ = ["NotificationModel", "PushSubscriptionModel"]
