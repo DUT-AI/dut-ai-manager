@@ -20,6 +20,9 @@ services:
     image: redis:7-alpine
     container_name: dut-ai-redis
     restart: always
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      - REDISCLI_AUTH=${REDIS_PASSWORD}
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:
