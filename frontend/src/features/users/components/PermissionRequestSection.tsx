@@ -113,7 +113,7 @@ export const PermissionRequestSection = ({ data, onRefresh }: Props) => {
                                 </div>
                                 <Text className="block text-sm text-gray-700 line-clamp-2">{item.note}</Text>
                                 <div className="mt-2 pt-2 border-t border-blue-100 flex justify-between items-center text-[10px] text-gray-400">
-                                    <span>Người gửi: User #{item.user_id}</span>
+                                    <span>Người gửi: {item.user?.name || `User #${item.user_id}`}</span>
                                     <span>{dayjs(item.created_at).format('DD/MM HH:mm')}</span>
                                 </div>
                             </Card>
@@ -148,7 +148,7 @@ export const PermissionRequestSection = ({ data, onRefresh }: Props) => {
                                 {detailItem.start_time ? dayjs(detailItem.start_time).format('DD/MM/YYYY HH:mm') : 'N/A'}
                             </Descriptions.Item>
                             <Descriptions.Item label="Người gửi">
-                                User #{detailItem.user_id}
+                                {detailItem.user?.name || `User #${detailItem.user_id}`}
                             </Descriptions.Item>
                         </Descriptions>
 

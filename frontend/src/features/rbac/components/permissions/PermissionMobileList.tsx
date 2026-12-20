@@ -75,8 +75,13 @@ export const PermissionMobileList: React.FC<PermissionMobileListProps> = ({
                                     />
                                     <div className="flex flex-col min-w-0 flex-1">
                                         <Text strong className="truncate text-base">
-                                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                                            {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                                         </Text>
+                                        {record.user?.email && (
+                                            <Text type="secondary" className="truncate text-xs">
+                                                {record.user.email}
+                                            </Text>
+                                        )}
                                     </div>
                                 </div>
 

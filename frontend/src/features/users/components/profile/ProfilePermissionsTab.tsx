@@ -100,7 +100,7 @@ export const ProfilePermissionsTab: React.FC<ProfilePermissionsTabProps> = ({
                             {dayjs(selectedPermission.created_at).format('DD/MM/YYYY')}
                         </Descriptions.Item>
                         <Descriptions.Item label="Người gửi">
-                            User #{selectedPermission.user_id}
+                            {selectedPermission.user?.name || `User #${selectedPermission.user_id}`}
                         </Descriptions.Item>
                         <Descriptions.Item label="Ngày tạo">
                             {dayjs(selectedPermission.created_at).format('DD/MM/YYYY HH:mm')}

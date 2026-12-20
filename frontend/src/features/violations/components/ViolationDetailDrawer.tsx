@@ -50,8 +50,17 @@ const ViolationDetailDrawer = ({
                         <Descriptions column={1} bordered size="small" className="mb-6">
                             <Descriptions.Item label="Thành viên">
                                 <Space>
-                                    <Avatar icon={<UserOutlined />} size="small" />
-                                    <Text strong>{userNameById[detailItem.user_id] || `User #${detailItem.user_id}`}</Text>
+                                    <Avatar src={detailItem.user?.avatar_url || undefined} icon={<UserOutlined />} size="small" />
+                                    <div className="flex flex-col leading-tight">
+                                        <Text strong>
+                                            {detailItem.user?.name || userNameById[detailItem.user_id] || `User #${detailItem.user_id}`}
+                                        </Text>
+                                        {detailItem.user?.email && (
+                                            <Text type="secondary" className="text-xs">
+                                                {detailItem.user.email}
+                                            </Text>
+                                        )}
+                                    </div>
                                 </Space>
                             </Descriptions.Item>
                             <Descriptions.Item label="Trạng thái">

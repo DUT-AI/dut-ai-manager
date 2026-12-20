@@ -137,9 +137,13 @@ class PermissionRequestProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def list_permission_requests_handler(
-        self, read_port: PermissionRequestReadPort
+        self,
+        read_port: PermissionRequestReadPort,
+        user_query: UserQueryPort,
     ) -> ListPermissionRequestsQueryHandler:
-        return ListPermissionRequestsQueryHandler(read_port)
+        return ListPermissionRequestsQueryHandler(
+            read_port, user_query=user_query
+        )
 
     @provide(scope=Scope.REQUEST)
     def get_permission_request_detail_handler(

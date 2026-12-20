@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.core.principal import AuthPrincipal
 from app.shared.domain.events import IntegrationEvent
+from app.user.contracts import UserSummaryDto
 
 BonusEntryTypeLiteral = Literal["AWARD", "REVERSAL"]
 BonusAwardStatusLiteral = Literal["ACTIVE", "REVERSED"]
@@ -19,6 +20,7 @@ class _FrozenDto(BaseModel):
 class BonusLedgerEntryDto(_FrozenDto):
     id: int
     user_id: int
+    user: UserSummaryDto | None = None
     entry_type: BonusEntryTypeLiteral
     points: int
     activity_type: str

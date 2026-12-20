@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.core.principal import AuthPrincipal
 from app.shared.domain.events import IntegrationEvent
+from app.user.contracts import UserSummaryDto
 
 ViolationEntryTypeLiteral = Literal["CHARGE", "WAIVER"]
 ViolationChargeStatusLiteral = Literal["ACTIVE", "WAIVED"]
@@ -19,6 +20,7 @@ class _FrozenDto(BaseModel):
 class ViolationLedgerEntryDto(_FrozenDto):
     id: int
     user_id: int
+    user: UserSummaryDto | None = None
     entry_type: ViolationEntryTypeLiteral
     weight_delta: int
     reference_entry_id: int | None

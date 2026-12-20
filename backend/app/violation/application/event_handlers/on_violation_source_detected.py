@@ -8,6 +8,8 @@ from app.duty.contracts import DutyOverdueDetectedEvent
 from app.homework.contracts import HomeworkOverdueDetectedEvent
 from app.meeting.contracts import (
     MeetingEvaluationOverdueDetectedEvent,
+    MeetingQueryPort,
+    MeetingSummaryDto,
     ParticipantUnexcusedAbsenceDetectedEvent,
     ParticipantUnexcusedLateDetectedEvent,
 )
@@ -15,7 +17,11 @@ from app.permission_request.contracts import (
     PermissionCategoryLiteral,
     PermissionQueryPort,
 )
-from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.datetime_types import (
+    DEFAULT_TIMEZONE,
+    ensure_utc,
+    to_user_time,
+)
 from app.shared.domain.outbox import OutboxEventRecord
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.user.contracts import UserMonthlyStatsPort
@@ -27,6 +33,26 @@ from app.violation.domain.constants import (
 from app.violation.domain.entity import ViolationLedgerEntry
 
 
+def format_meeting_violation_reason(
+    action: str,
+    meeting: MeetingSummaryDto | None,
+    meeting_id: int,
+) -> str:
+    """Build a human-readable reason with the meeting title and local start time.
+
+    Falls back to the meeting id when the meeting lookup returns nothing so
+    historical/orphan events still produce a valid reason.
+    """
+    if meeting is None:
+        return f"{action} (mã buổi #{meeting_id})"
+    local_start = to_user_time(meeting.start_time, DEFAULT_TIMEZONE)
+    return (
+        f"{action}: {meeting.title} "
+        f"(mã buổi #{meeting_id}, "
+        f"{local_start.strftime('%H:%M %d/%m/%Y')})"
+    )
+
+
 class OnViolationSourceDetectedHandler:
     """Create one CHARGE per source event, skipping duplicates and approved exemptions."""
 
@@ -36,11 +62,17 @@ class OnViolationSourceDetectedHandler:
         uow: AsyncUnitOfWork,
         monthly_stats: UserMonthlyStatsPort,
         permission_query: PermissionQueryPort,
+        meeting_query: MeetingQueryPort,
     ) -> None:
         self._repository = repository
         self._uow = uow
         self._monthly_stats = monthly_stats
         self._permission_query = permission_query
+        self._meeting_query = meeting_query
+
+    async def _meeting_reason(self, action: str, meeting_id: int) -> str:
+        meeting = await self._meeting_query.get_meeting_summary(meeting_id)
+        return format_meeting_violation_reason(action, meeting, meeting_id)
 
     async def handle(self, record: OutboxEventRecord) -> None:
         async with self._uow:
@@ -89,7 +121,9 @@ class OnViolationSourceDetectedHandler:
             user_id=event.user_id,
             source_type=ViolationSourceType.MEETING_ABSENCE,
             source_id=f"meeting:{event.meeting_id}:user:{event.user_id}",
-            reason=f"Vắng sinh hoạt không xin phép (mã buổi #{event.meeting_id})",
+            reason=await self._meeting_reason(
+                "Vắng sinh hoạt không xin phép", event.meeting_id
+            ),
             occurred_at=occurred_at,
         )
 
@@ -108,7 +142,9 @@ class OnViolationSourceDetectedHandler:
             user_id=event.user_id,
             source_type=ViolationSourceType.MEETING_LATE,
             source_id=f"meeting:{event.meeting_id}:user:{event.user_id}",
-            reason=f"Đi trễ sinh hoạt không xin phép (mã buổi #{event.meeting_id})",
+            reason=await self._meeting_reason(
+                "Đi trễ sinh hoạt không xin phép", event.meeting_id
+            ),
             occurred_at=occurred_at,
         )
 
@@ -122,8 +158,8 @@ class OnViolationSourceDetectedHandler:
             source_id=(
                 f"meeting:{event.meeting_id}:user:{event.user_id}:evaluation"
             ),
-            reason=(
-                f"Quá hạn nộp đánh giá buổi sinh hoạt (mã buổi #{event.meeting_id})"
+            reason=await self._meeting_reason(
+                "Quá hạn nộp đánh giá buổi sinh hoạt", event.meeting_id
             ),
             occurred_at=occurred_at,
         )

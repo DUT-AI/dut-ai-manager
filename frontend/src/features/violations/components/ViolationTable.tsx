@@ -51,7 +51,7 @@ const ViolationTable = ({
                             size="small"
                         />
                         <Title level={5} className="!mb-0 text-sm whitespace-nowrap">
-                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                            {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                         </Title>
                     </Space>
                 ),
@@ -125,7 +125,7 @@ const ViolationTable = ({
                             size="small"
                         />
                         <Title level={5} className="!mb-0 text-sm whitespace-nowrap">
-                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                            {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                         </Title>
                     </Space>
                 ),

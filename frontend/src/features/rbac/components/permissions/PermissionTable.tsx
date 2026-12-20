@@ -52,8 +52,13 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
                     />
                     <div>
                         <Text strong className="block">
-                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                            {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                         </Text>
+                        {record.user?.email && (
+                            <Text type="secondary" className="text-xs">
+                                {record.user.email}
+                            </Text>
+                        )}
                     </div>
                 </Space>
             ),

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.core.principal import AuthPrincipal
 from app.shared.domain.events import IntegrationEvent
+from app.user.contracts import UserSummaryDto
 
 PermissionStatusLiteral = Literal["SUBMITTED", "APPROVED", "REJECTED", "CANCELLED"]
 
@@ -27,6 +28,7 @@ class _FrozenDto(BaseModel):
 class PermissionRequestSummaryDto(_FrozenDto):
     id: int
     user_id: int
+    user: UserSummaryDto | None = None
     category: PermissionCategoryLiteral
     status: PermissionStatusLiteral
     meeting_id: int | None

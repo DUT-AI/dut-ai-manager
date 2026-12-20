@@ -384,7 +384,7 @@ const PermissionManagementPage: React.FC = () => {
             >
                 {actionItem && (
                     <div className="mb-3 text-sm text-gray-600">
-                        Đơn #{actionItem.id} của User #{actionItem.user_id} ({actionItem.category})
+                        Đơn #{actionItem.id} của {actionItem.user?.name || userNameById[actionItem.user_id] || `User #${actionItem.user_id}`} ({actionItem.category})
                     </div>
                 )}
                 <Input.TextArea

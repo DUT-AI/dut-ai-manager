@@ -81,7 +81,7 @@ const ViolationMobileList = ({
                                     />
                                     <div className="flex flex-col min-w-0 flex-1">
                                         <Text strong className="truncate text-base">
-                                            {userNameById[record.user_id] || `User #${record.user_id}`}
+                                            {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                                         </Text>
                                         <div className="flex items-center gap-2 mt-1">
                                             {isLedgerMode ? (

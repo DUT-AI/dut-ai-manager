@@ -3702,6 +3702,7 @@ export interface components {
             id: number;
             /** User Id */
             user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             /**
              * Entry Type
              * @enum {string}
@@ -5695,6 +5696,7 @@ export interface components {
             id: number;
             /** User Id */
             user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             /**
              * Category
              * @enum {string}
@@ -6785,6 +6787,7 @@ export interface components {
             id: number;
             /** User Id */
             user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             /**
              * Entry Type
              * @enum {string}

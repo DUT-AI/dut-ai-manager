@@ -210,7 +210,7 @@ export const BonusPointManagementPage = () => {
                         className="bg-linear-to-br from-emerald-500 to-teal-500 shadow-sm"
                     />
                     <Title level={5} className="!mb-0 text-sm whitespace-nowrap">
-                        {userNameById[record.user_id] || `User #${record.user_id}`}
+                        {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                     </Title>
                 </Space>
             ),
@@ -295,7 +295,7 @@ export const BonusPointManagementPage = () => {
                         }
                     />
                     <Title level={5} className="!mb-0 text-sm whitespace-nowrap">
-                        {userNameById[record.user_id] || `User #${record.user_id}`}
+                        {record.user?.name || userNameById[record.user_id] || `User #${record.user_id}`}
                     </Title>
                 </Space>
             ),
@@ -615,7 +615,7 @@ export const BonusPointManagementPage = () => {
             >
                 {reverseItem && (
                     <div className="mb-3 text-sm text-gray-600">
-                        Điểm cộng #{reverseItem.id} của {userNameById[reverseItem.user_id] || `User #${reverseItem.user_id}`}
+                        Điểm cộng #{reverseItem.id} của {reverseItem.user?.name || userNameById[reverseItem.user_id] || `User #${reverseItem.user_id}`}
                     </div>
                 )}
                 <TextArea

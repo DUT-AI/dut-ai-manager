@@ -392,7 +392,7 @@ const ViolationManagementPage = () => {
             >
                 {waiveTarget && (
                     <div className="mb-3 text-sm text-gray-600">
-                        Vi phạm #{waiveTarget.id} của {userNameById[waiveTarget.user_id] || `User #${waiveTarget.user_id}`}
+                        Vi phạm #{waiveTarget.id} của {waiveTarget.user?.name || userNameById[waiveTarget.user_id] || `User #${waiveTarget.user_id}`}
                     </div>
                 )}
                 <TextArea

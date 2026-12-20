@@ -56,7 +56,7 @@ const BillingTable = ({
         return (
           <Space>
             <Avatar src={user?.avatar_url || undefined} icon={<UserOutlined />} size="small" />
-            <Text>{user?.name || `User ID: ${record.user_id}`}</Text>
+            <Text>{record.user_name || user?.name || `User ID: ${record.user_id}`}</Text>
           </Space>
         );
       }

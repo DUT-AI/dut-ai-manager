@@ -66,7 +66,7 @@ const InvoiceDetailModal = ({
             <Descriptions.Item label="Thành viên" span={2}>
               <Space>
                 <Avatar src={user?.avatar_url || undefined} size="small" />
-                <Text strong>{user?.name || `User ID: ${detail.user_id}`}</Text>
+                <Text strong>{detail.user_name || user?.name || `User ID: ${detail.user_id}`}</Text>
               </Space>
             </Descriptions.Item>
             <Descriptions.Item label="Ngày tạo">{dayjs(detail.created_at).format('DD/MM/YYYY HH:mm')}</Descriptions.Item>

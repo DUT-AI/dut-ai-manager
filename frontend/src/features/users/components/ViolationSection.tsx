@@ -109,7 +109,7 @@ export const ViolationSection = ({ data, onRefresh }: Props) => {
                                     </div>
                                 )}
                             </div>
-                            <Text className="block text-sm text-gray-600 mb-1">User #{item.user_id}</Text>
+                            <Text className="block text-sm text-gray-600 mb-1">{item.user?.name || `User #${item.user_id}`}</Text>
                             <Text className="block text-sm text-gray-700 line-clamp-2">{item.reason}</Text>
                             <div className="mt-2 pt-2 border-t border-red-100 flex justify-between items-center text-[10px] text-gray-400">
                                 <span>Tham chiếu: {item.reference_entry_id ?? '--'}</span>
@@ -135,7 +135,7 @@ export const ViolationSection = ({ data, onRefresh }: Props) => {
                     <div className="flex flex-col gap-4">
                         <Descriptions column={1} size="small" bordered>
                             <Descriptions.Item label="Thành viên">
-                                <Text strong>User #{detailItem.user_id}</Text>
+                                <Text strong>{detailItem.user?.name || `User #${detailItem.user_id}`}</Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="Loại">
                                 <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
@@ -178,7 +178,7 @@ export const ViolationSection = ({ data, onRefresh }: Props) => {
                 destroyOnClose
             >
                 <div className="mb-3 text-sm text-gray-600">
-                    Vi phạm #{waiveItem?.id} của User #{waiveItem?.user_id}
+                    Vi phạm #{waiveItem?.id} của {waiveItem?.user?.name || `User #${waiveItem?.user_id}`}
                 </div>
                 <TextArea
                     rows={3}

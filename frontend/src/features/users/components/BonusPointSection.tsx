@@ -103,7 +103,7 @@ export const BonusPointSection = ({ data, onRefresh }: Props) => {
                                     </div>
                                 )}
                             </div>
-                            <Text className="block text-sm text-gray-600 mb-1">User #{item.user_id}</Text>
+                            <Text className="block text-sm text-gray-600 mb-1">{item.user?.name || `User #${item.user_id}`}</Text>
                             <Text className="block text-sm text-gray-700 line-clamp-2">{item.reason}</Text>
                             <div className="mt-2 pt-2 border-t border-green-100 flex justify-between items-center text-[10px] text-gray-400">
                                 <span>Hoạt động: {item.activity_type}</span>
@@ -129,7 +129,7 @@ export const BonusPointSection = ({ data, onRefresh }: Props) => {
                     <div className="flex flex-col gap-4">
                         <Descriptions column={1} size="small" bordered>
                             <Descriptions.Item label="Thành viên">
-                                <Text strong>User #{detailItem.user_id}</Text>
+                                <Text strong>{detailItem.user?.name || `User #${detailItem.user_id}`}</Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="Loại">
                                 <Tag color={detailItem.entry_type === 'REVERSAL' ? 'red' : 'green'}>{detailItem.entry_type}</Tag>
@@ -173,7 +173,7 @@ export const BonusPointSection = ({ data, onRefresh }: Props) => {
                 destroyOnClose
             >
                 <div className="mb-3 text-sm text-gray-600">
-                    Điểm cộng #{reverseItem?.id} của User #{reverseItem?.user_id}
+                    Điểm cộng #{reverseItem?.id} của {reverseItem?.user?.name || `User #${reverseItem?.user_id}`}
                 </div>
                 <TextArea
                     rows={3}

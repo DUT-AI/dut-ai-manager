@@ -101,9 +101,11 @@ class BonusPointProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def list_bonus_points_handler(
-        self, read_port: BonusPointReadPort
+        self,
+        read_port: BonusPointReadPort,
+        user_query: UserQueryPort,
     ) -> ListBonusPointsQueryHandler:
-        return ListBonusPointsQueryHandler(read_port)
+        return ListBonusPointsQueryHandler(read_port, user_query=user_query)
 
     @provide(scope=Scope.REQUEST)
     def get_user_bonus_balance_handler(
