@@ -21,6 +21,9 @@ from app.report.application.queries.get_monthly_stats import (
 from app.report.application.queries.get_participation_report import (
     GetParticipationReportQueryHandler,
 )
+from app.report.application.queries.get_permission_requests_report import (
+    GetPermissionRequestsReportQueryHandler,
+)
 from app.report.application.queries.get_titles_report import (
     GetTitlesReportQueryHandler,
 )
@@ -39,6 +42,7 @@ __all__ = [
     "GetLeaderboardQueryHandler",
     "GetMonthlyStatsQueryHandler",
     "GetParticipationReportQueryHandler",
+    "GetPermissionRequestsReportQueryHandler",
     "GetTitlesReportQueryHandler",
     "GetUserCurrentTitleQueryHandler",
     "GetViolationsReportQueryHandler",

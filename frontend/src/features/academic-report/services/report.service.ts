@@ -46,6 +46,13 @@ export const reportService = {
     return response.data.data as ReportResponse;
   },
 
+  getPermissionRequestsReport: async (month?: number, year?: number, keyword?: string, startDate?: string, endDate?: string): Promise<ReportResponse> => {
+    const response = await axiosInstance.get<ApiResponse<ReportResponse>>('/reports/permission-requests', {
+      params: { month, year, keyword, start_date: startDate, end_date: endDate }
+    });
+    return response.data.data as ReportResponse;
+  },
+
   getTitlesReport: async (month: number, year: number): Promise<TitleReportItem[]> => {
     const response = await axiosInstance.get<ApiResponse<TitleReportItem[]>>('/reports/titles', {
       params: { month, year }

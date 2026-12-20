@@ -19,6 +19,7 @@ import {
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReportItem, UserSummaryDto } from '@/features/academic-report/types/report.types';
+import { STATUS_COLORS, STATUS_LABELS } from '@/features/rbac/components/permissions/constants';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useAcademicReport } from '@/features/academic-report/hooks/useAcademicReport';
 import { UserRecordDetailModal } from '../../users/components/UserRecordDetailModal';
@@ -28,7 +29,7 @@ const { useBreakpoint } = Grid;
 const { RangePicker } = DatePicker;
 
 export interface LedgerSummaryViewProps {
-    type: 'bonus' | 'violation';
+    type: 'bonus' | 'violation' | 'permission';
 }
 
 const RankBadge = ({ rank }: { rank: number }) => {
@@ -38,10 +39,26 @@ const RankBadge = ({ rank }: { rank: number }) => {
     return <span className="text-gray-500 font-semibold text-lg">#{rank}</span>;
 };
 
+/** Dòng Tag phân bố trạng thái (SUBMITTED/APPROVED/...) cho view tổng hợp đơn xin phép */
+const StatusBreakdownTags = ({ breakdown }: { breakdown?: Record<string, number> | null }) => (
+    <div className="flex flex-wrap gap-1">
+        {Object.entries(breakdown ?? {})
+            .filter(([, count]) => count > 0)
+            .map(([key, count]) => {
+                const keyLower = key.toLowerCase();
+                return (
+                    <Tag key={key} color={STATUS_COLORS[keyLower]} className="m-0 text-xs">
+                        {count} {STATUS_LABELS[keyLower] || key}
+                    </Tag>
+                );
+            })}
+    </div>
+);
+
 interface MobileListViewProps {
     data: ReportItem[];
     loading: boolean;
-    type: 'bonus' | 'violation';
+    type: 'bonus' | 'violation' | 'permission';
     onSelectUser: (item: ReportItem) => void;
 }
 
@@ -70,11 +87,26 @@ const MobileListView = ({ data, loading, type, onSelectUser }: MobileListViewPro
                                 <Text type="secondary" className="text-xs truncate">{item.user?.email}</Text>
                             </div>
                         </div>
-                        <div className="flex justify-between items-center pt-3 border-t border-gray-50 bg-gray-50 -mx-4 -mb-4 px-4 py-3">
-                            <Text type="secondary" className="text-sm">Total {type === 'bonus' ? 'Points' : 'Violations'}</Text>
-                            <Text strong className="text-xl leading-none" type={type === 'bonus' ? 'success' : 'danger'}>
-                                {type === 'bonus' ? `+${item.total_points}` : item.total_violations}
-                            </Text>
+                        <div className="pt-3 border-t border-gray-50 bg-gray-50 -mx-4 -mb-4 px-4 py-3">
+                            <div className="flex justify-between items-center">
+                                <Text type="secondary" className="text-sm">
+                                    {type === 'permission' ? 'Tổng số đơn' : `Total ${type === 'bonus' ? 'Points' : 'Violations'}`}
+                                </Text>
+                                {type === 'permission' ? (
+                                    <Text strong className="text-xl leading-none text-indigo-600">
+                                        {item.total_requests ?? 0}
+                                    </Text>
+                                ) : (
+                                    <Text strong className="text-xl leading-none" type={type === 'bonus' ? 'success' : 'danger'}>
+                                        {type === 'bonus' ? `+${item.total_points}` : item.total_violations}
+                                    </Text>
+                                )}
+                            </div>
+                            {type === 'permission' && (
+                                <div className="mt-2 min-w-0">
+                                    <StatusBreakdownTags breakdown={item.status_breakdown} />
+                                </div>
+                            )}
                         </div>
                     </Card>
                 </List.Item>
@@ -111,8 +143,8 @@ const DesktopTableView = ({ columns, data, loading, onSelectUser }: DesktopTable
 );
 
 /**
- * Bảng xếp hạng tổng hợp (tổng điểm / số record theo thành viên) dùng chung cho
- * trang Quản lý Điểm cộng và Quản lý Vi phạm (sub-view "Tổng hợp").
+ * Bảng xếp hạng tổng hợp (tổng điểm / số record / số đơn theo thành viên) dùng chung cho
+ * trang Quản lý Điểm cộng, Quản lý Vi phạm và Quản lý Đơn xin phép (sub-view "Tổng hợp").
  * Chỉ render toolbar lọc + bảng/list xếp hạng + modal chi tiết; header của trang
  * do page chứa nó đảm nhiệm.
  */
@@ -155,7 +187,13 @@ export const LedgerSummaryView = ({ type }: LedgerSummaryViewProps) => {
     const handleSelectUser = (item: ReportItem) => {
         if (!item.user) return;
         setSelectedUser(item.user);
-        setSelectedUserTotal(type === 'bonus' ? (item.total_points || 0) : (item.total_violations || 0));
+        setSelectedUserTotal(
+            type === 'bonus'
+                ? (item.total_points || 0)
+                : type === 'violation'
+                    ? (item.total_violations || 0)
+                    : (item.total_requests ?? 0)
+        );
         setIsModalOpen(true);
     };
 
@@ -182,14 +220,23 @@ export const LedgerSummaryView = ({ type }: LedgerSummaryViewProps) => {
             )
         },
         {
-            title: type === 'bonus' ? 'Total Points' : 'Total Violations',
+            title: type === 'bonus' ? 'Total Points' : type === 'violation' ? 'Total Violations' : 'Tổng số đơn',
             key: 'total',
             render: (_: unknown, record: ReportItem) => (
-                <Text strong className="text-lg" type={type === 'bonus' ? 'success' : 'danger'}>
-                    {type === 'bonus' ? `+${record.total_points}` : record.total_violations}
-                </Text>
+                type === 'permission' ? (
+                    <Text strong className="text-lg text-indigo-600">
+                        {record.total_requests ?? 0}
+                    </Text>
+                ) : (
+                    <Text strong className="text-lg" type={type === 'bonus' ? 'success' : 'danger'}>
+                        {type === 'bonus' ? `+${record.total_points}` : record.total_violations}
+                    </Text>
+                )
             ),
             sorter: (a: ReportItem, b: ReportItem) => {
+                if (type === 'permission') {
+                    return ((a.total_requests ?? 0) - (b.total_requests ?? 0));
+                }
                 return type === 'bonus'
                     ? ((a.total_points ?? 0) - (b.total_points ?? 0))
                     : ((a.total_violations ?? 0) - (b.total_violations ?? 0));
@@ -208,7 +255,18 @@ export const LedgerSummaryView = ({ type }: LedgerSummaryViewProps) => {
                     </Space>
                 </Tag>
             )
-        }
+        },
+        ...(type === 'permission'
+            ? [
+                {
+                    title: 'Phân bố trạng thái',
+                    key: 'status_breakdown',
+                    render: (_: unknown, record: ReportItem) => (
+                        <StatusBreakdownTags breakdown={record.status_breakdown} />
+                    ),
+                },
+            ]
+            : []),
     ];
 
     const screens = useBreakpoint();

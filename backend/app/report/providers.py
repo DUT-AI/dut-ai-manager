@@ -15,6 +15,7 @@ from app.report.application.queries import (
     GetLeaderboardQueryHandler,
     GetMonthlyStatsQueryHandler,
     GetParticipationReportQueryHandler,
+    GetPermissionRequestsReportQueryHandler,
     GetTitlesReportQueryHandler,
     GetUserCurrentTitleQueryHandler,
     GetViolationsReportQueryHandler,
@@ -79,6 +80,12 @@ class ReportProvider(Provider):
         self, read_port: ReportReadPort
     ) -> GetViolationsReportQueryHandler:
         return GetViolationsReportQueryHandler(read_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_permission_requests_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetPermissionRequestsReportQueryHandler:
+        return GetPermissionRequestsReportQueryHandler(read_port)
 
     @provide(scope=Scope.REQUEST)
     def get_titles_report_handler(

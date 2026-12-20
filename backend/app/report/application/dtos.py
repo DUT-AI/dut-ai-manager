@@ -41,6 +41,8 @@ class ReportItemDto(_FrozenDto):
     total_points: float = 0
     total_violations: int = 0
     details_count: int
+    total_requests: int = 0
+    status_breakdown: dict[str, int] = Field(default_factory=dict)
 
 
 class ReportResponseDto(_FrozenDto):

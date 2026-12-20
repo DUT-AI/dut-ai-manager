@@ -1,9 +1,9 @@
 import { Modal, Space, Avatar, Typography, Tag, Table, Spin, Empty } from 'antd';
-import { TrophyOutlined, WarningOutlined, UserOutlined, CalendarOutlined } from '@ant-design/icons';
+import { TrophyOutlined, WarningOutlined, UserOutlined, CalendarOutlined, FileTextOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import type { Schema } from '@/types/api';
-import type { BonusPointResponse } from '@/features/activity/types/activity.types';
+import type { BonusPointResponse, PermissionRequestResponse } from '@/features/activity/types/activity.types';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import { useBonusPoints } from '@/features/activity';
 import {
@@ -11,6 +11,13 @@ import {
   getViolationEntryTypeColor,
   getViolationEntryTypeLabel,
 } from '@/features/violations';
+import { usePermissionRequests } from '@/features/rbac/hooks/usePermissionRequests';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_LABELS,
+  STATUS_COLORS,
+  STATUS_LABELS,
+} from '@/features/rbac/components/permissions/constants';
 
 const { Text, Title } = Typography;
 
@@ -20,7 +27,7 @@ interface UserRecordDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   user: UserSummary | null;
-  type: 'bonus' | 'violation';
+  type: 'bonus' | 'violation' | 'permission';
   totalValue?: number;
   month?: number;
   year?: number;
@@ -38,6 +45,7 @@ export const UserRecordDetailModal = ({
   isMobile,
 }: UserRecordDetailModalProps) => {
   const isBonus = type === 'bonus';
+  const isPermission = type === 'permission';
 
   const { data: bonusPoints = [], isLoading: isBonusLoading } = useBonusPoints({
     userId: user?.id,
@@ -52,11 +60,19 @@ export const UserRecordDetailModal = ({
     month,
     year,
     pageSize: 100,
-    enabled: isOpen && !!user?.id && !isBonus,
+    enabled: isOpen && !!user?.id && !isBonus && !isPermission,
   });
   const violations = violationsResult?.data ?? [];
 
-  const loading = isBonus ? isBonusLoading : isViolationLoading;
+  const { data: permissionRequests = [], isLoading: isPermissionLoading } = usePermissionRequests({
+    userId: user?.id,
+    month,
+    year,
+    pageSize: 100,
+    enabled: isOpen && !!user?.id && isPermission,
+  });
+
+  const loading = isBonus ? isBonusLoading : isPermission ? isPermissionLoading : isViolationLoading;
 
   const bonusColumns: ColumnsType<BonusPointResponse> = [
     {
@@ -149,17 +165,61 @@ export const UserRecordDetailModal = ({
     },
   ];
 
+  const permissionColumns: ColumnsType<PermissionRequestResponse> = [
+    {
+      title: 'Ngày gửi',
+      dataIndex: 'created_at',
+      key: 'created_at',
+      width: 140,
+      render: (dateStr: string) => (
+        <Space size="small">
+          <CalendarOutlined className="text-gray-400" />
+          <Text className="text-sm">{dayjs(dateStr).format('DD/MM/YYYY HH:mm')}</Text>
+        </Space>
+      ),
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'category',
+      key: 'category',
+      width: 150,
+      render: (category: string) => {
+        const key = String(category).toLowerCase();
+        return <Tag color={CATEGORY_COLORS[key]}>{CATEGORY_LABELS[key] || category}</Tag>;
+      },
+    },
+    {
+      title: 'Lý do',
+      dataIndex: 'note',
+      key: 'note',
+      ellipsis: true,
+      render: (note: string) => <Text>{note || '--'}</Text>,
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      width: 110,
+      render: (status: string) => {
+        const key = String(status).toLowerCase();
+        return <Tag color={STATUS_COLORS[key]}>{STATUS_LABELS[key] || status}</Tag>;
+      },
+    },
+  ];
+
   return (
     <Modal
       title={
         <Space size="middle" className="py-1">
           {isBonus ? (
             <TrophyOutlined className="text-yellow-500 text-xl" />
+          ) : isPermission ? (
+            <FileTextOutlined className="text-indigo-500 text-xl" />
           ) : (
             <WarningOutlined className="text-red-500 text-xl" />
           )}
           <span className="text-lg">
-            Chi tiết {isBonus ? 'điểm cộng' : 'vi phạm'} thành viên
+            Chi tiết {isBonus ? 'điểm cộng' : isPermission ? 'đơn xin phép' : 'vi phạm'} thành viên
           </span>
         </Space>
       }
@@ -182,11 +242,15 @@ export const UserRecordDetailModal = ({
             </Space>
             <div className="text-right">
               <Text type="secondary" className="text-xs block">
-                Tổng {isBonus ? 'Điểm cộng' : 'Vi phạm'}
+                Tổng {isBonus ? 'Điểm cộng' : isPermission ? 'Số đơn' : 'Vi phạm'}
               </Text>
-              <Text strong className="text-xl" type={isBonus ? 'success' : 'danger'}>
-                {isBonus ? `+${totalValue}` : `${totalValue} lượt`}
-              </Text>
+              {isPermission ? (
+                <Text strong className="text-xl text-indigo-600">{totalValue}</Text>
+              ) : (
+                <Text strong className="text-xl" type={isBonus ? 'success' : 'danger'}>
+                  {isBonus ? `+${totalValue}` : `${totalValue} lượt`}
+                </Text>
+              )}
             </div>
           </div>
 
@@ -206,6 +270,19 @@ export const UserRecordDetailModal = ({
               />
             ) : (
               <Empty description="Không có bản ghi điểm cộng nào" className="my-8" />
+            )
+          ) : isPermission ? (
+            permissionRequests.length > 0 ? (
+              <Table
+                columns={permissionColumns}
+                dataSource={permissionRequests}
+                rowKey="id"
+                pagination={{ pageSize: 5 }}
+                size="small"
+                className="mt-2"
+              />
+            ) : (
+              <Empty description="Không có đơn xin phép nào" className="my-8" />
             )
           ) : (
             violations.length > 0 ? (

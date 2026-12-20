@@ -75,6 +75,10 @@ export const BillingPermission = {
   DELETE: 'billing:delete',
 } as const;
 
+export const ReportPermission = {
+  READ_ALL: 'report:read_all',
+} as const;
+
 export type PermissionResponse = Schema<'PermissionResponse'>;
 export type RoleResponse = Schema<'RoleResponse'>;
 

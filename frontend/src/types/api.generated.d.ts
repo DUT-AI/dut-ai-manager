@@ -5727,6 +5727,10 @@ export interface components {
             total_violations: number;
             /** Details Count */
             details_count: number;
+            /** Total Requests */
+            total_requests?: number;
+            /** Status Breakdown */
+            status_breakdown?: { [key: string]: number } | null;
         };
         /** ReportResponseDto */
         ReportResponseDto: {

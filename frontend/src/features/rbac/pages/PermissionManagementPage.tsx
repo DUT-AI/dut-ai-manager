@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Card, Button, Typography, Space, Grid, Modal, Input, message } from 'antd';
-import { PlusOutlined, FileTextOutlined } from '@ant-design/icons';
+import { Card, Button, Typography, Space, Grid, Modal, Input, Segmented, message } from 'antd';
+import { PlusOutlined, FileTextOutlined, BarChartOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import type dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 
 import { useAuth } from '@/features/auth';
-import { PermissionRequestPermission } from '@/features/rbac/types/rbac.types';
+import { PermissionRequestPermission, ReportPermission } from '@/features/rbac/types/rbac.types';
 import type { PermissionRequestCreate, PermissionRequestResponse } from '@/features/activity/types/activity.types';
 import { useUserOptions } from '@/features/users';
+import { LedgerSummaryView } from '@/features/academic-report';
 
 import {
     usePermissionRequests,
@@ -24,7 +25,7 @@ import {
     PermissionFormModal,
     PermissionDetailDrawer,
 } from '../components/permissions';
-import { useTablePagination } from '@/hooks/useTablePagination';
+import { useTablePagination, useViewMode, type LedgerViewMode } from '@/hooks';
 
 const { Title, Text } = Typography;
 
@@ -74,6 +75,9 @@ const PermissionManagementPage: React.FC = () => {
     // Pagination
     const { page, pageSize, resetPage, getPaginationProps } = useTablePagination();
 
+    // View mode (Danh sách / Tổng hợp)
+    const { viewMode, setViewMode, isSummary } = useViewMode();
+
     const { data: users = [] } = useUserOptions();
     const userNameById = useMemo(() => {
         const map: Record<number, string> = {};
@@ -104,6 +108,7 @@ const PermissionManagementPage: React.FC = () => {
     const canApprove = hasPermission(PermissionRequestPermission.UPDATE);
     const canReject = hasPermission(PermissionRequestPermission.UPDATE);
     const canCancel = hasPermission(PermissionRequestPermission.UPDATE);
+    const canViewSummary = hasPermission(ReportPermission.READ_ALL);
 
     const getErrorMessage = (error: unknown, fallback: string): string => {
         if (typeof error === 'object' && error !== null && 'response' in error) {
@@ -226,7 +231,20 @@ const PermissionManagementPage: React.FC = () => {
                         </div>
                     </Space>
 
-                    <div className="w-full md:w-auto flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                        {canViewSummary && (
+                            <Segmented<LedgerViewMode>
+                                block={false}
+                                value={viewMode}
+                                onChange={(val) => setViewMode(val)}
+                                options={[
+                                    { value: 'list', label: 'Danh sách', icon: <UnorderedListOutlined /> },
+                                    { value: 'summary', label: 'Tổng hợp', icon: <BarChartOutlined /> },
+                                ]}
+                                className="self-start sm:self-auto shrink-0 font-medium"
+                            />
+                        )}
+
                         {canCreate && (
                             <Button
                                 type="primary"
@@ -238,7 +256,7 @@ const PermissionManagementPage: React.FC = () => {
                             </Button>
                         )}
 
-                        {!screens.md && (
+                        {!screens.md && !isSummary && (
                             <PermissionFilterBar
                                 filterDate={filterDate}
                                 filterCategory={filterCategory}
@@ -264,64 +282,70 @@ const PermissionManagementPage: React.FC = () => {
                     </div>
                 </motion.div>
 
-                {/* Desktop Filter Bar */}
-                {screens.md && (
-                    <motion.div variants={itemVariants}>
-                        <PermissionFilterBar
-                            filterDate={filterDate}
-                            filterCategory={filterCategory}
-                            filterUserId={filterUserId}
-                            onDateChange={(date) => {
-                                setFilterDate(date);
-                                setFilterMonth(date ? date.month() + 1 : undefined);
-                                setFilterYear(date ? date.year() : undefined);
-                                resetPage();
-                            }}
-                            onCategoryChange={(val) => {
-                                setFilterCategory(val);
-                                resetPage();
-                            }}
-                            onUserChange={(val) => {
-                                setFilterUserId(val);
-                                resetPage();
-                            }}
-                            onReset={handleResetFilter}
-                            isMobile={false}
-                        />
-                    </motion.div>
-                )}
+                {isSummary ? (
+                    <LedgerSummaryView type="permission" />
+                ) : (
+                    <>
+                        {/* Desktop Filter Bar */}
+                        {screens.md && (
+                            <motion.div variants={itemVariants}>
+                                <PermissionFilterBar
+                                    filterDate={filterDate}
+                                    filterCategory={filterCategory}
+                                    filterUserId={filterUserId}
+                                    onDateChange={(date) => {
+                                        setFilterDate(date);
+                                        setFilterMonth(date ? date.month() + 1 : undefined);
+                                        setFilterYear(date ? date.year() : undefined);
+                                        resetPage();
+                                    }}
+                                    onCategoryChange={(val) => {
+                                        setFilterCategory(val);
+                                        resetPage();
+                                    }}
+                                    onUserChange={(val) => {
+                                        setFilterUserId(val);
+                                        resetPage();
+                                    }}
+                                    onReset={handleResetFilter}
+                                    isMobile={false}
+                                />
+                            </motion.div>
+                        )}
 
-                {/* List / Table */}
-                <motion.div variants={itemVariants}>
-                    {!screens.md ? (
-                        <PermissionMobileList
-                            permissions={permissions}
-                            isLoading={isLoading}
-                            userNameById={userNameById}
-                            canApprove={canApprove}
-                            canReject={canReject}
-                            canCancel={canCancel}
-                            onViewDetail={handleViewDetail}
-                            onApprove={(item) => handleOpenAction('approve', item)}
-                            onReject={(item) => handleOpenAction('reject', item)}
-                            onCancel={(item) => handleOpenAction('cancel', item)}
-                        />
-                    ) : (
-                        <PermissionTable
-                            permissions={permissions}
-                            isLoading={isLoading}
-                            userNameById={userNameById}
-                            canApprove={canApprove}
-                            canReject={canReject}
-                            canCancel={canCancel}
-                            pagination={getPaginationProps(totalCount)}
-                            onViewDetail={handleViewDetail}
-                            onApprove={(item) => handleOpenAction('approve', item)}
-                            onReject={(item) => handleOpenAction('reject', item)}
-                            onCancel={(item) => handleOpenAction('cancel', item)}
-                        />
-                    )}
-                </motion.div>
+                        {/* List / Table */}
+                        <motion.div variants={itemVariants}>
+                            {!screens.md ? (
+                                <PermissionMobileList
+                                    permissions={permissions}
+                                    isLoading={isLoading}
+                                    userNameById={userNameById}
+                                    canApprove={canApprove}
+                                    canReject={canReject}
+                                    canCancel={canCancel}
+                                    onViewDetail={handleViewDetail}
+                                    onApprove={(item) => handleOpenAction('approve', item)}
+                                    onReject={(item) => handleOpenAction('reject', item)}
+                                    onCancel={(item) => handleOpenAction('cancel', item)}
+                                />
+                            ) : (
+                                <PermissionTable
+                                    permissions={permissions}
+                                    isLoading={isLoading}
+                                    userNameById={userNameById}
+                                    canApprove={canApprove}
+                                    canReject={canReject}
+                                    canCancel={canCancel}
+                                    pagination={getPaginationProps(totalCount)}
+                                    onViewDetail={handleViewDetail}
+                                    onApprove={(item) => handleOpenAction('approve', item)}
+                                    onReject={(item) => handleOpenAction('reject', item)}
+                                    onCancel={(item) => handleOpenAction('cancel', item)}
+                                />
+                            )}
+                        </motion.div>
+                    </>
+                )}
             </Card>
 
             <PermissionFormModal

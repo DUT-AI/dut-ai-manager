@@ -1,5 +1,5 @@
 import React from 'react';
-import { Avatar, Drawer, Descriptions, Tag, Space, Typography, Button, Card, Divider, Grid, Spin } from 'antd';
+import { Avatar, Modal, Descriptions, Tag, Space, Typography, Button, Card, Divider, Grid, Spin } from 'antd';
 import {
     UserOutlined,
     CheckOutlined,
@@ -69,22 +69,56 @@ export const PermissionDetailDrawer: React.FC<PermissionDetailDrawerProps> = ({
     const cancelledByName = item.cancelled_by_user?.name || (item.cancelled_by ? `Thành viên #${item.cancelled_by}` : null);
     const timeLabel = item.category === 'POSTPONE' ? 'Hạn xin gia hạn' : item.category === 'LATE' ? 'Giờ dự kiến đến' : 'Thời gian';
 
+    const actionFooter = (canDecide && canApprove) || (canDecide && canReject) || (canCancelItem && canCancel) ? (
+        <div className="flex flex-wrap justify-end gap-2">
+            {canDecide && canApprove && (
+                <Button
+                    type="primary"
+                    icon={<CheckOutlined />}
+                    onClick={() => onApprove(item)}
+                >
+                    Duyệt
+                </Button>
+            )}
+            {canDecide && canReject && (
+                <Button
+                    danger
+                    icon={<CloseOutlined />}
+                    onClick={() => onReject(item)}
+                >
+                    Từ chối
+                </Button>
+            )}
+            {canCancelItem && canCancel && (
+                <Button
+                    icon={<StopOutlined />}
+                    onClick={() => onCancel(item)}
+                >
+                    Hủy đơn
+                </Button>
+            )}
+        </div>
+    ) : null;
+
     return (
-        <Drawer
+        <Modal
             title={
                 <Space>
                     <InfoCircleOutlined className="text-indigo-500" />
                     <span>Chi tiết Đơn xin phép</span>
                 </Space>
             }
-            placement="right"
-            onClose={onClose}
             open={isOpen}
-            width={screens.md ? 500 : '100%'}
+            onCancel={onClose}
+            footer={actionFooter}
+            width={screens.md ? 560 : '94%'}
+            centered
+            destroyOnClose
+            styles={{ body: { maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' } }}
         >
             <Spin spinning={isLoading}>
-                <div className="flex flex-col h-full">
-                    <div className="flex-1 overflow-y-auto px-1">
+                <div className="py-1">
+                    <div className="px-1">
                         <Descriptions column={1} bordered size="small" className="mb-6 bg-white rounded-lg shadow-xs overflow-hidden">
                             <Descriptions.Item label="Người gửi">
                                 <Space align="center">
@@ -254,37 +288,8 @@ export const PermissionDetailDrawer: React.FC<PermissionDetailDrawerProps> = ({
                             )}
                         </Descriptions>
                     </div>
-
-                    <div className="pt-4 border-t border-gray-100 flex justify-end gap-2">
-                        {canDecide && canApprove && (
-                            <Button
-                                type="primary"
-                                icon={<CheckOutlined />}
-                                onClick={() => onApprove(item)}
-                            >
-                                Duyệt
-                            </Button>
-                        )}
-                        {canDecide && canReject && (
-                            <Button
-                                danger
-                                icon={<CloseOutlined />}
-                                onClick={() => onReject(item)}
-                            >
-                                Từ chối
-                            </Button>
-                        )}
-                        {canCancelItem && canCancel && (
-                            <Button
-                                icon={<StopOutlined />}
-                                onClick={() => onCancel(item)}
-                            >
-                                Hủy đơn
-                            </Button>
-                        )}
-                    </div>
                 </div>
             </Spin>
-        </Drawer>
+        </Modal>
     );
 };

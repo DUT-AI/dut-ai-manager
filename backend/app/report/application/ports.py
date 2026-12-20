@@ -64,6 +64,17 @@ class ReportReadPort(Protocol):
         keyword: str | None,
     ) -> ReportResponseDto: ...
 
+    async def get_permission_requests_report(
+        self,
+        principal: AuthPrincipal,
+        *,
+        month: int | None,
+        year: int | None,
+        start_date: date | None,
+        end_date: date | None,
+        keyword: str | None,
+    ) -> ReportResponseDto: ...
+
     async def get_titles_report(
         self, principal: AuthPrincipal, month: int, year: int
     ) -> list[TitleReportItemDto]: ...

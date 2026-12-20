@@ -26,6 +26,7 @@ from app.report.application.queries import (
     GetLeaderboardQueryHandler,
     GetMonthlyStatsQueryHandler,
     GetParticipationReportQueryHandler,
+    GetPermissionRequestsReportQueryHandler,
     GetTitlesReportQueryHandler,
     GetUserCurrentTitleQueryHandler,
     GetViolationsReportQueryHandler,
@@ -114,6 +115,28 @@ async def get_bonus_point_report(
 @inject
 async def get_violation_report(
     handler: FromDishka[GetViolationsReportQueryHandler],
+    current_user: CurrentUser,
+    month: int | None = Query(default=None),
+    year: int | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    keyword: str | None = Query(default=None),
+):
+    report = await handler.execute(
+        current_user,
+        month=month,
+        year=year,
+        start_date=start_date,
+        end_date=end_date,
+        keyword=keyword,
+    )
+    return ApiResponse.success(data=report)
+
+
+@router.get("/permission-requests", response_model=ApiResponse[ReportResponseDto])
+@inject
+async def get_permission_requests_report(
+    handler: FromDishka[GetPermissionRequestsReportQueryHandler],
     current_user: CurrentUser,
     month: int | None = Query(default=None),
     year: int | None = Query(default=None),

@@ -121,6 +121,25 @@ class SqlReportQueryPort(ReportQueryPort, ReportReadPort):
             keyword=keyword,
         )
 
+    async def get_permission_requests_report(
+        self,
+        principal: AuthPrincipal,
+        *,
+        month: int | None,
+        year: int | None,
+        start_date: date | None,
+        end_date: date | None,
+        keyword: str | None,
+    ) -> ReportResponseDto:
+        return await self._ledgers.get_permission_requests_report(
+            principal,
+            month=month,
+            year=year,
+            start_date=start_date,
+            end_date=end_date,
+            keyword=keyword,
+        )
+
     async def get_titles_report(
         self, principal: AuthPrincipal, month: int, year: int
     ) -> list[TitleReportItemDto]:

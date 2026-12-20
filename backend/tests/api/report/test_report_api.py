@@ -64,6 +64,42 @@ def test_get_violations_report_success(api_client):
     assert data["is_success"] is True
 
 
+def test_get_permission_requests_report_success(api_client):
+    """Lấy báo cáo xếp hạng đơn xin phép theo người dùng."""
+    res = api_client.get("/api/v1/reports/permission-requests?month=10&year=2026")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["is_success"] is True
+    assert isinstance(data["data"]["items"], list)
+
+
+def test_get_permission_requests_report_items_have_status_breakdown(api_client):
+    """Không lọc tham số: mỗi item xếp hạng phải có total_requests và
+    status_breakdown đầy đủ 4 trạng thái."""
+    res = api_client.get("/api/v1/reports/permission-requests")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["is_success"] is True
+    items = data["data"]["items"]
+    assert isinstance(items, list)
+    for index, item in enumerate(items):
+        assert item["rank"] == index + 1
+        assert item["total_requests"] > 0
+        assert item["details_count"] == item["total_requests"]
+        assert set(item["status_breakdown"]) == {
+            "SUBMITTED",
+            "APPROVED",
+            "REJECTED",
+            "CANCELLED",
+        }
+
+
+def test_get_permission_requests_report_as_member_returns_403(member_client):
+    """Thành viên không có quyền report:read_all phải nhận về 403."""
+    res = member_client.get("/api/v1/reports/permission-requests")
+    assert res.status_code == 403
+
+
 def test_get_titles_report_success(api_client):
     """Lấy báo cáo danh hiệu các tháng."""
     res = api_client.get("/api/v1/reports/titles?month=10&year=2026")
