@@ -20,6 +20,10 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import {
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations';
 import { violationService } from '@/features/violations/services/violation.service';
 
 const { Text } = Typography;
@@ -83,7 +87,9 @@ export const ViolationSection = ({ data, onRefresh }: Props) => {
                         >
                             <div className="flex justify-between items-center mb-1">
                                 <div className="flex items-center gap-2">
-                                    <Tag color={item.entry_type === 'WAIVER' ? 'green' : 'red'}>{item.entry_type}</Tag>
+                                    <Tag color={getViolationEntryTypeColor(item.entry_type)}>
+                                        {getViolationEntryTypeLabel(item.entry_type)}
+                                    </Tag>
                                     <Text strong type={item.weight_delta >= 0 ? 'danger' : 'success'}>
                                         {item.weight_delta >= 0 ? `+${item.weight_delta}` : item.weight_delta}
                                     </Text>
@@ -132,7 +138,9 @@ export const ViolationSection = ({ data, onRefresh }: Props) => {
                                 <Text strong>User #{detailItem.user_id}</Text>
                             </Descriptions.Item>
                             <Descriptions.Item label="Loại">
-                                <Tag color={detailItem.entry_type === 'WAIVER' ? 'green' : 'red'}>{detailItem.entry_type}</Tag>
+                                <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
+                                    {getViolationEntryTypeLabel(detailItem.entry_type)}
+                                </Tag>
                             </Descriptions.Item>
                             <Descriptions.Item label="Trọng số">
                                 {detailItem.weight_delta >= 0 ? `+${detailItem.weight_delta}` : detailItem.weight_delta}

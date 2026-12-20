@@ -4,7 +4,12 @@ import { WarningOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import { useViolations, useViolationBalance } from '@/features/violations';
+import {
+    useViolations,
+    useViolationBalance,
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import MonthFilterBar from './MonthFilterBar';
 
@@ -41,9 +46,11 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
             title: 'Loại',
             dataIndex: 'entry_type',
             key: 'entry_type',
-            width: 100,
+            width: 130,
             render: (type: string) => (
-                <Tag color={type === 'WAIVER' ? 'green' : 'red'}>{type}</Tag>
+                <Tag color={getViolationEntryTypeColor(type)}>
+                    {getViolationEntryTypeLabel(type)}
+                </Tag>
             ),
         },
         {
@@ -71,8 +78,8 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
             {balance && (
                 <div className="mb-4 flex flex-wrap gap-3">
                     <Tag color="red">Vi phạm hiệu lực: {balance.active_violation_count}</Tag>
-                    <Tag color="orange">Tổng CHARGE: {balance.total_charges}</Tag>
-                    <Tag color="green">Tổng WAIVER: {balance.total_waivers}</Tag>
+                    <Tag color="orange">Đã ghi nhận: {balance.total_charges}</Tag>
+                    <Tag color="green">Đã gỡ phạt: {balance.total_waivers}</Tag>
                 </div>
             )}
             <Table
@@ -96,7 +103,11 @@ export const ProfileViolationsTab: React.FC<ProfileViolationsTabProps> = ({
             >
                 {selectedViolation && (
                     <Descriptions column={1} bordered size="small">
-                        <Descriptions.Item label="Loại">{selectedViolation.entry_type}</Descriptions.Item>
+                        <Descriptions.Item label="Loại">
+                            <Tag color={getViolationEntryTypeColor(selectedViolation.entry_type)}>
+                                {getViolationEntryTypeLabel(selectedViolation.entry_type)}
+                            </Tag>
+                        </Descriptions.Item>
                         <Descriptions.Item label="Trọng số">{selectedViolation.weight_delta}</Descriptions.Item>
                         <Descriptions.Item label="Lý do">{selectedViolation.reason}</Descriptions.Item>
                         <Descriptions.Item label="Thời gian">

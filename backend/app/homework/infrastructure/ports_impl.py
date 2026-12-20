@@ -57,6 +57,27 @@ class SqlHomeworkQueryPort(HomeworkQueryPort):
             assignee_deadline=ensure_utc(deadline),
         )
 
+    async def get_homework_summary(
+        self, homework_id: int, user_id: int | None = None
+    ) -> HomeworkSummaryDto | None:
+        homework_repo = HomeworkRepository(self._session)
+        homework = await homework_repo.get_by_id(homework_id)
+        if homework is None or homework.id is None:
+            return None
+        deadline: datetime | None = None
+        if user_id is not None:
+            assignee_repo = HomeworkAssigneeRepository(self._session)
+            raw_deadline = await assignee_repo.get_user_deadline(
+                homework.id, user_id
+            )
+            if raw_deadline is not None:
+                deadline = ensure_utc(raw_deadline)
+        return HomeworkSummaryDto(
+            id=homework.id,
+            title=homework.title,
+            assignee_deadline=deadline,
+        )
+
     async def list_unsubmitted_for_actor(
         self, principal: AuthPrincipal, target_user_id: int
     ) -> list[UserHomeworkComplianceDto]:

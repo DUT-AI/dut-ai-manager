@@ -1,55 +1,35 @@
 import { useState } from 'react';
 import {
-    Card,
-    Tabs,
-    Table,
-    Typography,
-    Space,
-    Input,
-    DatePicker,
-    Tag,
     Avatar,
+    Card,
+    DatePicker,
     Grid,
-    List
+    Input,
+    List,
+    Space,
+    Table,
+    Tag,
+    Typography,
 } from 'antd';
 import {
     SearchOutlined,
-    TrophyOutlined,
-    WarningOutlined,
     UserOutlined,
-    BarChartOutlined,
-    EyeOutlined
+    EyeOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { ReportItem, UserSummaryDto } from '@/features/academic-report/types/report.types';
 import type { ColumnsType } from 'antd/es/table';
+import type { ReportItem, UserSummaryDto } from '@/features/academic-report/types/report.types';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useAcademicReport } from '@/features/academic-report/hooks/useAcademicReport';
 import { UserRecordDetailModal } from '../../users/components/UserRecordDetailModal';
-import { motion, type Variants } from 'motion/react';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { useBreakpoint } = Grid;
 const { RangePicker } = DatePicker;
 
-const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.1
-        }
-    }
-};
-
-const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.4, ease: "easeOut" }
-    }
-};
+export interface LedgerSummaryViewProps {
+    type: 'bonus' | 'violation';
+}
 
 const RankBadge = ({ rank }: { rank: number }) => {
     if (rank === 1) return <Tag color="gold" className="text-base px-2 py-0.5 m-0">#1 🏆</Tag>;
@@ -61,11 +41,11 @@ const RankBadge = ({ rank }: { rank: number }) => {
 interface MobileListViewProps {
     data: ReportItem[];
     loading: boolean;
-    activeTab: 'bonus' | 'violation';
+    type: 'bonus' | 'violation';
     onSelectUser: (item: ReportItem) => void;
 }
 
-const MobileListView = ({ data, loading, activeTab, onSelectUser }: MobileListViewProps) => (
+const MobileListView = ({ data, loading, type, onSelectUser }: MobileListViewProps) => (
     <div className="mt-4 px-3">
         <List
             dataSource={data}
@@ -91,9 +71,9 @@ const MobileListView = ({ data, loading, activeTab, onSelectUser }: MobileListVi
                             </div>
                         </div>
                         <div className="flex justify-between items-center pt-3 border-t border-gray-50 bg-gray-50 -mx-4 -mb-4 px-4 py-3">
-                            <Text type="secondary" className="text-sm">Total {activeTab === 'bonus' ? 'Points' : 'Violations'}</Text>
-                            <Text strong className="text-xl leading-none" type={activeTab === 'bonus' ? 'success' : 'danger'}>
-                                {activeTab === 'bonus' ? `+${item.total_points}` : item.total_violations}
+                            <Text type="secondary" className="text-sm">Total {type === 'bonus' ? 'Points' : 'Violations'}</Text>
+                            <Text strong className="text-xl leading-none" type={type === 'bonus' ? 'success' : 'danger'}>
+                                {type === 'bonus' ? `+${item.total_points}` : item.total_violations}
                             </Text>
                         </div>
                     </Card>
@@ -130,9 +110,13 @@ const DesktopTableView = ({ columns, data, loading, onSelectUser }: DesktopTable
     />
 );
 
-const AcademicReportPage = () => {
-    const [activeTab, setActiveTab] = useState<'bonus' | 'violation'>('bonus');
-
+/**
+ * Bảng xếp hạng tổng hợp (tổng điểm / số record theo thành viên) dùng chung cho
+ * trang Quản lý Điểm cộng và Quản lý Vi phạm (sub-view "Tổng hợp").
+ * Chỉ render toolbar lọc + bảng/list xếp hạng + modal chi tiết; header của trang
+ * do page chứa nó đảm nhiệm.
+ */
+export const LedgerSummaryView = ({ type }: LedgerSummaryViewProps) => {
     // Filters
     const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null);
     const [searchText, setSearchText] = useState('');
@@ -160,7 +144,7 @@ const AcademicReportPage = () => {
 
     // Use query hook
     const { data: reportData, isLoading } = useAcademicReport({
-        type: activeTab,
+        type,
         startDate: startDateStr,
         endDate: endDateStr,
         keyword: debouncedSearchText,
@@ -171,7 +155,7 @@ const AcademicReportPage = () => {
     const handleSelectUser = (item: ReportItem) => {
         if (!item.user) return;
         setSelectedUser(item.user);
-        setSelectedUserTotal(activeTab === 'bonus' ? (item.total_points || 0) : (item.total_violations || 0));
+        setSelectedUserTotal(type === 'bonus' ? (item.total_points || 0) : (item.total_violations || 0));
         setIsModalOpen(true);
     };
 
@@ -181,12 +165,7 @@ const AcademicReportPage = () => {
             dataIndex: 'rank',
             key: 'rank',
             width: 80,
-            render: (rank: number) => {
-                if (rank === 1) return <Tag color="gold" className="text-base px-3 py-1">#1 🏆</Tag>;
-                if (rank === 2) return <Tag color="geekblue" className="text-base px-3 py-1">#2 🥈</Tag>;
-                if (rank === 3) return <Tag color="cyan" className="text-base px-3 py-1">#3 🥉</Tag>;
-                return <span className="text-gray-500 font-semibold text-lg">#{rank}</span>;
-            }
+            render: (rank: number) => <RankBadge rank={rank} />
         },
         {
             title: 'Member',
@@ -203,15 +182,15 @@ const AcademicReportPage = () => {
             )
         },
         {
-            title: activeTab === 'bonus' ? 'Total Points' : 'Total Violations',
+            title: type === 'bonus' ? 'Total Points' : 'Total Violations',
             key: 'total',
             render: (_: unknown, record: ReportItem) => (
-                <Text strong className="text-lg" type={activeTab === 'bonus' ? 'success' : 'danger'}>
-                    {activeTab === 'bonus' ? `+${record.total_points}` : record.total_violations}
+                <Text strong className="text-lg" type={type === 'bonus' ? 'success' : 'danger'}>
+                    {type === 'bonus' ? `+${record.total_points}` : record.total_violations}
                 </Text>
             ),
             sorter: (a: ReportItem, b: ReportItem) => {
-                return activeTab === 'bonus'
+                return type === 'bonus'
                     ? ((a.total_points ?? 0) - (b.total_points ?? 0))
                     : ((a.total_violations ?? 0) - (b.total_violations ?? 0));
             },
@@ -235,96 +214,49 @@ const AcademicReportPage = () => {
     const screens = useBreakpoint();
 
     return (
-        <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="p-4 md:p-6"
-        >
-            <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 px-3 md:px-0">
-                <Space size="middle">
-                    <div className="hidden md:flex w-12 h-12 rounded-xl bg-indigo-50 items-center justify-center text-indigo-600 shadow-sm">
-                        <BarChartOutlined className="text-2xl" />
-                    </div>
-                    <div>
-                        <Title level={3} className="text-xl md:text-2xl mt-4 text-indigo-600">Báo cáo Học tập</Title>
-                        <Text type="secondary" className="text-xs md:text-sm">Xem thống kê hiệu suất học tập và bảng xếp hạng</Text>
-                    </div>
-                </Space>
-                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <div>
+            <div className="mb-6 p-4 bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-100 dark:border-gray-800 flex flex-wrap gap-4 items-center">
+                <div className="w-full sm:w-64">
                     <RangePicker
                         allowClear
                         value={dateRange}
                         onChange={(dates) => setDateRange(dates)}
                         format="DD/MM/YYYY"
                         placeholder={['Từ ngày', 'Đến ngày']}
-                        className="w-full sm:w-64"
+                        className="w-full"
                     />
+                </div>
+                <div className="w-full sm:w-64">
                     <Input
                         prefix={<SearchOutlined className="text-gray-400" />}
                         placeholder="Search member..."
                         value={searchText}
                         onChange={e => setSearchText(e.target.value)}
                         allowClear
-                        className="w-full sm:w-64"
+                        className="w-full"
                     />
                 </div>
-            </motion.div>
+            </div>
 
-            <motion.div variants={itemVariants}>
-                <Card className={!screens.md ? "bg-transparent shadow-none border-none" : "shadow-xs"} styles={{ body: { padding: !screens.md ? 0 : undefined } }}>
-                    <Tabs
-                        activeKey={activeTab}
-                        onChange={(key) => setActiveTab(key as 'bonus' | 'violation')}
-                        tabBarStyle={{ padding: !screens.md ? '0 12px' : '0 24px', margin: 0 }}
-                        size="large"
-                        items={[
-                            {
-                                key: 'bonus',
-                                label: (
-                                    <Space>
-                                        <TrophyOutlined />
-                                        <span>Bonus Points</span>
-                                    </Space>
-                                ),
-                                children: screens.md ? (
-                                    <DesktopTableView columns={columns} data={data} loading={isLoading} onSelectUser={handleSelectUser} />
-                                ) : (
-                                    <MobileListView data={data} loading={isLoading} activeTab={activeTab} onSelectUser={handleSelectUser} />
-                                )
-                            },
-                            {
-                                key: 'violation',
-                                label: (
-                                    <Space>
-                                        <WarningOutlined />
-                                        <span>Violations</span>
-                                    </Space>
-                                ),
-                                children: screens.md ? (
-                                    <DesktopTableView columns={columns} data={data} loading={isLoading} onSelectUser={handleSelectUser} />
-                                ) : (
-                                    <MobileListView data={data} loading={isLoading} activeTab={activeTab} onSelectUser={handleSelectUser} />
-                                )
-                            }
-                        ]}
-                    />
-                </Card>
-            </motion.div>
+            {screens.md ? (
+                <DesktopTableView columns={columns} data={data} loading={isLoading} onSelectUser={handleSelectUser} />
+            ) : (
+                <MobileListView data={data} loading={isLoading} type={type} onSelectUser={handleSelectUser} />
+            )}
 
             {/* Modal xem chi tiết các record của user */}
             <UserRecordDetailModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 user={selectedUser}
-                type={activeTab}
+                type={type}
                 totalValue={selectedUserTotal}
                 month={detailMonth}
                 year={detailYear}
                 isMobile={!screens.md}
             />
-        </motion.div>
+        </div>
     );
 };
 
-export default AcademicReportPage;
+export default LedgerSummaryView;

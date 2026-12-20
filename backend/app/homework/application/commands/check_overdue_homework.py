@@ -35,6 +35,12 @@ class CheckOverdueHomeworkCommandHandler:
         self._uow = uow
 
     async def execute(self, target_date: date | None = None) -> int:
+        """Scan every assignee whose deadline fell on ``target_date``.
+
+        Returns the number of overdue violations actually detected (one pending
+        ``HomeworkOverdueDetectedEvent`` each), not the number of assignments
+        scanned.
+        """
         if target_date is None:
             now = datetime.now(UTC)
             today_vn = now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
@@ -52,16 +58,20 @@ class CheckOverdueHomeworkCommandHandler:
         exercises_by_hw = await self._exercise_repo.get_active_by_homework_ids(
             hw_ids
         )
-        events_published_count = 0
+        overdue_events_count = 0
         async with self._uow:
             for assignment in due_assignments:
-                await self._process_assignment(
+                if await self._process_assignment(
                     assignment,
                     exercises_by_hw.get(assignment.homework_id, []),
-                )
-                events_published_count += 1
+                ):
+                    overdue_events_count += 1
             await self._uow.commit()
-        return events_published_count
+        logger.info(
+            f"Quét {len(due_assignments)} bài tập đến hạn ngày {target_date}: "
+            f"phát hiện {overdue_events_count} lượt trễ hạn"
+        )
+        return overdue_events_count
 
     async def _process_assignment(
         self, assignment: DueHomeworkAssignment, required_exercises: list

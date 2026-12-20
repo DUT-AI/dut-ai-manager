@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "node --max-old-space-size=4096 ./node_modules/vite/bin/vite.js --mode dev",
     "format": "eslint . --fix",
-    "typecheck": "npm run format && tsc -b",
+    "typecheck": "tsc -b",
     "build": "tsc -b && vite build",
     "build:prod": "tsc -b && vite build --mode prod",
-    "lint": "eslint .",
+    "lint": "eslint . --cache",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "generate:api": "openapi-typescript http://127.0.0.1:8001/api/v1/openapi.json -o src/types/api.generated.d.ts"
   },

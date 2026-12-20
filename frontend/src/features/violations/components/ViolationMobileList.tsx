@@ -2,6 +2,10 @@ import { Card, Space, List, Avatar, Typography, Button, Checkbox, Tag } from 'an
 import { CalendarOutlined, UserOutlined, UndoOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import {
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations/constants/violationLabels';
 
 const { Text } = Typography;
 
@@ -73,7 +77,9 @@ const ViolationMobileList = ({
                                     {userNameById[record.user_id] || `User #${record.user_id}`}
                                 </Text>
                                 <div className="flex items-center gap-2 mt-1">
-                                    <Tag color={record.entry_type === 'WAIVER' ? 'green' : 'red'}>{record.entry_type}</Tag>
+                                    <Tag color={getViolationEntryTypeColor(record.entry_type)}>
+                                        {getViolationEntryTypeLabel(record.entry_type)}
+                                    </Tag>
                                     <Text strong type={record.weight_delta >= 0 ? 'danger' : 'success'}>
                                         {record.weight_delta >= 0 ? `+${record.weight_delta}` : record.weight_delta}
                                     </Text>

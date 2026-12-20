@@ -104,7 +104,6 @@ const DashboardPage = () => {
         if (path.includes('/profile')) return 'profile';
         if (path.includes('/settings')) return 'settings';
         if (path.includes('/trash')) return 'trash';
-        if (path.includes('/academic-reports')) return 'academic_reports';
         if (path.includes('/activity-reports')) return 'activity_reports';
         if (path.includes('/admin-billing')) return 'admin_billing';
         if (path.includes('/invoices')) return 'invoices';

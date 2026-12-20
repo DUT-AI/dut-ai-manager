@@ -3,6 +3,10 @@ import { UserOutlined, CalendarOutlined, UndoOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs';
 import type { TablePaginationConfig } from 'antd';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import {
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations/constants/violationLabels';
 
 const { Title, Text } = Typography;
 
@@ -53,9 +57,11 @@ const ViolationTable = ({
             title: 'Loại',
             dataIndex: 'entry_type',
             key: 'entry_type',
-            width: 100,
+            width: 130,
             render: (entryType: string) => (
-                <Tag color={entryType === 'WAIVER' ? 'green' : 'red'}>{entryType}</Tag>
+                <Tag color={getViolationEntryTypeColor(entryType)}>
+                    {getViolationEntryTypeLabel(entryType)}
+                </Tag>
             ),
         },
         {

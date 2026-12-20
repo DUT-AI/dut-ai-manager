@@ -2,6 +2,10 @@ import { Drawer, Space, Descriptions, Avatar, Typography, Divider, Button, Tag }
 import { InfoCircleOutlined, UserOutlined, UndoOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import {
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations/constants/violationLabels';
 import { useViolationBalance } from '@/features/violations/hooks/useViolations';
 
 const { Text } = Typography;
@@ -50,8 +54,10 @@ const ViolationDetailDrawer = ({
                                     <Text strong>{userNameById[detailItem.user_id] || `User #${detailItem.user_id}`}</Text>
                                 </Space>
                             </Descriptions.Item>
-                            <Descriptions.Item label="Loại bút toán">
-                                <Tag color={detailItem.entry_type === 'WAIVER' ? 'green' : 'red'}>{detailItem.entry_type}</Tag>
+                            <Descriptions.Item label="Loại ghi nhận">
+                                <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
+                                    {getViolationEntryTypeLabel(detailItem.entry_type)}
+                                </Tag>
                             </Descriptions.Item>
                             <Descriptions.Item label="Trọng số">
                                 <Text strong type={detailItem.weight_delta >= 0 ? 'danger' : 'success'}>
@@ -65,11 +71,11 @@ const ViolationDetailDrawer = ({
 
                         {balance && (
                             <>
-                                <Divider style={{ textAlign: 'left' }} className="mb-4!">Số dư vi phạm</Divider>
+                                <Divider style={{ textAlign: 'left' }} className="mb-4!">Tổng hợp vi phạm</Divider>
                                 <div className="mb-6 flex flex-wrap gap-2">
-                                    <Tag color="red">Hiệu lực: {balance.active_violation_count}</Tag>
-                                    <Tag color="orange">CHARGE: {balance.total_charges}</Tag>
-                                    <Tag color="green">WAIVER: {balance.total_waivers}</Tag>
+                                    <Tag color="red">Đang hiệu lực: {balance.active_violation_count}</Tag>
+                                    <Tag color="orange">Đã ghi nhận: {balance.total_charges}</Tag>
+                                    <Tag color="green">Đã gỡ phạt: {balance.total_waivers}</Tag>
                                 </div>
                             </>
                         )}

@@ -6,7 +6,11 @@ import type { Schema } from '@/types/api';
 import type { BonusPointResponse } from '@/features/activity/types/activity.types';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import { useBonusPoints } from '@/features/activity';
-import { useViolations } from '@/features/violations';
+import {
+  useViolations,
+  getViolationEntryTypeColor,
+  getViolationEntryTypeLabel,
+} from '@/features/violations';
 
 const { Text, Title } = Typography;
 
@@ -120,9 +124,11 @@ export const UserRecordDetailModal = ({
       title: 'Loại',
       dataIndex: 'entry_type',
       key: 'entry_type',
-      width: 100,
+      width: 130,
       render: (entryType: string) => (
-        <Tag color={entryType === 'WAIVER' ? 'green' : 'red'}>{entryType}</Tag>
+        <Tag color={getViolationEntryTypeColor(entryType)}>
+          {getViolationEntryTypeLabel(entryType)}
+        </Tag>
       ),
     },
     {

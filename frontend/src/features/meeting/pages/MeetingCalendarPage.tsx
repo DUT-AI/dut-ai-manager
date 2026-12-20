@@ -12,8 +12,10 @@ import {
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
-import { useMeetingsByDateRange, useCreateMeeting, useUpdateMeeting } from '@/features/meeting/hooks/useMeetings';
+import { useMeetingsByDateRange, useCreateMeeting, useUpdateMeeting, useMeetingOverallEvaluation } from '@/features/meeting/hooks/useMeetings';
 import { MeetingModal } from '@/features/meeting/components/MeetingModal';
+import { MeetingOverallEvaluationModal } from '@/features/meeting/components/MeetingOverallEvaluationModal';
+import { MeetingQuickEvalButton } from '@/features/meeting/components/MeetingQuickEvalButton';
 import { motion, type Variants } from 'motion/react';
 import type { MeetingCreate, MeetingResponse } from '@/features/meeting/types/meeting.types';
 import { useCapacity } from '@/context/capacityContextState';
@@ -116,6 +118,10 @@ const MeetingCalendarPage = () => {
     const [modalInitialDate, setModalInitialDate] = useState<Dayjs>(() => dayjs());
     const [modalState, dispatch] = useReducer(meetingModalReducer, meetingModalInitialState);
     const { modalOpen, editingMeeting } = modalState;
+
+    // Quick evaluate (from calendar blocks)
+    const [evalMeeting, setEvalMeeting] = useState<MeetingResponse | null>(null);
+    const { data: evalExisting } = useMeetingOverallEvaluation(evalMeeting?.id ?? 0, Boolean(evalMeeting));
 
     // Capacity overload check
     const { capacityStatus } = useCapacity();
@@ -560,6 +566,11 @@ const MeetingCalendarPage = () => {
                                                                 </div>
                                                             )}
                                                         </div>
+                                                        <MeetingQuickEvalButton
+                                                            meeting={pm.meeting}
+                                                            compact={isCompact}
+                                                            onEvaluate={(m) => setEvalMeeting(m)}
+                                                        />
                                                     </motion.div>
                                                 </Tooltip>
                                             );
@@ -583,6 +594,18 @@ const MeetingCalendarPage = () => {
                 confirmLoading={createMutation.isPending || updateMutation.isPending}
                 onSubmit={handleSubmit}
                 onCancel={() => dispatch({ type: 'CLOSE_MODAL' })}
+            />
+
+            {/* Quick Evaluate Modal */}
+            <MeetingOverallEvaluationModal
+                key={evalMeeting?.id ?? 'none'}
+                open={Boolean(evalMeeting)}
+                meetingId={evalMeeting?.id ?? 0}
+                meetingTitle={evalMeeting?.title}
+                existingEvaluation={evalExisting ?? null}
+                onSuccess={() => setEvalMeeting(null)}
+                onClose={() => setEvalMeeting(null)}
+                onCancel={() => setEvalMeeting(null)}
             />
         </motion.div>
     );

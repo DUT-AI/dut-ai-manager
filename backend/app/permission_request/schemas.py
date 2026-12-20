@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.homework.contracts import HomeworkSummaryDto
+from app.meeting.contracts import MeetingSummaryDto
 from app.permission_request.contracts import PermissionRequestSummaryDto
 from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.payloads import PermissionPayloadUnion
@@ -15,6 +17,7 @@ from app.permission_request.domain.value_objects import (
 )
 from app.shared.domain.datetime_types import UtcDateTime
 from app.shared.domain.exceptions import ValidationDomainError
+from app.user.contracts import UserSummaryDto
 
 
 class _FrozenDto(BaseModel):
@@ -45,18 +48,24 @@ class PermissionRequestCancelRequest(_FrozenDto):
 class PermissionRequestDetailDto(_FrozenDto):
     id: int
     user_id: int
+    user: UserSummaryDto | None = None
     category: PermissionCategory
     status: PermissionStatus
     payload: PermissionPayloadUnion
     note: str
     meeting_id: int | None
+    meeting: MeetingSummaryDto | None = None
     old_meeting_id: int | None
+    old_meeting: MeetingSummaryDto | None = None
     homework_id: int | None
+    homework: HomeworkSummaryDto | None = None
     start_time: datetime | None
     decided_by: int | None
+    decided_by_user: UserSummaryDto | None = None
     decided_at: datetime | None
     decision_note: str | None
     cancelled_by: int | None
+    cancelled_by_user: UserSummaryDto | None = None
     cancelled_at: datetime | None
     cancel_reason: str | None
     created_at: datetime

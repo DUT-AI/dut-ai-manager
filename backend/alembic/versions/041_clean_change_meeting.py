@@ -18,11 +18,13 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # Xóa các đơn xin đổi ca không hợp lệ (thiếu old_meeting_id hoặc meeting_id) từ phiên bản cũ
+    # Xóa các đơn xin đổi ca không hợp lệ (thiếu old_meeting_id hoặc meeting_id) từ phiên bản cũ.
+    # So sánh qua ``::text`` để revision vẫn chạy được trên database mà enum
+    # ``requestcategory`` chưa (hoặc không còn) nhãn ``CHANGE_MEETING``.
     op.execute(
         """
         DELETE FROM permission_requests
-        WHERE category = 'CHANGE_MEETING'
+        WHERE category::text = 'CHANGE_MEETING'
           AND (
               payload->>'old_meeting_id' IS NULL
               OR payload->>'meeting_id' IS NULL

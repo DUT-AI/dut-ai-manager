@@ -143,9 +143,18 @@ class PermissionRequestProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def get_permission_request_detail_handler(
-        self, read_port: PermissionRequestReadPort
+        self,
+        read_port: PermissionRequestReadPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+        homework_query: HomeworkQueryPort,
     ) -> GetPermissionRequestDetailQueryHandler:
-        return GetPermissionRequestDetailQueryHandler(read_port)
+        return GetPermissionRequestDetailQueryHandler(
+            read_port,
+            user_query=user_query,
+            meeting_query=meeting_query,
+            homework_query=homework_query,
+        )
 
     @provide(scope=Scope.REQUEST)
     def on_permission_status_notification_handler(

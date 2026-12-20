@@ -3,9 +3,9 @@ mảng cấu hình route (kèm thông tin path, component tương ứng
 và phân quyền).*/
 
 import React from 'react';
+import { Navigate } from 'react-router-dom';
 import HomePage from '@/pages/HomePage';
 import { SettingsPage } from '@/features/settings';
-import { AcademicReportPage } from '@/features/academic-report';
 import { ActivityReportPage, BonusPointManagementPage } from '@/features/activity';
 import { AdminBillingPage, InvoicesPage } from '@/features/billing';
 import {
@@ -43,8 +43,9 @@ export const dashboardRoutesConfig: RouteConfig[] = [
         element: <ChatbotPage />,
     },
     {
+        // Trang cũ "Báo cáo Học tập" đã gộp vào sub-view "Tổng hợp" của Quản lý Điểm cộng
         path: 'academic-reports',
-        element: <AcademicReportPage />,
+        element: <Navigate to="/dashboard/bonus-points?view=summary" replace />,
     },
     {
         path: 'activity-reports',

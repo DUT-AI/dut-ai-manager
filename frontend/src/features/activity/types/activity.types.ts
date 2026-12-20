@@ -39,7 +39,14 @@ export type BulkWaiveRequest = Schema<'BulkWaiveSchema'>;
 export type ViolationBalance = Schema<'UserViolationBalanceDto'>;
 
 export type PermissionRequestResponse = Schema<'PermissionRequestSummaryDto'>;
-export type PermissionRequestDetailResponse = Schema<'PermissionRequestDetailDto'>;
+export type PermissionRequestDetailResponse = Schema<'PermissionRequestDetailDto'> & {
+  user?: Schema<'UserSummaryDto'> | null;
+  decided_by_user?: Schema<'UserSummaryDto'> | null;
+  cancelled_by_user?: Schema<'UserSummaryDto'> | null;
+  homework?: Schema<'HomeworkSummaryDto'> | null;
+  meeting?: Schema<'MeetingSummaryDto'> | null;
+  old_meeting?: Schema<'MeetingSummaryDto'> | null;
+};
 export type PermissionRequestApproveRequest = Schema<'PermissionRequestApproveRequest'>;
 export type PermissionRequestRejectRequest = Schema<'PermissionRequestRejectRequest'>;
 export type PermissionRequestCancelRequest = Schema<'PermissionRequestCancelRequest'>;

@@ -49,7 +49,12 @@ def upgrade() -> None:
         DELETE FROM meetings WHERE is_deleted = true;
 
         -- Xóa phân công và bài nộp của các bài tập đã xóa mềm
-        DELETE FROM homework_assignees WHERE homework_id IN (SELECT id FROM homeworks WHERE is_deleted = true);
+        DO $$
+        BEGIN
+            IF to_regclass('public.homework_assignees') IS NOT NULL THEN
+                EXECUTE $stmt$DELETE FROM homework_assignees WHERE homework_id IN (SELECT id FROM homeworks WHERE is_deleted = true)$stmt$;
+            END IF;
+        END $$;
         DELETE FROM homework_submissions WHERE homework_id IN (SELECT id FROM homeworks WHERE is_deleted = true);
         DELETE FROM homeworks WHERE is_deleted = true;
 
@@ -66,14 +71,21 @@ def upgrade() -> None:
         """
     )
 
-    # 3. Drop cột is_deleted trên các bảng chuyển sang Hard Delete
+    # 3. Drop cột is_deleted trên các bảng chuyển sang Hard Delete.
+    # Một số bảng chỉ tồn tại trên lineage cũ (ví dụ ``homework_assignees``),
+    # nên chỉ xử lý những bảng có thật trong schema hiện tại.
+    live_tables = set(sa.inspect(op.get_bind()).get_table_names())
     for table in PRUNE_TABLES:
-        op.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS is_deleted;")
+        if table in live_tables:
+            op.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS is_deleted;")
 
 
 def downgrade() -> None:
     # Khôi phục cột is_deleted nếu cần rollback
+    live_tables = set(sa.inspect(op.get_bind()).get_table_names())
     for table in PRUNE_TABLES:
+        if table not in live_tables:
+            continue
         op.add_column(
             table,
             sa.Column(

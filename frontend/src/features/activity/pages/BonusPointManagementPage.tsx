@@ -12,6 +12,7 @@ import {
     Input,
     DatePicker,
     Select,
+    Segmented,
     message,
     Tooltip,
 } from 'antd';
@@ -23,6 +24,8 @@ import {
     UndoOutlined,
     CalendarOutlined,
     ClockCircleOutlined,
+    BarChartOutlined,
+    UnorderedListOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
@@ -36,7 +39,8 @@ import {
     useBonusBalance,
 } from '@/features/activity';
 import { useUserOptions } from '@/features/users';
-import { useTablePagination } from '@/hooks';
+import { useTablePagination, useViewMode, type LedgerViewMode } from '@/hooks';
+import { LedgerSummaryView } from '@/features/academic-report';
 import { BonusPointModal } from '@/features/users/components/BonusPointModal';
 import type { BonusPointCreate, BonusPointResponse } from '@/features/activity/types/activity.types';
 
@@ -77,6 +81,7 @@ export const BonusPointManagementPage = () => {
     const { hasPermission } = useAuth();
     const screens = Grid.useBreakpoint();
     const { page, pageSize, resetPage, getPaginationProps } = useTablePagination();
+    const { viewMode, setViewMode, isSummary } = useViewMode();
 
     const [filterUserId, setFilterUserId] = useState<number | undefined>(undefined);
     const [filterEntryType, setFilterEntryType] = useState<'AWARD' | 'REVERSAL' | undefined>(undefined);
@@ -112,33 +117,6 @@ export const BonusPointManagementPage = () => {
 
     const canCreate = hasPermission(BonusPointPermission.CREATE);
     const canUpdate = hasPermission(BonusPointPermission.UPDATE);
-
-    const stats = useMemo(() => {
-        let awardedPoints = 0;
-        let reversedPoints = 0;
-        let awardCount = 0;
-        let reversalCount = 0;
-
-        bonusPoints.forEach((item) => {
-            const pts = item.points || 0;
-            if (item.entry_type === 'AWARD') {
-                awardedPoints += pts;
-                awardCount += 1;
-            } else {
-                reversedPoints += pts;
-                reversalCount += 1;
-            }
-        });
-
-        return {
-            awardedPoints,
-            reversedPoints,
-            netPoints: awardedPoints - reversedPoints,
-            awardCount,
-            reversalCount,
-            totalCount: bonusPoints.length,
-        };
-    }, [bonusPoints]);
 
     const handleCreate = async (values: BonusPointCreate) => {
         try {
@@ -265,26 +243,26 @@ export const BonusPointManagementPage = () => {
         },
         ...(canUpdate
             ? [
-                  {
-                      title: 'Hành động',
-                      key: 'action',
-                      width: 110,
-                      render: (_: unknown, record: BonusPointResponse) => (
-                          <Space size="small">
-                              {record.entry_type === 'AWARD' && (
-                                  <Tooltip title="Hoàn tác điểm cộng">
-                                      <Button
-                                          type="text"
-                                          size="small"
-                                          icon={<UndoOutlined className="text-red-500 hover:text-red-600" />}
-                                          onClick={() => handleOpenReverse(record)}
-                                      />
-                                  </Tooltip>
-                              )}
-                          </Space>
-                      ),
-                  },
-              ]
+                {
+                    title: 'Hành động',
+                    key: 'action',
+                    width: 110,
+                    render: (_: unknown, record: BonusPointResponse) => (
+                        <Space size="small">
+                            {record.entry_type === 'AWARD' && (
+                                <Tooltip title="Hoàn tác điểm cộng">
+                                    <Button
+                                        type="text"
+                                        size="small"
+                                        icon={<UndoOutlined className="text-red-500 hover:text-red-600" />}
+                                        onClick={() => handleOpenReverse(record)}
+                                    />
+                                </Tooltip>
+                            )}
+                        </Space>
+                    ),
+                },
+            ]
             : []),
     ];
 
@@ -295,47 +273,6 @@ export const BonusPointManagementPage = () => {
             animate="visible"
             className="p-4 md:p-6"
         >
-            <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                <Card className="rounded-xl border border-emerald-100 dark:border-emerald-950/40 bg-gradient-to-br from-emerald-50/50 to-white dark:from-emerald-950/20 dark:to-gray-900 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <Text type="secondary" className="text-xs uppercase tracking-wider font-semibold">Điểm cộng hiệu lực</Text>
-                            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">{stats.netPoints >= 0 ? `+${stats.netPoints}` : stats.netPoints}</div>
-                            <Text type="secondary" className="text-xs">{stats.totalCount} lượt ghi nhận</Text>
-                        </div>
-                        <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 flex items-center justify-center text-lg">
-                            <TrophyOutlined />
-                        </div>
-                    </div>
-                </Card>
-
-                <Card className="rounded-xl border border-blue-100 dark:border-blue-950/40 bg-gradient-to-br from-blue-50/50 to-white dark:from-blue-950/20 dark:to-gray-900 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <Text type="secondary" className="text-xs uppercase tracking-wider font-semibold">Đã cộng (AWARD)</Text>
-                            <div className="text-2xl font-bold text-blue-700 dark:text-blue-400 mt-1">+{stats.awardedPoints}</div>
-                            <Text type="secondary" className="text-xs">{stats.awardCount} lượt cộng điểm</Text>
-                        </div>
-                        <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 flex items-center justify-center text-lg">
-                            <ClockCircleOutlined />
-                        </div>
-                    </div>
-                </Card>
-
-                <Card className="rounded-xl border border-red-100 dark:border-red-950/40 bg-gradient-to-br from-red-50/50 to-white dark:from-red-950/20 dark:to-gray-900 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <Text type="secondary" className="text-xs uppercase tracking-wider font-semibold">Đã hoàn tác (REVERSAL)</Text>
-                            <div className="text-2xl font-bold text-red-700 dark:text-red-400 mt-1">-{stats.reversedPoints}</div>
-                            <Text type="secondary" className="text-xs">{stats.reversalCount} lượt hoàn tác</Text>
-                        </div>
-                        <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/50 text-red-600 flex items-center justify-center text-lg">
-                            <UndoOutlined />
-                        </div>
-                    </div>
-                </Card>
-            </motion.div>
-
             <Card
                 className={!screens.md ? 'bg-transparent shadow-none border-none' : 'shadow-sm border-gray-100 rounded-xl overflow-hidden'}
                 styles={{ body: { padding: !screens.md ? 0 : undefined } }}
@@ -350,106 +287,124 @@ export const BonusPointManagementPage = () => {
                             <Text type="secondary" className="text-xs md:text-sm">Sổ cái điểm cộng và hoàn tác điểm</Text>
                         </div>
                     </Space>
-                    {canCreate && (
-                        <Button
-                            type="primary"
-                            icon={<PlusOutlined />}
-                            onClick={() => setIsModalOpen(true)}
-                            className="w-full md:w-auto bg-gradient-to-r from-emerald-600 to-teal-600 border-none shadow-md h-10 px-6 font-semibold"
-                        >
-                            Thêm Điểm cộng
-                        </Button>
-                    )}
-                </motion.div>
-
-                <motion.div variants={itemVariants} className="mb-6 p-4 bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-100 dark:border-gray-800 flex flex-wrap gap-4 items-center">
-                    <div className="w-full sm:w-60">
-                        <Select
-                            allowClear
-                            showSearch
-                            placeholder="Lọc theo thành viên"
-                            className="w-full"
-                            value={filterUserId}
-                            onChange={(val) => {
-                                setFilterUserId(val);
-                                resetPage();
-                            }}
-                            optionFilterProp="children"
-                            filterOption={(input, option) =>
-                                String(option?.children ?? '').toLowerCase().includes(input.toLowerCase())
-                            }
-                        >
-                            {users.map((u) => (
-                                <Option key={u.id} value={u.id}>
-                                    {u.name} ({u.email})
-                                </Option>
-                            ))}
-                        </Select>
-                    </div>
-
-                    <div className="w-full sm:w-52">
-                        <Select
-                            allowClear
-                            placeholder="Lọc loại bút toán"
-                            className="w-full"
-                            value={filterEntryType}
-                            onChange={(val) => {
-                                setFilterEntryType(val);
-                                resetPage();
-                            }}
-                        >
-                            <Option value="AWARD">AWARD (cộng điểm)</Option>
-                            <Option value="REVERSAL">REVERSAL (hoàn tác)</Option>
-                        </Select>
-                    </div>
-
-                    <div className="w-full sm:w-44">
-                        <DatePicker
-                            picker="month"
-                            placeholder="Lọc theo Tháng/Năm"
-                            className="w-full"
-                            value={filterDate}
-                            onChange={(val) => {
-                                setFilterDate(val);
-                                resetPage();
-                            }}
-                            format="MM/YYYY"
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                        <Segmented<LedgerViewMode>
+                            block={false}
+                            value={viewMode}
+                            onChange={(val) => setViewMode(val)}
+                            options={[
+                                { value: 'list', label: 'Danh sách', icon: <UnorderedListOutlined /> },
+                                { value: 'summary', label: 'Tổng hợp', icon: <BarChartOutlined /> },
+                            ]}
+                            className="self-start sm:self-auto shrink-0 font-medium"
                         />
+                        {canCreate && (
+                            <Button
+                                type="primary"
+                                icon={<PlusOutlined />}
+                                onClick={() => setIsModalOpen(true)}
+                                className="w-full md:w-auto bg-gradient-to-r from-emerald-600 to-teal-600 border-none shadow-md h-10 px-6 font-semibold"
+                            >
+                                Thêm Điểm cộng
+                            </Button>
+                        )}
                     </div>
-
-                    {(filterUserId !== undefined || filterEntryType !== undefined || filterDate !== null) && (
-                        <Button
-                            type="link"
-                            onClick={() => {
-                                setFilterUserId(undefined);
-                                setFilterEntryType(undefined);
-                                setFilterDate(null);
-                                resetPage();
-                            }}
-                            className="p-0 text-emerald-600 text-xs"
-                        >
-                            Xóa bộ lọc
-                        </Button>
-                    )}
                 </motion.div>
 
-                {balance && filterUserId && (
-                    <motion.div variants={itemVariants} className="mb-4 mx-3 md:mx-0 flex flex-wrap gap-2">
-                        <Tag color="green">Điểm cộng hiệu lực: {balance.net_points}</Tag>
-                    </motion.div>
+                {isSummary ? (
+                    <LedgerSummaryView type="bonus" />
+                ) : (
+                    <>
+                        <motion.div variants={itemVariants} className="mb-6 p-4 bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-100 dark:border-gray-800 flex flex-wrap gap-4 items-center">
+                            <div className="w-full sm:w-60">
+                                <Select
+                                    allowClear
+                                    showSearch
+                                    placeholder="Lọc theo thành viên"
+                                    className="w-full"
+                                    value={filterUserId}
+                                    onChange={(val) => {
+                                        setFilterUserId(val);
+                                        resetPage();
+                                    }}
+                                    optionFilterProp="children"
+                                    filterOption={(input, option) =>
+                                        String(option?.children ?? '').toLowerCase().includes(input.toLowerCase())
+                                    }
+                                >
+                                    {users.map((u) => (
+                                        <Option key={u.id} value={u.id}>
+                                            {u.name} ({u.email})
+                                        </Option>
+                                    ))}
+                                </Select>
+                            </div>
+
+                            <div className="w-full sm:w-52">
+                                <Select
+                                    allowClear
+                                    placeholder="Lọc loại bút toán"
+                                    className="w-full"
+                                    value={filterEntryType}
+                                    onChange={(val) => {
+                                        setFilterEntryType(val);
+                                        resetPage();
+                                    }}
+                                >
+                                    <Option value="AWARD">AWARD (cộng điểm)</Option>
+                                    <Option value="REVERSAL">REVERSAL (hoàn tác)</Option>
+                                </Select>
+                            </div>
+
+                            <div className="w-full sm:w-44">
+                                <DatePicker
+                                    picker="month"
+                                    placeholder="Lọc theo Tháng/Năm"
+                                    className="w-full"
+                                    value={filterDate}
+                                    onChange={(val) => {
+                                        setFilterDate(val);
+                                        resetPage();
+                                    }}
+                                    format="MM/YYYY"
+                                />
+                            </div>
+
+                            {(filterUserId !== undefined || filterEntryType !== undefined || filterDate !== null) && (
+                                <Button
+                                    type="link"
+                                    onClick={() => {
+                                        setFilterUserId(undefined);
+                                        setFilterEntryType(undefined);
+                                        setFilterDate(null);
+                                        resetPage();
+                                    }}
+                                    className="p-0 text-emerald-600 text-xs"
+                                >
+                                    Xóa bộ lọc
+                                </Button>
+                            )}
+                        </motion.div>
+
+                        {balance && filterUserId && (
+                            <motion.div variants={itemVariants} className="mb-4 mx-3 md:mx-0 flex flex-wrap gap-2">
+                                <Tag color="green">Điểm cộng hiệu lực: {balance.net_points}</Tag>
+                            </motion.div>
+                        )}
+
+                        <motion.div variants={itemVariants}>
+                            <Table
+                                columns={columns}
+                                dataSource={bonusPoints}
+                                rowKey="id"
+                                loading={isLoading}
+                                pagination={getPaginationProps(bonusPointsData?.pagination)}
+                                className="rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800"
+                                locale={{ emptyText: 'Chưa có ghi nhận điểm cộng nào' }}
+                            />
+                        </motion.div>
+                    </>
                 )}
-
-                <motion.div variants={itemVariants}>
-                    <Table
-                        columns={columns}
-                        dataSource={bonusPoints}
-                        rowKey="id"
-                        loading={isLoading}
-                        pagination={getPaginationProps(bonusPointsData?.pagination)}
-                        className="rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800"
-                        locale={{ emptyText: 'Chưa có ghi nhận điểm cộng nào' }}
-                    />
-                </motion.div>
             </Card>
 
             {isModalOpen && (

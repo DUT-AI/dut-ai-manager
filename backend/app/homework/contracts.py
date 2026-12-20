@@ -31,6 +31,10 @@ class HomeworkQueryPort(Protocol):
         self, homework_id: int, user_id: int
     ) -> HomeworkSummaryDto | None: ...
 
+    async def get_homework_summary(
+        self, homework_id: int, user_id: int | None = None
+    ) -> HomeworkSummaryDto | None: ...
+
     async def list_unsubmitted_for_actor(
         self, principal: AuthPrincipal, target_user_id: int
     ) -> list[UserHomeworkComplianceDto]: ...

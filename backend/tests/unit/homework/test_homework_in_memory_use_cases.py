@@ -408,8 +408,8 @@ async def test_check_overdue_homework_command_handler_in_memory(
     )
 
     overdue_count = await check_uc.execute(target_date=target_deadline_date)
-    # execute() đếm số assignee đến hạn đã quét (user 10 + user 20 = 2).
-    assert overdue_count == 2
+    # execute() đếm số lượt trễ hạn bị phát hiện (chỉ user 10; user 20 đã nộp).
+    assert overdue_count == 1
     events = fake_uow.events_of(HomeworkOverdueDetectedEvent)
     assert len(events) == 1
     assert events[0].user_id == 10

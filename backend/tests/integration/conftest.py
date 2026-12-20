@@ -1,8 +1,10 @@
 """Shared fixtures for PostgreSQL integration tests.
 
-Every test runs against a throw-away PostgreSQL database created on the same
-server as ``settings.SQLALCHEMY_DATABASE_URI`` (never the configured live
-database), with the full ORM schema registered on ``Base.metadata``.
+A single throw-away PostgreSQL database is created once per pytest session on
+the same server as ``settings.SQLALCHEMY_DATABASE_URI`` (never the configured
+live database), with the full ORM schema registered on ``Base.metadata``. Each
+test gets full data isolation via ``TRUNCATE ... RESTART IDENTITY CASCADE`` on
+teardown, avoiding repeated ``CREATE DATABASE`` / ``create_all`` overhead.
 """
 
 from __future__ import annotations
@@ -109,6 +111,19 @@ def _admin_engine(base_url: URL) -> Engine:
     )
 
 
+def _truncate_all_public_tables(engine: Engine) -> None:
+    """Truncate every table in the ``public`` schema and reset sequences."""
+    with engine.begin() as connection:
+        rows = connection.execute(
+            text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+        ).fetchall()
+        table_names = [row[0] for row in rows]
+        if not table_names:
+            return
+        quoted = ", ".join(f'"{name}"' for name in table_names)
+        connection.execute(text(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE"))
+
+
 @pytest.fixture(autouse=True)
 def stub_outbound_email(monkeypatch: pytest.MonkeyPatch) -> None:
     """Never talk to real SMTP servers from integration tests."""
@@ -124,11 +139,9 @@ def stub_outbound_email(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@pytest.fixture
-def isolated_database(
-    monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[dict[str, Any]]:
-    """Create an isolated PostgreSQL database, full ORM schema, and config override."""
+@pytest.fixture(scope="session")
+def _session_isolated_database() -> Iterator[dict[str, Any]]:
+    """Create one throw-away PostgreSQL database and ORM schema per test session."""
     base_url = make_url(str(settings.SQLALCHEMY_DATABASE_URI))
     database_name = f"integration_test_{uuid.uuid4().hex[:12]}"
     admin_engine = _admin_engine(base_url)
@@ -149,10 +162,6 @@ def isolated_database(
         with sync_engine.begin() as connection:
             Base.metadata.create_all(connection)
 
-        monkeypatch.setattr(settings, "POSTGRES_DEV_DB", database_name)
-        if settings.ENVIRONMENT == "production":
-            monkeypatch.setattr(settings, "POSTGRES_DB", database_name)
-
         yield {
             "database_name": database_name,
             "url": database_url,
@@ -165,6 +174,23 @@ def isolated_database(
                 text(f'DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE)')
             )
         admin_engine.dispose()
+
+
+@pytest.fixture
+def isolated_database(
+    _session_isolated_database: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[dict[str, Any]]:
+    """Point settings to the session DB and truncate all tables after each test."""
+    database_name = _session_isolated_database["database_name"]
+    monkeypatch.setattr(settings, "POSTGRES_DEV_DB", database_name)
+    if settings.ENVIRONMENT == "production":
+        monkeypatch.setattr(settings, "POSTGRES_DB", database_name)
+
+    try:
+        yield _session_isolated_database
+    finally:
+        _truncate_all_public_tables(_session_isolated_database["engine"])
 
 
 @pytest.fixture

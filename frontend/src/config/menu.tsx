@@ -47,12 +47,6 @@ export const sidebarMenuConfig: MenuItemConfig[] = [
         path: '/dashboard/assistant',
     },
     {
-        key: 'academic_reports',
-        icon: <TrophyOutlined />,
-        label: 'Báo cáo Học tập',
-        path: '/dashboard/academic-reports',
-    },
-    {
         key: 'activity_reports',
         icon: <AuditOutlined />,
         label: 'Báo cáo Hoạt động',

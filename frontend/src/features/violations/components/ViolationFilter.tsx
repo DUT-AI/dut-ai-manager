@@ -62,7 +62,7 @@ const ViolationFilter = ({
             {setFilterEntryType && (
                 <div className="flex flex-col gap-1.5 min-w-[160px] w-full md:w-auto">
                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                        <WarningOutlined className="text-red-400" /> Loại bút toán
+                        <WarningOutlined className="text-red-400" /> Loại ghi nhận
                     </span>
                     <Select
                         allowClear
@@ -71,8 +71,8 @@ const ViolationFilter = ({
                         value={filterEntryType}
                         onChange={setFilterEntryType}
                     >
-                        <Option value="CHARGE">CHARGE (+1)</Option>
-                        <Option value="WAIVER">WAIVER (-1)</Option>
+                        <Option value="CHARGE">Ghi nhận phạt (+1)</Option>
+                        <Option value="WAIVER">Gỡ phạt (-1)</Option>
                     </Select>
                 </div>
             )}

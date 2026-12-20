@@ -12,7 +12,8 @@ lint:
 typecheck:
 	uv run ty check app --exclude alembic/ --exclude tests/ --exclude scripts/ --exclude app/scripts/ --force-exclude
 
-test: test-unit test-integration
+test:
+	uv run pytest -q tests
 
 test-unit:
 	uv run pytest -q tests/architecture tests/unit tests/api

@@ -89,8 +89,8 @@ async def test_check_overdue_homework_records_event_for_unsubmitted_user(
     )
 
     count = await handler.execute(target_date=date(2026, 9, 25))
-    # execute() trả số assignee đến hạn đã quét (101 + 102); số bị phạt đo bằng event.
-    assert count == 2
+    # execute() trả số lượt trễ hạn thực sự bị phát hiện (chỉ user 102 vi phạm).
+    assert count == 1
     overdue_events = fake_uow.events_of(HomeworkOverdueDetectedEvent)
     assert len(overdue_events) == 1
     assert overdue_events[0].user_id == 102
@@ -246,8 +246,8 @@ async def test_check_overdue_resubmit_after_deadline_does_not_penalize_on_time_s
     )
 
     count = await handler.execute(target_date=date(2026, 10, 1))
-    # Assignment được quét nhưng không vi phạm: KHÔNG có event nào được ghi.
-    assert count == 1
+    # Assignment được quét nhưng không vi phạm: count = 0 và không có event nào.
+    assert count == 0
     assert fake_uow.events_of(HomeworkOverdueDetectedEvent) == []
     assert fake_uow.tracked == []
 

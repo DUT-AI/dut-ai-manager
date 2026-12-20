@@ -12,6 +12,8 @@ Create Date: 2026-10-31 21:30:00.000000
 
 from collections.abc import Sequence
 
+import sqlalchemy as sa
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
@@ -22,6 +24,13 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # ``homework_assignees`` is already gone on databases that ran
+    # ``7e6084ddbc24_add_owner_id_and_drop_homework_assignees`` before this
+    # branch revision, and per-assignee deadlines no longer exist there, so the
+    # whole revision is a no-op for that lineage.
+    if "homework_assignees" not in set(sa.inspect(op.get_bind()).get_table_names()):
+        return
+
     # 1. Add column deadline to homework_assignees if not exists
     op.execute(
         """
@@ -118,6 +127,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if "homework_assignees" not in set(sa.inspect(op.get_bind()).get_table_names()):
+        return
+
     # 1. Re-add deadline to homeworks
     op.execute(
         """

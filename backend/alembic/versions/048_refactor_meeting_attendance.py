@@ -126,47 +126,50 @@ def upgrade() -> None:
         SET check_in_at = m.start_time
         FROM meetings m
         WHERE mp.meeting_id = m.id
-          AND mp.status = 'JOINED'
+          AND mp.status::text = 'JOINED'
           AND mp.check_in_at IS NULL;
         """
     )
 
     # 5. Backfill attendance_status, punctuality_status, check_in_method, and timestamps
+    #    Legacy statuses are compared through ``::text`` because older databases
+    #    created the ``participantstatus`` enum with a different label set; a label
+    #    that never existed in the type simply never matches.
     op.execute(
         """
         UPDATE meeting_participants mp
         SET
             attendance_status = CASE
-                WHEN mp.status = 'NOT_JOINED' THEN 'NOT_CHECKED_IN'
-                WHEN mp.status = 'JOINED' THEN 'CHECKED_IN'
-                WHEN mp.status = 'COMPLETED' THEN 'CHECKED_OUT'
-                WHEN mp.status = 'LATE_EXCUSED' AND mp.check_in_at IS NOT NULL THEN
+                WHEN mp.status::text = 'NOT_JOINED' THEN 'NOT_CHECKED_IN'
+                WHEN mp.status::text = 'JOINED' THEN 'CHECKED_IN'
+                WHEN mp.status::text = 'COMPLETED' THEN 'CHECKED_OUT'
+                WHEN mp.status::text = 'LATE_EXCUSED' AND mp.check_in_at IS NOT NULL THEN
                     CASE
                         WHEN mp.check_out_at IS NOT NULL THEN 'CHECKED_OUT'
                         ELSE 'CHECKED_IN'
                     END
-                WHEN mp.status = 'LATE_EXCUSED' AND mp.check_in_at IS NULL THEN
+                WHEN mp.status::text = 'LATE_EXCUSED' AND mp.check_in_at IS NULL THEN
                     CASE
                         WHEN m.end_time < NOW() THEN 'ABSENT'
                         ELSE 'NOT_CHECKED_IN'
                     END
-                WHEN mp.status = 'LATE_UNEXCUSED' THEN
+                WHEN mp.status::text = 'LATE_UNEXCUSED' THEN
                     CASE
                         WHEN mp.check_out_at IS NOT NULL THEN 'CHECKED_OUT'
                         ELSE 'CHECKED_IN'
                     END
-                WHEN mp.status = 'ABSENT_EXCUSED' THEN
+                WHEN mp.status::text = 'ABSENT_EXCUSED' THEN
                     CASE
                         WHEN m.end_time < NOW() THEN 'ABSENT'
                         ELSE 'NOT_CHECKED_IN'
                     END
-                WHEN mp.status = 'ABSENT_UNEXCUSED' THEN 'ABSENT'
+                WHEN mp.status::text = 'ABSENT_UNEXCUSED' THEN 'ABSENT'
                 ELSE 'NOT_CHECKED_IN'
             END,
             punctuality_status = CASE
-                WHEN mp.status = 'NOT_JOINED' THEN 'PENDING'
-                WHEN mp.status = 'JOINED' THEN 'ON_TIME'
-                WHEN mp.status = 'COMPLETED' THEN
+                WHEN mp.status::text = 'NOT_JOINED' THEN 'PENDING'
+                WHEN mp.status::text = 'JOINED' THEN 'ON_TIME'
+                WHEN mp.status::text = 'COMPLETED' THEN
                     CASE
                         WHEN mp.check_in_at IS NOT NULL
                              AND m.require_check_in = TRUE
@@ -174,27 +177,27 @@ def upgrade() -> None:
                         THEN 'LATE_UNEXCUSED'
                         ELSE 'ON_TIME'
                     END
-                WHEN mp.status = 'LATE_EXCUSED' AND mp.check_in_at IS NOT NULL THEN 'LATE_EXCUSED'
-                WHEN mp.status = 'LATE_EXCUSED' AND mp.check_in_at IS NULL THEN
+                WHEN mp.status::text = 'LATE_EXCUSED' AND mp.check_in_at IS NOT NULL THEN 'LATE_EXCUSED'
+                WHEN mp.status::text = 'LATE_EXCUSED' AND mp.check_in_at IS NULL THEN
                     CASE
                         WHEN m.end_time < NOW() THEN 'ABSENT_UNEXCUSED'
                         ELSE 'PENDING'
                     END
-                WHEN mp.status = 'LATE_UNEXCUSED' THEN 'LATE_UNEXCUSED'
-                WHEN mp.status = 'ABSENT_EXCUSED' THEN 'ABSENT_EXCUSED'
-                WHEN mp.status = 'ABSENT_UNEXCUSED' THEN 'ABSENT_UNEXCUSED'
+                WHEN mp.status::text = 'LATE_UNEXCUSED' THEN 'LATE_UNEXCUSED'
+                WHEN mp.status::text = 'ABSENT_EXCUSED' THEN 'ABSENT_EXCUSED'
+                WHEN mp.status::text = 'ABSENT_UNEXCUSED' THEN 'ABSENT_UNEXCUSED'
                 ELSE 'PENDING'
             END,
             check_in_at = CASE
-                WHEN mp.status IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
+                WHEN mp.status::text IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
                 ELSE mp.check_in_at
             END,
             check_out_at = CASE
-                WHEN mp.status IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
+                WHEN mp.status::text IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
                 ELSE mp.check_out_at
             END,
             check_in_method = CASE
-                WHEN mp.status IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
+                WHEN mp.status::text IN ('ABSENT_EXCUSED', 'ABSENT_UNEXCUSED') THEN NULL
                 WHEN mp.check_in_at IS NOT NULL AND mp.link_image IS NOT NULL THEN 'FACE'
                 WHEN mp.check_in_at IS NOT NULL AND mp.link_image IS NULL THEN 'ADMIN'
                 ELSE NULL
