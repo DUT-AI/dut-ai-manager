@@ -10,6 +10,8 @@ import type {
     HomeworkSubmissionStatus,
     MyHomeworksPageResponse,
     MyHomeworkDetailResponse,
+    QuizLessonListResponse,
+    QuizLessonCatalog,
     SubmissionHistoryItem,
     SyncHomeworkResult,
     SyncMyHomeworksResult,
@@ -24,6 +26,27 @@ export interface MyHomeworksQueryParams {
 
 export const homeworkService = {
     baseUrl: 'homeworks',
+
+    // Quiz Catalog Proxy
+    async searchQuizLessons(search = '', limit = 30) {
+        const response = await axiosInstance.get<ApiResponse<QuizLessonListResponse>>(
+            `/${this.baseUrl}/quiz/lessons`,
+            {
+                params: {
+                    ...(search.trim() ? { search: search.trim() } : {}),
+                    limit,
+                },
+            }
+        );
+        return response.data.data;
+    },
+
+    async getQuizLessonCatalog(slug: string) {
+        const response = await axiosInstance.get<ApiResponse<QuizLessonCatalog>>(
+            `/${this.baseUrl}/quiz/lessons/${encodeURIComponent(slug)}/catalog`
+        );
+        return response.data.data;
+    },
 
     // Homeworks
     async getAll(page = 1, pageSize = 20, deleted = false) {

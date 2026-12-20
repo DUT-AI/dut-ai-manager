@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from datetime import datetime
+from datetime import UTC, datetime
+
+from pydantic import Field
 
 from app.homework.contracts import (
     HomeworkAssignedEvent,
@@ -33,6 +35,8 @@ class Homework(AggregateRoot[int]):
     title: str
     link: str | None = None
     slug: str | None = None
+    deadline: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    selection_mode: str = "SELECTED"
     requires_coding: bool = True
     requires_game: bool = False
     last_synced_at: datetime | None = None
@@ -77,6 +81,8 @@ class Homework(AggregateRoot[int]):
         title: str,
         link: str | None = None,
         slug: str | None = None,
+        deadline: datetime | None = None,
+        selection_mode: str = "SELECTED",
         requires_coding: bool = True,
         requires_game: bool = False,
         last_synced_at: datetime | None = None,
@@ -96,10 +102,17 @@ class Homework(AggregateRoot[int]):
                 "Bài tập bắt buộc phải có slug (hoặc đường dẫn Quiz URL hợp lệ "
                 "chứa slug) để theo dõi nộp bài trên Quiz API."
             )
+        normalized_mode = selection_mode.upper() if selection_mode else "SELECTED"
+        if normalized_mode not in ("SELECTED", "ALL"):
+            raise ValidationDomainError(
+                "Chế độ chọn bài tập không hợp lệ (chỉ chấp nhận SELECTED hoặc ALL)."
+            )
         return cls(
             title=cleaned_title,
             link=link,
             slug=extracted_slug,
+            deadline=ensure_utc(deadline) if deadline is not None else datetime.now(UTC),
+            selection_mode=normalized_mode,
             requires_coding=requires_coding,
             requires_game=requires_game,
             last_synced_at=last_synced_at,
@@ -243,7 +256,7 @@ class Homework(AggregateRoot[int]):
         exercise_title: str | None = None,
         score: float | None = None,
         attempt_number: int = 1,
-        is_passed: bool = True,
+        is_passed: bool = False,
         details: CodingSubmissionDetails | GameSubmissionDetails | None = None,
         external_submission_id: str | None = None,
     ) -> HomeworkSubmission:

@@ -19,15 +19,53 @@ from app.homework.domain.value_objects import (
 )
 from app.shared.domain.datetime_types import ensure_utc
 
+COMPLETED_CODING_STATUSES: frozenset[str] = frozenset(
+    {"GRADED", "COMPLETED", "EVALUATED", "PASSED", "ACCEPTED"}
+)
+CODING_PASSING_SCORE: float = 7.0
+
 __all__ = [
+    "CODING_PASSING_SCORE",
+    "COMPLETED_CODING_STATUSES",
     "build_uncompleted_items",
     "determine_coding_status",
     "evaluate_coding_part",
+    "evaluate_coding_submission_passed",
     "evaluate_completion",
     "evaluate_game_part",
+    "evaluate_game_submission_passed",
     "evaluate_single_exercise",
     "resolve_overall_status",
 ]
+
+
+def evaluate_coding_submission_passed(
+    grading_status: str | None,
+    score: float | None,
+) -> bool:
+    """SSOT fail-closed policy for a single Coding submission attempt."""
+    if not grading_status or score is None:
+        return False
+    normalized = grading_status.strip().upper()
+    return normalized in COMPLETED_CODING_STATUSES and score >= CODING_PASSING_SCORE
+
+
+def evaluate_game_submission_passed(
+    *,
+    is_completed: bool,
+    answered_count: int,
+    total_questions: int,
+    is_game_over: bool,
+    remaining_lives: int | None = None,
+) -> bool:
+    """SSOT fail-closed policy for a single Game session attempt."""
+    if not is_completed:
+        return False
+    if total_questions <= 0 or answered_count < total_questions:
+        return False
+    if is_game_over:
+        return False
+    return remaining_lives is None or remaining_lives > 0
 
 
 def evaluate_completion(
@@ -130,27 +168,7 @@ def evaluate_coding_part(
         return [], 0, 0, "COMPLETED", True, False, None
 
     if not active_exercises:
-        passed_coding = [s for s in submissions if s.is_coding and s.is_passed]
-        coding_submitted = len(passed_coding) > 0
-        first_at = (
-            min(ensure_utc(s.submitted_at) for s in passed_coding)
-            if passed_coding
-            else None
-        )
-        is_late = (
-            first_at > dl
-            if (coding_submitted and dl is not None and first_at is not None)
-            else False
-        )
-        return (
-            [],
-            1,
-            1 if coding_submitted else 0,
-            "COMPLETED" if coding_submitted else "NOT_SUBMITTED",
-            coding_submitted,
-            is_late,
-            first_at,
-        )
+        return [], 0, 0, "NOT_SUBMITTED", False, False, None
 
     coding_subs_by_ex: dict[str, list[HomeworkSubmission]] = {}
     for sub in submissions:

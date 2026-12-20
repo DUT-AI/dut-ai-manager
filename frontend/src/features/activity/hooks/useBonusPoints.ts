@@ -1,13 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bonusPointService } from '@/features/activity/services/bonus-point.service';
-import type { BonusPointCreate, BonusPointUpdate, BonusPointResponse } from '@/features/activity/types/activity.types';
+import type {
+  BonusAwardStatus,
+  BonusPointCreate,
+  BonusPointUpdate,
+  BonusPointResponse,
+} from '@/features/activity/types/activity.types';
 import type { PaginationMeta } from '@/types/api.types';
 
 // Query Keys
 const bonusPointKeys = {
   all: ['bonusPoints'] as const,
-  list: (filters: { userId?: number; entryType?: 'AWARD' | 'REVERSAL'; month?: number; year?: number; page?: number; pageSize?: number }) =>
-    ['bonusPoints', filters] as const,
+  list: (filters: {
+    userId?: number;
+    entryType?: 'AWARD' | 'REVERSAL';
+    status?: BonusAwardStatus;
+    month?: number;
+    year?: number;
+    page?: number;
+    pageSize?: number;
+  }) => ['bonusPoints', filters] as const,
   balance: (userId: number) => ['bonusPoints', 'balance', userId] as const,
 };
 
@@ -15,6 +27,7 @@ const bonusPointKeys = {
 export const useBonusPoints = (filters: {
   userId?: number;
   entryType?: 'AWARD' | 'REVERSAL';
+  status?: BonusAwardStatus;
   month?: number;
   year?: number;
   page?: number;
@@ -28,6 +41,7 @@ export const useBonusPoints = (filters: {
       const response = await bonusPointService.getBonusPoints({
         userId: rest.userId,
         entryType: rest.entryType,
+        status: rest.status,
         month: rest.month,
         year: rest.year,
         page,

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { violationService } from '@/features/violations/services/violation.service';
 import type {
   BulkWaiveRequest,
+  ViolationChargeStatus,
   ViolationCreate,
   ViolationWaiveRequest,
 } from '@/features/violations/types/violation.types';
@@ -9,8 +10,17 @@ import type {
 // Query Keys
 const violationKeys = {
   all: ['violations'] as const,
-  list: (filters: { page?: number; pageSize?: number; userId?: number; entryType?: 'CHARGE' | 'WAIVER'; month?: number; year?: number }) =>
-    ['violations', filters] as const,
+  list: (filters: {
+    page?: number;
+    pageSize?: number;
+    userId?: number;
+    entryType?: 'CHARGE' | 'WAIVER';
+    status?: ViolationChargeStatus;
+    month?: number;
+    year?: number;
+  }) => ['violations', filters] as const,
+  summary: (filters: { userId?: number; month?: number; year?: number }) =>
+    ['violations', 'summary', filters] as const,
   balance: (userId: number) => ['violations', 'balance', userId] as const,
 };
 
@@ -20,6 +30,7 @@ export const useViolations = (filters: {
   pageSize?: number;
   userId?: number;
   entryType?: 'CHARGE' | 'WAIVER';
+  status?: ViolationChargeStatus;
   month?: number;
   year?: number;
   enabled?: boolean;
@@ -33,6 +44,7 @@ export const useViolations = (filters: {
         pageSize,
         userId: rest.userId,
         entryType: rest.entryType,
+        status: rest.status,
         month: rest.month,
         year: rest.year,
       });
@@ -42,6 +54,24 @@ export const useViolations = (filters: {
       };
     },
     staleTime: 60 * 1000, // 1 minute
+    enabled,
+  });
+};
+
+export const useViolationSummary = (filters: {
+  userId?: number;
+  month?: number;
+  year?: number;
+  enabled?: boolean;
+} = {}) => {
+  const { enabled = true, userId, month, year } = filters;
+  return useQuery({
+    queryKey: violationKeys.summary({ userId, month, year }),
+    queryFn: async () => {
+      const response = await violationService.getViolationSummary({ userId, month, year });
+      return response.data;
+    },
+    staleTime: 60 * 1000,
     enabled,
   });
 };

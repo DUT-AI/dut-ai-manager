@@ -17,6 +17,7 @@ from worker_app.container import build_container
 from worker_app.cron_jobs import (
     cron_duty_overdue_scan,
     cron_homework_overdue_scan,
+    cron_homework_reconcile,
     cron_meeting_attendance_end_of_day,
     cron_meeting_evaluation_overdue,
     cron_reminder_housekeeping,
@@ -127,6 +128,13 @@ class WorkerSettings:
             minute=CRON_MINUTES,
             second=0,
             run_at_startup=True,
+        ),
+        cron(
+            cron_homework_reconcile,
+            name="cron_homework_reconcile",
+            minute={0, 15, 30, 45},
+            second=0,
+            run_at_startup=False,
         ),
         cron(
             cron_duty_overdue_scan,

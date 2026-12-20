@@ -895,6 +895,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homeworks/quiz/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Quiz Lessons */
+        get: operations["search_quiz_lessons_api_v1_homeworks_quiz_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/quiz/lessons/{slug}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quiz Lesson Catalog */
+        get: operations["get_quiz_lesson_catalog_api_v1_homeworks_quiz_lessons__slug__catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/homeworks": {
         parameters: {
             query?: never;
@@ -1134,23 +1168,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/homeworks/users/{user_id}/submissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Homework Submission Status */
-        get: operations["get_homework_submission_status_api_v1_homeworks_users__user_id__submissions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/homeworks/{homework_id}": {
         parameters: {
             query?: never;
@@ -1181,23 +1198,6 @@ export interface paths {
         put?: never;
         /** Receive Submission Webhook */
         post: operations["receive_submission_webhook_api_v1_homeworks_webhook_submission_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/homeworks/{homework_id}/submissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Receive Homework Submission */
-        post: operations["receive_homework_submission_api_v1_homeworks__homework_id__submissions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1541,7 +1541,7 @@ export interface paths {
         };
         /**
          * List Violations
-         * @description Lấy danh sách bút toán sổ cái vi phạm phân trang.
+         * @description Lấy danh sách vi phạm phân trang.
          */
         get: operations["list_violations_api_v1_violations_get"];
         put?: never;
@@ -1550,6 +1550,26 @@ export interface paths {
          * @description Tạo bút toán CHARGE (+1) thủ công cho danh sách người dùng.
          */
         post: operations["create_violation_charge_api_v1_violations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Violation Summary
+         * @description Lấy thống kê tổng hợp vi phạm theo bộ lọc hiện tại.
+         */
+        get: operations["get_violation_summary_api_v1_violations_summary_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2288,6 +2308,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/permission-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Permission Requests Report */
+        get: operations["get_permission_requests_report_api_v1_reports_permission_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/titles": {
         parameters: {
             query?: never;
@@ -2779,6 +2816,28 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** ApiResponse[QuizLessonCatalogDto] */
+        ApiResponse_QuizLessonCatalogDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["QuizLessonCatalogDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[QuizLessonListResponse] */
+        ApiResponse_QuizLessonListResponse_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["QuizLessonListResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** ApiResponse[ReportResponseDto] */
         ApiResponse_ReportResponseDto_: {
             /** Is Success */
@@ -3030,6 +3089,17 @@ export interface components {
             /** Status Code */
             status_code: number;
             data?: components["schemas"]["ViolationLedgerEntryDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[ViolationSummaryDto] */
+        ApiResponse_ViolationSummaryDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["ViolationSummaryDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3650,6 +3720,15 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Is Reversed
+             * @default false
+             */
+            is_reversed: boolean;
+            /** Reversal Reason */
+            reversal_reason?: string | null;
+            /** Reversed At */
+            reversed_at?: string | null;
         };
         /** BonusReverseRequest */
         BonusReverseRequest: {
@@ -3880,10 +3959,12 @@ export interface components {
             submission_id?: string | null;
             /** Original Filename */
             original_filename?: string | null;
+            /** Grading Status */
+            grading_status?: string | null;
             /** Status */
             status?: string | null;
             /** Score Details */
-            score_details?: components["schemas"]["CodingScoreDetail"][] | null;
+            score_details?: components["schemas"]["CodingScoreDetail"][] | string | null;
             /**
              * Source
              * @default webhook
@@ -4318,6 +4399,16 @@ export interface components {
              */
             gold: number;
             /**
+             * Is Completed
+             * @default false
+             */
+            is_completed: boolean;
+            /**
+             * Answered Count
+             * @default 0
+             */
+            answered_count: number;
+            /**
              * Total Questions
              * @default 0
              */
@@ -4327,6 +4418,13 @@ export interface components {
              * @default 0
              */
             correct_count: number;
+            /**
+             * Is Game Over
+             * @default false
+             */
+            is_game_over: boolean;
+            /** Remaining Lives */
+            remaining_lives?: number | null;
             /**
              * Attempt Count
              * @default 1
@@ -4366,6 +4464,14 @@ export interface components {
              * Format: date-time
              */
             deadline: string;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             * @enum {string}
+             */
+            selection_mode: "SELECTED" | "ALL";
+            /** Selected Exercise Ids */
+            selected_exercise_ids?: string[] | null;
             /** Assignee Ids */
             assignee_ids?: number[];
         };
@@ -4374,6 +4480,11 @@ export interface components {
             /** User Id */
             user_id: number;
             owner?: components["schemas"]["UserRef"] | null;
+            /**
+             * Assigned Count
+             * @default 0
+             */
+            assigned_count: number;
             /**
              * Unsubmitted Count
              * @default 0
@@ -4402,6 +4513,11 @@ export interface components {
             id: number;
             /** Deadline */
             deadline?: string | null;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             */
+            selection_mode: string;
             /** Last Synced At */
             last_synced_at?: string | null;
             /**
@@ -4506,6 +4622,11 @@ export interface components {
             id: number;
             /** Deadline */
             deadline?: string | null;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             */
+            selection_mode: string;
             /** Last Synced At */
             last_synced_at?: string | null;
             /**
@@ -4616,7 +4737,7 @@ export interface components {
             submitted_at?: string | null;
             /**
              * Is Passed
-             * @default true
+             * @default false
              */
             is_passed: boolean;
             /** Details */
@@ -4626,6 +4747,8 @@ export interface components {
         };
         /** HomeworkSubmissionStatusResponse */
         HomeworkSubmissionStatusResponse: {
+            /** Homework Deadline */
+            homework_deadline?: string | null;
             coding?: components["schemas"]["CategorySubmissionStatus"];
             game?: components["schemas"]["CategorySubmissionStatus"];
             /**
@@ -4653,11 +4776,6 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
-            /**
-             * Is Passed
-             * @default true
-             */
-            is_passed: boolean;
             /** Exercise Id */
             exercise_id?: string | null;
             /** Exercise Title */
@@ -4669,8 +4787,12 @@ export interface components {
              * @default 1
              */
             attempt_number: number;
+            /** Grading Status */
+            grading_status?: string | null;
             /** Score */
             score?: number | null;
+            /** Score Details */
+            score_details?: components["schemas"]["CodingScoreDetail"][] | string | null;
             /** Original Filename */
             original_filename?: string | null;
             /** Details */
@@ -4699,6 +4821,10 @@ export interface components {
             requires_coding?: boolean | null;
             /** Requires Game */
             requires_game?: boolean | null;
+            /** Selection Mode */
+            selection_mode?: ("SELECTED" | "ALL") | null;
+            /** Selected Exercise Ids */
+            selected_exercise_ids?: string[] | null;
             /** Assignee Ids */
             assignee_ids?: number[] | null;
             /**
@@ -5501,6 +5627,7 @@ export interface components {
             id: number;
             /** User Id */
             user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             category: components["schemas"]["PermissionCategory"];
             status: components["schemas"]["PermissionStatus"];
             /** Payload */
@@ -5509,20 +5636,25 @@ export interface components {
             note: string;
             /** Meeting Id */
             meeting_id: number | null;
+            meeting?: components["schemas"]["MeetingSummaryDto"] | null;
             /** Old Meeting Id */
             old_meeting_id: number | null;
+            old_meeting?: components["schemas"]["MeetingSummaryDto"] | null;
             /** Homework Id */
             homework_id: number | null;
+            homework?: components["schemas"]["HomeworkSummaryDto"] | null;
             /** Start Time */
             start_time: string | null;
             /** Decided By */
             decided_by: number | null;
+            decided_by_user?: components["schemas"]["UserSummaryDto"] | null;
             /** Decided At */
             decided_at: string | null;
             /** Decision Note */
             decision_note: string | null;
             /** Cancelled By */
             cancelled_by: number | null;
+            cancelled_by_user?: components["schemas"]["UserSummaryDto"] | null;
             /** Cancelled At */
             cancelled_at: string | null;
             /** Cancel Reason */
@@ -5677,6 +5809,93 @@ export interface components {
              */
             category: string;
         };
+        /** QuizExerciseItemDto */
+        QuizExerciseItemDto: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Order Index
+             * @default 0
+             */
+            order_index: number;
+        };
+        /** QuizLessonCatalogDto */
+        QuizLessonCatalogDto: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Has Coding
+             * @default false
+             */
+            has_coding: boolean;
+            /**
+             * Coding Count
+             * @default 0
+             */
+            coding_count: number;
+            /**
+             * Has Game
+             * @default false
+             */
+            has_game: boolean;
+            /**
+             * Game Question Count
+             * @default 0
+             */
+            game_question_count: number;
+            /**
+             * Is Ready
+             * @default true
+             */
+            is_ready: boolean;
+            /** Exercises */
+            exercises?: components["schemas"]["QuizExerciseItemDto"][];
+        };
+        /** QuizLessonDto */
+        QuizLessonDto: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Has Coding
+             * @default false
+             */
+            has_coding: boolean;
+            /**
+             * Coding Count
+             * @default 0
+             */
+            coding_count: number;
+            /**
+             * Has Game
+             * @default false
+             */
+            has_game: boolean;
+            /**
+             * Game Question Count
+             * @default 0
+             */
+            game_question_count: number;
+        };
+        /** QuizLessonListResponse */
+        QuizLessonListResponse: {
+            /** Data */
+            data?: components["schemas"]["QuizLessonDto"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
         /**
          * RefreshTokenRequest
          * @description Refresh token request schema.
@@ -5727,10 +5946,15 @@ export interface components {
             total_violations: number;
             /** Details Count */
             details_count: number;
-            /** Total Requests */
-            total_requests?: number;
+            /**
+             * Total Requests
+             * @default 0
+             */
+            total_requests: number;
             /** Status Breakdown */
-            status_breakdown?: { [key: string]: number } | null;
+            status_breakdown?: {
+                [key: string]: number;
+            };
         };
         /** ReportResponseDto */
         ReportResponseDto: {
@@ -5912,6 +6136,19 @@ export interface components {
             name?: string | null;
             /** Avatar Url */
             avatar_url?: string | null;
+            /** @default NOT_STARTED */
+            completion_status: components["schemas"]["CompletionStatus"];
+            /** @default UPCOMING */
+            timeliness_status: components["schemas"]["TimelinessStatus"];
+            /** Completed At */
+            completed_at?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /**
+             * Is Deadline Extended
+             * @default false
+             */
+            is_deadline_extended: boolean;
             /**
              * Total Coding Required
              * @default 0
@@ -5932,6 +6169,8 @@ export interface components {
              * @default false
              */
             coding_is_late: boolean;
+            /** Coding Submitted At */
+            coding_submitted_at?: string | null;
             /** Coding Exercises */
             coding_exercises?: components["schemas"]["StudentExerciseStatusDTO"][];
             /**
@@ -6566,6 +6805,26 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Is Waived
+             * @default false
+             */
+            is_waived: boolean;
+            /** Waiver Reason */
+            waiver_reason?: string | null;
+            /** Waived At */
+            waived_at?: string | null;
+        };
+        /** ViolationSummaryDto */
+        ViolationSummaryDto: {
+            /** Active Violation Count */
+            active_violation_count: number;
+            /** Total Charges */
+            total_charges: number;
+            /** Total Waivers */
+            total_waivers: number;
+            /** Affected Users Count */
+            affected_users_count: number;
         };
         /** ViolationWaiveSchema */
         ViolationWaiveSchema: {
@@ -8716,6 +8975,71 @@ export interface operations {
             };
         };
     };
+    search_quiz_lessons_api_v1_homeworks_quiz_lessons_get: {
+        parameters: {
+            query?: {
+                /** @description Tìm kiếm bài học theo tên hoặc slug */
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_QuizLessonListResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quiz_lesson_catalog_api_v1_homeworks_quiz_lessons__slug__catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_QuizLessonCatalogDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_all_homeworks_api_v1_homeworks_get: {
         parameters: {
             query?: {
@@ -9110,45 +9434,10 @@ export interface operations {
     };
     get_homework_submission_status_api_v1_homeworks__homework_id__submission_status_get: {
         parameters: {
-            query?: {
-                user_id?: number | null;
-            };
+            query?: never;
             header?: never;
             path: {
-                homework_id: number | null;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_HomeworkSubmissionStatusResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_homework_submission_status_api_v1_homeworks_users__user_id__submissions_get: {
-        parameters: {
-            query?: {
-                homework_id?: number | null;
-            };
-            header?: never;
-            path: {
-                user_id: number | null;
+                homework_id: number;
             };
             cookie?: never;
         };
@@ -9279,41 +9568,6 @@ export interface operations {
                 "X-Webhook-Secret"?: string | null;
             };
             path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HomeworkSubmissionWebhookIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_HomeworkWebhookResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    receive_homework_submission_api_v1_homeworks__homework_id__submissions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                homework_id: number;
-            };
             cookie?: never;
         };
         requestBody: {
@@ -10075,6 +10329,7 @@ export interface operations {
             query?: {
                 user_id?: number | null;
                 entry_type?: components["schemas"]["ViolationEntryType"] | null;
+                status?: ("ACTIVE" | "WAIVED") | null;
                 month?: number | null;
                 year?: number | null;
                 page?: number;
@@ -10126,6 +10381,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_ViolationLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_violation_summary_api_v1_violations_summary_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                month?: number | null;
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ViolationSummaryDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10246,6 +10534,7 @@ export interface operations {
             query?: {
                 user_id?: number | null;
                 entry_type?: components["schemas"]["BonusEntryType"] | null;
+                status?: ("ACTIVE" | "REVERSED") | null;
                 month?: number | null;
                 year?: number | null;
                 page?: number;
@@ -11685,6 +11974,41 @@ export interface operations {
         };
     };
     get_violation_report_api_v1_reports_violations_get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_permission_requests_report_api_v1_reports_permission_requests_get: {
         parameters: {
             query?: {
                 month?: number | null;

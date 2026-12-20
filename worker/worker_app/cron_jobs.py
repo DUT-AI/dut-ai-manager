@@ -6,7 +6,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.duty.application.commands import CheckOverdueDutiesCommandHandler
-from app.homework.application.commands import CheckOverdueHomeworkCommandHandler
+from app.homework.application.commands import (
+    CheckOverdueHomeworkCommandHandler,
+    ReconcileActiveHomeworksCommandHandler,
+)
 from app.meeting.application.commands import (
     CheckEvaluationDeadlineCommandHandler,
     CheckMeetingAttendanceCommandHandler,
@@ -75,6 +78,14 @@ async def cron_homework_overdue_scan(ctx: dict[str, Any]) -> Any:
     )
 
 
+async def cron_homework_reconcile(ctx: dict[str, Any]) -> Any:
+    return await run_leader_cron(
+        ctx,
+        "cron_homework_reconcile",
+        ReconcileActiveHomeworksCommandHandler,
+    )
+
+
 async def cron_duty_overdue_scan(ctx: dict[str, Any]) -> Any:
     return await run_leader_cron(
         ctx,
@@ -102,6 +113,7 @@ async def cron_reminder_housekeeping(ctx: dict[str, Any]) -> Any:
 __all__ = [
     "cron_duty_overdue_scan",
     "cron_homework_overdue_scan",
+    "cron_homework_reconcile",
     "cron_meeting_attendance_end_of_day",
     "cron_meeting_evaluation_overdue",
     "cron_reminder_housekeeping",

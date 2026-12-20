@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from app.violation.application.ports import ViolationReadPort
-from app.violation.contracts import ViolationLedgerEntryDto
+from app.violation.contracts import (
+    ViolationChargeStatusLiteral,
+    ViolationLedgerEntryDto,
+)
 from app.violation.domain.constants import ViolationEntryType
 
 
@@ -18,6 +21,7 @@ class ListViolationsQueryHandler:
         *,
         user_id: int | None = None,
         entry_type: ViolationEntryType | None = None,
+        status: ViolationChargeStatusLiteral | None = None,
         month: int | None = None,
         year: int | None = None,
         page: int = 1,
@@ -26,6 +30,7 @@ class ListViolationsQueryHandler:
         return await self._read_port.list_entries(
             user_id=user_id,
             entry_type=entry_type,
+            status=status,
             month=month,
             year=year,
             page=page,

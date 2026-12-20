@@ -7,7 +7,12 @@ from typing import Annotated, Any, Literal
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Depends, Query, status
 
-from app.core.deps import CurrentUser, PermissionChecker, requireManageApiKey
+from app.core.deps import (
+    CurrentUser,
+    PermissionChecker,
+    require_any_permission,
+    requireManageApiKey,
+)
 from app.core.permissions import HomeworkPermission
 from app.homework.application.commands import (
     BackfillHomeworkExercisesCommandHandler,
@@ -32,6 +37,8 @@ from app.homework.application.dtos import (
     HomeworkWebhookResponse,
     MyHomeworkDetailResponse,
     MyHomeworksPageResponse,
+    QuizLessonCatalogDto,
+    QuizLessonListResponse,
     SyncHomeworkResult,
     SyncMyHomeworksResult,
 )
@@ -40,15 +47,17 @@ from app.homework.application.queries import (
     GetHomeworksPagedQueryHandler,
     GetHomeworkSubmissionStatusQueryHandler,
     GetMyHomeworkDetailQueryHandler,
+    GetQuizLessonCatalogQueryHandler,
     GetUnsubmittedHomeworkReportQueryHandler,
     GetUnsubmittedHomeworksForUserQueryHandler,
     GetUserHomeworksQueryHandler,
     GetUserHomeworkSubmissionsQueryHandler,
+    SearchQuizLessonsQueryHandler,
 )
 from app.homework.domain.ports import HomeworkAssigneeRepositoryPort
 from app.shared.application.pagination import PaginationParams
 from app.shared.application.response import ApiResponse, PaginationMeta
-from app.shared.domain.exceptions import EntityNotFoundError
+from app.shared.domain.exceptions import EntityNotFoundError, ForbiddenError
 
 router = APIRouter(prefix="/homeworks", tags=["homeworks"])
 
@@ -64,13 +73,61 @@ RequireHomeworkUpdate = Annotated[
 RequireHomeworkDelete = Annotated[
     CurrentUser, Depends(PermissionChecker(HomeworkPermission.DELETE))
 ]
+RequireHomeworkManage = Annotated[
+    CurrentUser, Depends(PermissionChecker(HomeworkPermission.MANAGE))
+]
+RequireHomeworkCreateOrUpdate = Annotated[
+    CurrentUser,
+    require_any_permission(
+        HomeworkPermission.CREATE,
+        HomeworkPermission.UPDATE,
+        HomeworkPermission.MANAGE,
+    ),
+]
+
+
+def _ensure_manage_or_self(current_user: CurrentUser, target_user_id: int) -> None:
+    if (
+        not current_user.has_permission(HomeworkPermission.MANAGE.value)
+        and current_user.user_id != target_user_id
+    ):
+        raise ForbiddenError(
+            "Bạn không có quyền xem dữ liệu bài tập của thành viên khác."
+        )
+
+
+@router.get("/quiz/lessons", response_model=ApiResponse[QuizLessonListResponse])
+@inject
+async def search_quiz_lessons(
+    handler: FromDishka[SearchQuizLessonsQueryHandler],
+    _: RequireHomeworkCreateOrUpdate,
+    search: str | None = Query(None, description="Tìm kiếm bài học theo tên hoặc slug"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    result = await handler.execute(search=search, page=page, page_size=page_size)
+    return ApiResponse.success(data=result)
+
+
+@router.get(
+    "/quiz/lessons/{slug}/catalog",
+    response_model=ApiResponse[QuizLessonCatalogDto],
+)
+@inject
+async def get_quiz_lesson_catalog(
+    slug: str,
+    handler: FromDishka[GetQuizLessonCatalogQueryHandler],
+    _: RequireHomeworkCreateOrUpdate,
+):
+    result = await handler.execute(slug)
+    return ApiResponse.success(data=result)
 
 
 @router.get("", response_model=ApiResponse[list[HomeworkResponse]])
 @inject
 async def get_all_homeworks(
     handler: FromDishka[GetHomeworksPagedQueryHandler],
-    _: RequireHomeworkRead,
+    _: RequireHomeworkManage,
     pagination: Annotated[PaginationParams, Depends()],
     deleted: bool = False,
 ):
@@ -94,7 +151,7 @@ async def get_all_homeworks(
 @inject
 async def rescan_all_homeworks(
     handler: FromDishka[RescanAllHomeworksCommandHandler],
-    _: RequireHomeworkCreate,
+    _: RequireHomeworkManage,
     dry_run: bool = Query(False, description="Chạy thử nghiệm không lưu DB"),
 ):
     count = 0 if dry_run else await handler.execute()
@@ -118,7 +175,7 @@ async def rescan_all_homeworks(
 @inject
 async def backfill_homework_exercises(
     handler: FromDishka[BackfillHomeworkExercisesCommandHandler],
-    _: RequireHomeworkCreate,
+    _: RequireHomeworkManage,
     sync_submissions: bool = Query(
         True, description="Đồng bộ kèm toàn bộ lượt nộp từ Quiz API"
     ),
@@ -234,7 +291,7 @@ async def create_homework(
 @inject
 async def get_unsubmitted_report(
     handler: FromDishka[GetUnsubmittedHomeworkReportQueryHandler],
-    _: RequireHomeworkRead,
+    _: RequireHomeworkManage,
 ):
     result = await handler.execute()
     return ApiResponse.success(data=result)
@@ -247,35 +304,29 @@ async def get_unsubmitted_report(
 @inject
 async def get_unsubmitted_by_user(
     user_id: int,
+    current_user: CurrentUser,
     handler: FromDishka[GetUnsubmittedHomeworksForUserQueryHandler],
     _: RequireHomeworkRead,
 ):
+    _ensure_manage_or_self(current_user, user_id)
     result = await handler.execute(user_id)
     return ApiResponse.success(data=result)
 
 
-@router.get(
-    "/users/{user_id}/submissions",
-    response_model=ApiResponse[HomeworkSubmissionStatusResponse],
-)
 @router.get(
     "/{homework_id}/submission-status",
     response_model=ApiResponse[HomeworkSubmissionStatusResponse],
 )
 @inject
 async def get_homework_submission_status(
+    homework_id: int,
     handler: FromDishka[GetHomeworkSubmissionStatusQueryHandler],
-    _: RequireHomeworkRead,
-    homework_id: int | None = None,
-    user_id: int | None = None,
+    _: RequireHomeworkManage,
 ):
-    target_hw_id = homework_id if homework_id is not None else user_id
-    if target_hw_id is None:
-        raise EntityNotFoundError("Homework not found")
-    result = await handler.execute(target_hw_id)
+    result = await handler.execute(homework_id)
     if result is None:
         raise EntityNotFoundError(
-            "Homework not found", details={"homework_id": target_hw_id}
+            "Homework not found", details={"homework_id": homework_id}
         )
     return ApiResponse.success(data=result)
 
@@ -285,7 +336,7 @@ async def get_homework_submission_status(
 async def get_homework(
     homework_id: int,
     handler: FromDishka[GetHomeworkDetailQueryHandler],
-    _: RequireHomeworkRead,
+    _: RequireHomeworkManage,
 ):
     result = await handler.execute(homework_id)
     if result is None:
@@ -301,18 +352,9 @@ async def update_homework(
     homework_id: int,
     data: HomeworkUpdate,
     handler: FromDishka[UpdateHomeworkCommandHandler],
-    assignee_repo: FromDishka[HomeworkAssigneeRepositoryPort],
     _: RequireHomeworkUpdate,
 ):
     result = await handler.execute(homework_id, data)
-    effective_dl = data.deadline
-    if effective_dl is None and result.id:
-        min_deadlines = await assignee_repo.get_min_deadlines_by_homework_ids(
-            [result.id]
-        )
-        effective_dl = min_deadlines.get(result.id)
-    if effective_dl != result.deadline:
-        result = result.model_copy(update={"deadline": effective_dl})
     return ApiResponse.success(data=result)
 
 
@@ -341,21 +383,6 @@ async def receive_submission_webhook(
     return ApiResponse.success(data=res)
 
 
-@router.post(
-    "/{homework_id}/submissions",
-    response_model=ApiResponse[HomeworkWebhookResponse],
-)
-@inject
-async def receive_homework_submission(
-    homework_id: int,
-    payload: HomeworkSubmissionWebhookIn,
-    handler: FromDishka[RecordHomeworkSubmissionCommandHandler],
-    _: RequireHomeworkRead,
-):
-    res = await handler.execute(payload, homework_id=homework_id)
-    return ApiResponse.success(data=res)
-
-
 @router.get(
     "/{homework_id}/users/{user_id}/submissions",
     response_model=ApiResponse[list[HomeworkSubmissionDetailResponse]],
@@ -364,9 +391,11 @@ async def receive_homework_submission(
 async def get_user_homework_submissions(
     homework_id: int,
     user_id: int,
+    current_user: CurrentUser,
     handler: FromDishka[GetUserHomeworkSubmissionsQueryHandler],
     _: RequireHomeworkRead,
 ):
+    _ensure_manage_or_self(current_user, user_id)
     submissions = await handler.execute(homework_id, user_id)
     return ApiResponse.success(data=submissions)
 
@@ -377,9 +406,17 @@ async def get_user_homework_submissions(
 @inject
 async def sync_homework_from_quiz(
     homework_id: int,
+    current_user: CurrentUser,
     handler: FromDishka[SyncHomeworkFromQuizCommandHandler],
+    assignee_repo: FromDishka[HomeworkAssigneeRepositoryPort],
     _: RequireHomeworkRead,
 ):
+    if not current_user.has_permission(HomeworkPermission.MANAGE.value):
+        assignee = await assignee_repo.get_assignee(homework_id, current_user.user_id)
+        if assignee is None:
+            raise ForbiddenError(
+                "Bạn không được giao bài tập này để thực hiện đồng bộ."
+            )
     result = await handler.execute(homework_id)
     return ApiResponse.success(data=result)
 

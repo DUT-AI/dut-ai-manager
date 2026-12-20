@@ -64,13 +64,16 @@ class SubmissionDetailsJSON(TypeDecorator):
             "total_questions" in value
             or "correct_count" in value
             or "session_id" in value
+            or "is_game_over" in value
+            or "answered_count" in value
+            or "is_completed" in value
         ):
             return GameSubmissionDetails.model_validate(value)
         return CodingSubmissionDetails.model_validate(value)
 
 
 class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
-    """Homework model containing assignment details (Không còn cột deadline)."""
+    """Homework model containing assignment details and common initial deadline."""
 
     __tablename__ = "homeworks"
 
@@ -78,6 +81,14 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(255), index=True)
     link: Mapped[str | None] = mapped_column(String(500), default=None, nullable=True)
     slug: Mapped[str | None] = mapped_column(String(255), default=None, nullable=True)
+    deadline: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+    selection_mode: Mapped[str] = mapped_column(
+        String(20), default="SELECTED", server_default="ALL", nullable=False
+    )
     requires_coding: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )
@@ -104,6 +115,8 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
             title=self.title,
             link=self.link,
             slug=self.slug,
+            deadline=self.deadline,
+            selection_mode=self.selection_mode,
             requires_coding=self.requires_coding,
             requires_game=self.requires_game,
             last_synced_at=self.last_synced_at,
@@ -120,6 +133,8 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
             title=entity.title,
             link=entity.link,
             slug=entity.slug,
+            deadline=entity.deadline,
+            selection_mode=entity.selection_mode,
             requires_coding=entity.requires_coding,
             requires_game=entity.requires_game,
             last_synced_at=entity.last_synced_at,
@@ -245,7 +260,7 @@ class HomeworkSubmissionModel(Base):
         nullable=False,
     )
     is_passed: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default="true", nullable=False
+        Boolean, default=False, server_default="false", nullable=False
     )
     details: Mapped[CodingSubmissionDetails | GameSubmissionDetails | None] = (
         mapped_column(

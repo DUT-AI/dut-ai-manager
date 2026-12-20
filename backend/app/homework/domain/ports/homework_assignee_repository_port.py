@@ -15,6 +15,7 @@ class HomeworkAssigneeRepositoryPort(ABC):
         assignee_ids: list[int] | None,
         default_deadline: datetime | None = None,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         """Đồng bộ danh sách học viên được giao bài tập."""
         ...
@@ -26,6 +27,7 @@ class HomeworkAssigneeRepositoryPort(ABC):
         user_ids: set[int] | list[int],
         deadline: datetime,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         """Gán danh sách học viên vào bài tập kèm hạn nộp cụ thể."""
         ...
@@ -40,6 +42,11 @@ class HomeworkAssigneeRepositoryPort(ABC):
     @abstractmethod
     async def get_by_homework(self, homework_id: int) -> list[HomeworkAssignee]:
         """Lấy danh sách phân công của một bài tập."""
+        ...
+
+    @abstractmethod
+    async def get_all_assignees_grouped(self) -> dict[int, list[HomeworkAssignee]]:
+        """Lấy toàn bộ bản ghi phân công gom nhóm theo user_id trong 1 truy vấn SQL."""
         ...
 
     @abstractmethod

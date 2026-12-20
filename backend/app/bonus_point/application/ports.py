@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.bonus_point.contracts import BonusLedgerEntryDto
+from app.bonus_point.contracts import (
+    BonusAwardStatusLiteral,
+    BonusLedgerEntryDto,
+)
 from app.bonus_point.domain.entity import BonusLedgerEntry
 from app.bonus_point.domain.value_objects import BonusEntryType, BonusSourceType
 
@@ -34,6 +37,7 @@ class BonusPointReadPort(Protocol):
         *,
         user_id: int | None,
         entry_type: BonusEntryType | None,
+        status: BonusAwardStatusLiteral | None = None,
         month: int | None,
         year: int | None,
         page: int,

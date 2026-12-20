@@ -12,6 +12,9 @@ from app.homework.application.commands.create_homework import (
 from app.homework.application.commands.delete_homework import (
     DeleteHomeworkCommandHandler,
 )
+from app.homework.application.commands.reconcile_active_homeworks import (
+    ReconcileActiveHomeworksCommandHandler,
+)
 from app.homework.application.commands.record_submission import (
     RecordHomeworkSubmissionCommandHandler,
 )
@@ -33,6 +36,7 @@ __all__ = [
     "CheckOverdueHomeworkCommandHandler",
     "CreateHomeworkCommandHandler",
     "DeleteHomeworkCommandHandler",
+    "ReconcileActiveHomeworksCommandHandler",
     "RecordHomeworkSubmissionCommandHandler",
     "RescanAllHomeworksCommandHandler",
     "SyncHomeworkFromQuizCommandHandler",

@@ -9,6 +9,7 @@ from app.core.principal import AuthPrincipal
 from app.shared.domain.events import IntegrationEvent
 
 BonusEntryTypeLiteral = Literal["AWARD", "REVERSAL"]
+BonusAwardStatusLiteral = Literal["ACTIVE", "REVERSED"]
 
 
 class _FrozenDto(BaseModel):
@@ -24,6 +25,9 @@ class BonusLedgerEntryDto(_FrozenDto):
     reference_entry_id: int | None
     reason: str
     occurred_at: datetime
+    is_reversed: bool = False
+    reversal_reason: str | None = None
+    reversed_at: datetime | None = None
 
 
 class UserBonusBalanceDto(_FrozenDto):

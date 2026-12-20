@@ -10,6 +10,7 @@ from app.homework.application.commands import (
     CheckOverdueHomeworkCommandHandler,
     CreateHomeworkCommandHandler,
     DeleteHomeworkCommandHandler,
+    ReconcileActiveHomeworksCommandHandler,
     RecordHomeworkSubmissionCommandHandler,
     RescanAllHomeworksCommandHandler,
     SyncHomeworkFromQuizCommandHandler,
@@ -24,10 +25,12 @@ from app.homework.application.queries import (
     GetHomeworksPagedQueryHandler,
     GetHomeworkSubmissionStatusQueryHandler,
     GetMyHomeworkDetailQueryHandler,
+    GetQuizLessonCatalogQueryHandler,
     GetUnsubmittedHomeworkReportQueryHandler,
     GetUnsubmittedHomeworksForUserQueryHandler,
     GetUserHomeworksQueryHandler,
     GetUserHomeworkSubmissionsQueryHandler,
+    SearchQuizLessonsQueryHandler,
 )
 from app.homework.contracts import HomeworkDeadlinePort, HomeworkQueryPort
 from app.homework.domain.ports import (
@@ -227,6 +230,16 @@ class HomeworkProvider(Provider):
         )
 
     @provide(scope=Scope.REQUEST)
+    def reconcile_active_homeworks_handler(
+        self,
+        homework_repo: HomeworkRepositoryPort,
+        sync_homework: SyncHomeworkFromQuizCommandHandler,
+    ) -> ReconcileActiveHomeworksCommandHandler:
+        return ReconcileActiveHomeworksCommandHandler(
+            homework_repo, sync_homework
+        )
+
+    @provide(scope=Scope.REQUEST)
     def check_overdue_homework_handler(
         self,
         homework_repo: HomeworkRepositoryPort,
@@ -234,9 +247,15 @@ class HomeworkProvider(Provider):
         assignee_repo: HomeworkAssigneeRepositoryPort,
         exercise_repo: HomeworkExerciseRepositoryPort,
         uow: AsyncUnitOfWork,
+        sync_homework: SyncHomeworkFromQuizCommandHandler,
     ) -> CheckOverdueHomeworkCommandHandler:
         return CheckOverdueHomeworkCommandHandler(
-            homework_repo, submission_repo, assignee_repo, exercise_repo, uow
+            homework_repo,
+            submission_repo,
+            assignee_repo,
+            exercise_repo,
+            uow,
+            sync_homework=sync_homework,
         )
 
     @provide(scope=Scope.REQUEST)
@@ -325,6 +344,18 @@ class HomeworkProvider(Provider):
         return GetUnsubmittedHomeworkReportQueryHandler(
             homework_repo, submission_repo, assignee_repo, exercise_repo, user_query
         )
+
+    @provide(scope=Scope.REQUEST)
+    def search_quiz_lessons_handler(
+        self, quiz_api: QuizApiClient
+    ) -> SearchQuizLessonsQueryHandler:
+        return SearchQuizLessonsQueryHandler(quiz_api)
+
+    @provide(scope=Scope.REQUEST)
+    def get_quiz_lesson_catalog_handler(
+        self, quiz_api: QuizApiClient
+    ) -> GetQuizLessonCatalogQueryHandler:
+        return GetQuizLessonCatalogQueryHandler(quiz_api)
 
     @provide(scope=Scope.REQUEST)
     def on_homework_assigned_notification_handler(

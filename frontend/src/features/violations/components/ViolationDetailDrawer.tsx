@@ -1,5 +1,5 @@
 import { Drawer, Space, Descriptions, Avatar, Typography, Divider, Button, Tag } from 'antd';
-import { InfoCircleOutlined, UserOutlined, UndoOutlined } from '@ant-design/icons';
+import { InfoCircleOutlined, UserOutlined, UndoOutlined, CheckCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
 import {
@@ -54,15 +54,18 @@ const ViolationDetailDrawer = ({
                                     <Text strong>{userNameById[detailItem.user_id] || `User #${detailItem.user_id}`}</Text>
                                 </Space>
                             </Descriptions.Item>
-                            <Descriptions.Item label="Loại ghi nhận">
-                                <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
-                                    {getViolationEntryTypeLabel(detailItem.entry_type)}
-                                </Tag>
-                            </Descriptions.Item>
-                            <Descriptions.Item label="Trọng số">
-                                <Text strong type={detailItem.weight_delta >= 0 ? 'danger' : 'success'}>
-                                    {detailItem.weight_delta >= 0 ? `+${detailItem.weight_delta}` : detailItem.weight_delta}
-                                </Text>
+                            <Descriptions.Item label="Trạng thái">
+                                {detailItem.entry_type === 'CHARGE' ? (
+                                    detailItem.is_waived ? (
+                                        <Tag color="green" icon={<CheckCircleOutlined />}>Đã gỡ phạt</Tag>
+                                    ) : (
+                                        <Tag color="red">Đang hiệu lực</Tag>
+                                    )
+                                ) : (
+                                    <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
+                                        {getViolationEntryTypeLabel(detailItem.entry_type)}
+                                    </Tag>
+                                )}
                             </Descriptions.Item>
                             <Descriptions.Item label="Thời gian">
                                 {dayjs(detailItem.occurred_at).format('DD/MM/YYYY HH:mm')}
@@ -71,7 +74,7 @@ const ViolationDetailDrawer = ({
 
                         {balance && (
                             <>
-                                <Divider style={{ textAlign: 'left' }} className="mb-4!">Tổng hợp vi phạm</Divider>
+                                <Divider style={{ textAlign: 'left' }} className="mb-4!">Tổng hợp của thành viên</Divider>
                                 <div className="mb-6 flex flex-wrap gap-2">
                                     <Tag color="red">Đang hiệu lực: {balance.active_violation_count}</Tag>
                                     <Tag color="orange">Đã ghi nhận: {balance.total_charges}</Tag>
@@ -85,11 +88,32 @@ const ViolationDetailDrawer = ({
                             {detailItem.reason}
                         </div>
 
+                        {detailItem.is_waived && (
+                            <>
+                                <Divider style={{ textAlign: 'left' }} className="mb-4!">Thông tin gỡ phạt</Divider>
+                                <div className="bg-green-50 p-4 rounded-lg border border-green-100 text-green-800 space-y-1">
+                                    <div className="whitespace-pre-wrap">
+                                        {detailItem.waiver_reason || 'Đã được gỡ phạt'}
+                                    </div>
+                                    {detailItem.waived_at && (
+                                        <Text type="secondary" className="text-xs block">
+                                            Thời gian gỡ: {dayjs(detailItem.waived_at).format('DD/MM/YYYY HH:mm')}
+                                        </Text>
+                                    )}
+                                </div>
+                            </>
+                        )}
+
                         <Divider style={{ textAlign: 'left' }} className="mb-4!">Thông tin hệ thống</Divider>
                         <Descriptions column={1} size="small" className="text-gray-500">
-                            <Descriptions.Item label="Tham chiếu">
-                                {detailItem.reference_entry_id ?? '--'}
+                            <Descriptions.Item label="Mã bản ghi">
+                                #{detailItem.id}
                             </Descriptions.Item>
+                            {detailItem.reference_entry_id && (
+                                <Descriptions.Item label="Đối ứng cho vi phạm">
+                                    #{detailItem.reference_entry_id}
+                                </Descriptions.Item>
+                            )}
                             <Descriptions.Item label="Nguồn">
                                 {detailItem.source_type} {detailItem.source_id ?? ''}
                             </Descriptions.Item>
@@ -100,7 +124,7 @@ const ViolationDetailDrawer = ({
                     </div>
 
                     <div className="pt-4 border-t border-gray-100 flex justify-end gap-2">
-                        {canUpdate && detailItem.entry_type === 'CHARGE' && (
+                        {canUpdate && detailItem.entry_type === 'CHARGE' && !detailItem.is_waived && (
                             <Button
                                 icon={<UndoOutlined />}
                                 onClick={() => onWaive(detailItem)}

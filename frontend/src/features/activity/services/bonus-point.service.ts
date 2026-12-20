@@ -1,6 +1,7 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
 import type {
+  BonusAwardStatus,
   BonusPointBalance,
   BonusPointCreate,
   BonusPointResponse,
@@ -10,6 +11,7 @@ import type {
 export interface BonusPointListFilters {
   userId?: number;
   entryType?: 'AWARD' | 'REVERSAL';
+  status?: BonusAwardStatus;
   month?: number;
   year?: number;
   page?: number;
@@ -24,6 +26,7 @@ export const bonusPointService = {
       params: {
         user_id: filters?.userId,
         entry_type: filters?.entryType,
+        status: filters?.status,
         month: filters?.month,
         year: filters?.year,
         page: filters?.page ?? 1,

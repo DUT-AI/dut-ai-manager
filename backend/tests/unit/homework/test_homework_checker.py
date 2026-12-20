@@ -68,6 +68,9 @@ async def test_check_overdue_homework_records_event_for_unsubmitted_user(
         ],
         default_deadline=deadline_dt,
     )
+    await in_memory_exercise_repo.sync_exercises(
+        1, [make_exercise(1, "default", "Default Ex", 1)]
+    )
     await in_memory_submission_repo.add_submission(
         CodingHomeworkSubmission.create_coding(
             homework_id=1,

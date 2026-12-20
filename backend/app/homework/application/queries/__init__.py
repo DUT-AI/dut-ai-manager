@@ -24,14 +24,20 @@ from app.homework.application.queries.get_user_homework_submissions import (
 from app.homework.application.queries.get_user_homeworks import (
     GetUserHomeworksQueryHandler,
 )
+from app.homework.application.queries.search_quiz_lessons import (
+    GetQuizLessonCatalogQueryHandler,
+    SearchQuizLessonsQueryHandler,
+)
 
 __all__ = [
     "GetHomeworkDetailQueryHandler",
     "GetHomeworkSubmissionStatusQueryHandler",
     "GetHomeworksPagedQueryHandler",
     "GetMyHomeworkDetailQueryHandler",
+    "GetQuizLessonCatalogQueryHandler",
     "GetUnsubmittedHomeworkReportQueryHandler",
     "GetUnsubmittedHomeworksForUserQueryHandler",
     "GetUserHomeworkSubmissionsQueryHandler",
     "GetUserHomeworksQueryHandler",
+    "SearchQuizLessonsQueryHandler",
 ]

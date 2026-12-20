@@ -102,6 +102,8 @@ class HomeworkRepository(HomeworkRepositoryPort):
         model.title = homework.title
         model.link = homework.link
         model.slug = homework.slug
+        model.deadline = homework.deadline
+        model.selection_mode = homework.selection_mode
         model.requires_coding = homework.requires_coding
         model.requires_game = homework.requires_game
         model.last_synced_at = homework.last_synced_at

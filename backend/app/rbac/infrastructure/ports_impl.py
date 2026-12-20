@@ -125,10 +125,29 @@ class SqlRbacQueryPort(RbacQueryPort):
 
 
 class SqlRbacAssignmentPort(RbacAssignmentPort):
+    """SQL role-assignment adapter.
+
+    ``set_user_roles``/``assign_default_role`` commit on their own (used by the
+    RBAC HTTP endpoint and the worker). The ``replace_user_roles`` and
+    ``ensure_default_role`` variants skip the commit so a caller's Unit of Work
+    can persist user profile, role links and outbox events atomically.
+    """
+
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def assign_default_role(self, user_id: int) -> None:
+    async def _ensure_default_role(self, user_id: int) -> None:
+        existing_any = (
+            await self._session.scalars(
+                select(UserRoleModel.id)
+                .where(UserRoleModel.user_id == user_id)
+                .limit(1)
+            )
+        ).first()
+        if existing_any is not None:
+            # Never stack the default teammate role on custom assignments.
+            return
+
         role = (
             await self._session.scalars(
                 select(RoleModel).where(
@@ -156,9 +175,16 @@ class SqlRbacAssignmentPort(RbacAssignmentPort):
         ).first()
         if existing is None:
             self._session.add(UserRoleModel(user_id=user_id, role_id=role.id))
+        await self._session.flush()
+
+    async def assign_default_role(self, user_id: int) -> None:
+        await self._ensure_default_role(user_id)
         await self._session.commit()
 
-    async def set_user_roles(
+    async def ensure_default_role(self, user_id: int) -> None:
+        await self._ensure_default_role(user_id)
+
+    async def _replace_user_roles(
         self, user_id: int, role_ids: Sequence[int]
     ) -> None:
         desired = list(dict.fromkeys(int(rid) for rid in role_ids))
@@ -181,7 +207,18 @@ class SqlRbacAssignmentPort(RbacAssignmentPort):
         )
         for role_id in desired:
             self._session.add(UserRoleModel(user_id=user_id, role_id=role_id))
+        await self._session.flush()
+
+    async def set_user_roles(
+        self, user_id: int, role_ids: Sequence[int]
+    ) -> None:
+        await self._replace_user_roles(user_id, role_ids)
         await self._session.commit()
+
+    async def replace_user_roles(
+        self, user_id: int, role_ids: Sequence[int]
+    ) -> None:
+        await self._replace_user_roles(user_id, role_ids)
 
 
 class SqlRbacReadPort(RbacReadPort):

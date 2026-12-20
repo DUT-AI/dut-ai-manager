@@ -1,4 +1,4 @@
-"""CheckOverdueHomeworkCommandHandler — emits overdue outbox events via SSOT."""
+"""CheckOverdueHomeworkCommandHandler — pre-overdue reconciliation sync + overdue outbox events."""
 
 from __future__ import annotations
 
@@ -7,6 +7,9 @@ from zoneinfo import ZoneInfo
 
 from loguru import logger
 
+from app.homework.application.commands.sync_homework import (
+    SyncHomeworkFromQuizCommandHandler,
+)
 from app.homework.domain.constants import HOMEWORK_VIOLATION_CHECK_DELAY_DAYS
 from app.homework.domain.homework import Homework as HomeworkEntity
 from app.homework.domain.ports import (
@@ -27,20 +30,17 @@ class CheckOverdueHomeworkCommandHandler:
         assignee_repo: HomeworkAssigneeRepositoryPort,
         exercise_repo: HomeworkExerciseRepositoryPort,
         uow: AsyncUnitOfWork,
+        sync_homework: SyncHomeworkFromQuizCommandHandler | None = None,
     ) -> None:
         self._homework_repo = homework_repo
         self._submission_repo = submission_repo
         self._assignee_repo = assignee_repo
         self._exercise_repo = exercise_repo
         self._uow = uow
+        self._sync_homework = sync_homework
 
     async def execute(self, target_date: date | None = None) -> int:
-        """Scan every assignee whose deadline fell on ``target_date``.
-
-        Returns the number of overdue violations actually detected (one pending
-        ``HomeworkOverdueDetectedEvent`` each), not the number of assignments
-        scanned.
-        """
+        """Reconcile Quiz submissions first, then scan every assignee whose deadline fell on ``target_date``."""
         if target_date is None:
             now = datetime.now(UTC)
             today_vn = now.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
@@ -55,6 +55,17 @@ class CheckOverdueHomeworkCommandHandler:
             return 0
 
         hw_ids = sorted({item.homework_id for item in due_assignments})
+        if self._sync_homework is not None:
+            for hw_id in hw_ids:
+                try:
+                    await self._sync_homework.execute(
+                        hw_id, sync_submissions=True, source="worker_reconcile"
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        f"[CheckOverdueHomework] Pre-overdue sync failed for hw_id={hw_id}: {exc}"
+                    )
+
         exercises_by_hw = await self._exercise_repo.get_active_by_homework_ids(
             hw_ids
         )

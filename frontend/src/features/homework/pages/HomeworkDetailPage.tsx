@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Typography,
-  Tabs,
   Tag,
   Button,
   Space,
@@ -15,8 +14,6 @@ import {
 import {
   ArrowLeftOutlined,
   SyncOutlined,
-  CodeOutlined,
-  PlayCircleOutlined,
   ExportOutlined,
   ClockCircleOutlined,
   CalendarOutlined,
@@ -33,10 +30,10 @@ import {
   useSyncHomeworkFromQuiz,
 } from '../hooks/useHomeworks';
 import { useHomeworkSubmissionMetrics } from '../hooks/useHomeworkSubmissionMetrics';
-import type { UserSubmissionInfo } from '../types/homework.types';
+import type { StudentHomeworkDetail } from '../types/homework.types';
 import { HomeworkOverviewStats } from '../components/HomeworkOverviewStats';
 import { ExerciseCompletionStats } from '../components/ExerciseCompletionStats';
-import { UserSubmissionCategoryView } from '../components/UserSubmissionCategoryView';
+import { HomeworkStudentMatrixTable } from '../components/HomeworkStudentMatrixTable';
 import { SubmissionHistoryModal } from '../components/SubmissionHistoryModal';
 
 dayjs.extend(relativeTime);
@@ -57,10 +54,11 @@ export const HomeworkDetailPage: React.FC = () => {
   } = useHomeworkSubmissionStatus(homeworkId);
   const syncMutation = useSyncHomeworkFromQuiz();
 
-  const [historyUser, setHistoryUser] = useState<UserSubmissionInfo | null>(null);
+  const [historyStudent, setHistoryStudent] = useState<StudentHomeworkDetail | null>(null);
 
   const isLoading = isHwLoading || isStatusLoading;
-  const isOverdue = homework ? dayjs().isAfter(dayjs(homework.deadline)) : false;
+  const commonDeadline = statusData?.homework_deadline ?? homework?.deadline ?? null;
+  const isOverdue = commonDeadline ? dayjs().isAfter(dayjs(commonDeadline)) : false;
 
   const handleSync = async () => {
     if (!homeworkId) return;
@@ -74,117 +72,14 @@ export const HomeworkDetailPage: React.FC = () => {
     }
   };
 
-  const handleViewHistory = (user: UserSubmissionInfo) => {
-    setHistoryUser(user);
-  };
-
   const {
     hasCoding,
     hasGame,
-    codingStatus,
-    gameStatus,
-    codingSubmittedCount,
-    codingTotalCount,
     gameSubmittedCount,
-    gameTotalCount,
     totalSubmitted,
     totalAssigned,
     submissionPercent,
   } = useHomeworkSubmissionMetrics(homework, statusData);
-
-  // Tabs for Submissions
-  const tabItems = useMemo(() => {
-    const items = [];
-
-    if (hasCoding) {
-      items.push({
-        key: 'coding',
-        label: (
-          <span className="flex items-center gap-2 font-semibold text-sm">
-            <CodeOutlined className="text-indigo-600" />
-            Bài tập Coding
-            {codingTotalCount > 0 && (
-              <Tag color="indigo" className="m-0 text-xs px-2 py-0.2 rounded-full font-semibold">
-                {codingSubmittedCount}/{codingTotalCount}
-              </Tag>
-            )}
-          </span>
-        ),
-        children: (
-          <div className="pt-2">
-            <UserSubmissionCategoryView
-              status={codingStatus}
-              isLoading={isStatusLoading}
-              isOverdue={isOverdue}
-              onViewHistory={handleViewHistory}
-            />
-          </div>
-        ),
-      });
-    }
-
-    if (hasGame) {
-      items.push({
-        key: 'game',
-        label: (
-          <span className="flex items-center gap-2 font-semibold text-sm">
-            <PlayCircleOutlined className="text-purple-600" />
-            Quiz Game
-            {gameTotalCount > 0 && (
-              <Tag color="purple" className="m-0 text-xs px-2 py-0.2 rounded-full font-semibold">
-                {gameSubmittedCount}/{gameTotalCount}
-              </Tag>
-            )}
-          </span>
-        ),
-        children: (
-          <div className="pt-2">
-            <UserSubmissionCategoryView
-              status={gameStatus}
-              isLoading={isStatusLoading}
-              isOverdue={isOverdue}
-              onViewHistory={handleViewHistory}
-            />
-          </div>
-        ),
-      });
-    }
-
-    if (items.length === 0) {
-      items.push({
-        key: 'default',
-        label: (
-          <span className="flex items-center gap-1.5 font-semibold text-sm">
-            <CodeOutlined className="text-indigo-600" />
-            Danh sách nộp bài
-          </span>
-        ),
-        children: (
-          <div className="pt-2">
-            <UserSubmissionCategoryView
-              status={codingStatus}
-              isLoading={isStatusLoading}
-              isOverdue={isOverdue}
-              onViewHistory={handleViewHistory}
-            />
-          </div>
-        ),
-      });
-    }
-
-    return items;
-  }, [
-    hasCoding,
-    hasGame,
-    codingStatus,
-    gameStatus,
-    codingSubmittedCount,
-    codingTotalCount,
-    gameSubmittedCount,
-    gameTotalCount,
-    isStatusLoading,
-    isOverdue,
-  ]);
 
   if (isLoading && !homework) {
     return (
@@ -207,7 +102,8 @@ export const HomeworkDetailPage: React.FC = () => {
     );
   }
 
-  const deadlineObj = dayjs(homework.deadline);
+  const deadlineObj = commonDeadline ? dayjs(commonDeadline) : null;
+  const students = statusData?.students ?? [];
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 w-full space-y-6">
@@ -226,7 +122,11 @@ export const HomeworkDetailPage: React.FC = () => {
               ),
             },
             {
-              title: <span className="font-semibold text-gray-800 dark:text-gray-200 truncate max-w-[280px]">{homework.title}</span>,
+              title: (
+                <span className="font-semibold text-gray-800 dark:text-gray-200 truncate max-w-[280px]">
+                  {homework.title}
+                </span>
+              ),
             },
           ]}
         />
@@ -253,7 +153,7 @@ export const HomeworkDetailPage: React.FC = () => {
               </Title>
               {isOverdue ? (
                 <Tag color="error" icon={<WarningOutlined />} className="text-xs rounded-md font-semibold">
-                  Đã hết hạn
+                  Đã qua hạn chung
                 </Tag>
               ) : (
                 <Tag color="success" icon={<ClockCircleOutlined />} className="text-xs rounded-md font-semibold">
@@ -263,10 +163,12 @@ export const HomeworkDetailPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400 flex-wrap pt-1">
-              <span className="flex items-center gap-1.5">
-                <CalendarOutlined className="text-indigo-500" />
-                <b>Hạn nộp:</b> {deadlineObj.format('DD/MM/YYYY HH:mm')} ({deadlineObj.fromNow()})
-              </span>
+              {deadlineObj && (
+                <span className="flex items-center gap-1.5">
+                  <CalendarOutlined className="text-indigo-500" />
+                  <b>Hạn nộp chung:</b> {deadlineObj.format('DD/MM/YYYY HH:mm')} ({deadlineObj.fromNow()})
+                </span>
+              )}
               {homework.slug && (
                 <span className="font-mono text-gray-400">
                   Slug: {homework.slug}
@@ -318,21 +220,38 @@ export const HomeworkDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Submissions Tabs Section */}
-      <Card className="rounded-2xl border border-gray-100 dark:border-zinc-700 shadow-xs bg-white dark:bg-zinc-800">
-        <Tabs
-          defaultActiveKey={hasCoding ? 'coding' : 'game'}
-          items={tabItems}
-          className="homework-detail-tabs"
+      {/* Unified Student Matrix Section */}
+      <Card
+        title={
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="font-bold text-base text-gray-900 dark:text-gray-100">
+              Ma trận theo dõi học viên ({students.length})
+            </span>
+            <Text type="secondary" className="text-xs font-normal">
+              Nhấn vào dòng học viên để xem lịch sử nộp bài theo hạn cá nhân
+            </Text>
+          </div>
+        }
+        className="rounded-2xl border border-gray-100 dark:border-zinc-700 shadow-xs bg-white dark:bg-zinc-800"
+      >
+        <HomeworkStudentMatrixTable
+          students={students}
+          requiresCoding={hasCoding}
+          requiresGame={hasGame}
+          isLoading={isStatusLoading}
+          onSelectStudent={setHistoryStudent}
         />
       </Card>
 
-      {/* Submission History Modal for Individual Student */}
+      {/* Submission History Modal for Individual Student (evaluated against personal deadline) */}
       <SubmissionHistoryModal
         homeworkId={homeworkId}
-        user={historyUser}
-        open={!!historyUser}
-        onClose={() => setHistoryUser(null)}
+        user={historyStudent}
+        personalDeadline={historyStudent?.deadline ?? commonDeadline}
+        isDeadlineExtended={Boolean(historyStudent?.is_deadline_extended)}
+        commonDeadline={commonDeadline}
+        open={!!historyStudent}
+        onClose={() => setHistoryStudent(null)}
         allExercises={statusData?.coding_exercises}
       />
     </div>

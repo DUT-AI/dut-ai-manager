@@ -9,6 +9,7 @@ from app.core.principal import AuthPrincipal
 from app.shared.domain.events import IntegrationEvent
 
 ViolationEntryTypeLiteral = Literal["CHARGE", "WAIVER"]
+ViolationChargeStatusLiteral = Literal["ACTIVE", "WAIVED"]
 
 
 class _FrozenDto(BaseModel):
@@ -25,6 +26,9 @@ class ViolationLedgerEntryDto(_FrozenDto):
     source_id: str | None
     reason: str
     occurred_at: datetime
+    is_waived: bool = False
+    waiver_reason: str | None = None
+    waived_at: datetime | None = None
 
 
 class UserViolationBalanceDto(_FrozenDto):
@@ -32,6 +36,13 @@ class UserViolationBalanceDto(_FrozenDto):
     active_violation_count: int
     total_charges: int
     total_waivers: int
+
+
+class ViolationSummaryDto(_FrozenDto):
+    active_violation_count: int
+    total_charges: int
+    total_waivers: int
+    affected_users_count: int
 
 
 class ViolationQueryPort(Protocol):

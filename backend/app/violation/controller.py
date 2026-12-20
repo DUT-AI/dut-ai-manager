@@ -23,11 +23,14 @@ from app.violation.application.dtos import (
 )
 from app.violation.application.queries import (
     GetUserViolationBalanceQueryHandler,
+    GetViolationSummaryQueryHandler,
     ListViolationsQueryHandler,
 )
 from app.violation.contracts import (
     UserViolationBalanceDto,
+    ViolationChargeStatusLiteral,
     ViolationLedgerEntryDto,
+    ViolationSummaryDto,
 )
 from app.violation.domain.constants import ViolationEntryType
 from app.violation.schemas import (
@@ -49,13 +52,15 @@ async def list_violations(
     pagination: Annotated[PaginationParams, Depends()],
     user_id: int | None = None,
     entry_type: ViolationEntryType | None = None,
+    status: ViolationChargeStatusLiteral | None = None,
     month: int | None = None,
     year: int | None = None,
 ):
-    """Lấy danh sách bút toán sổ cái vi phạm phân trang."""
+    """Lấy danh sách vi phạm phân trang."""
     items, total = await handler.execute(
         user_id=user_id,
         entry_type=entry_type,
+        status=status,
         month=month,
         year=year,
         page=pagination.page,
@@ -66,8 +71,31 @@ async def list_violations(
     )
     return ApiResponse.success(
         data=items,
-        message="Lấy danh sách sổ cái vi phạm thành công",
+        message="Lấy danh sách vi phạm thành công",
         pagination=meta,
+    )
+
+
+@router.get("/summary", response_model=ApiResponse[ViolationSummaryDto])
+@inject
+async def get_violation_summary(
+    handler: FromDishka[GetViolationSummaryQueryHandler],
+    _current_user: Annotated[
+        CurrentUser, hasPermission(ViolationPermission.READ)
+    ],
+    user_id: int | None = None,
+    month: int | None = None,
+    year: int | None = None,
+):
+    """Lấy thống kê tổng hợp vi phạm theo bộ lọc hiện tại."""
+    summary = await handler.execute(
+        user_id=user_id,
+        month=month,
+        year=year,
+    )
+    return ApiResponse.success(
+        data=summary,
+        message="Lấy thống kê vi phạm thành công",
     )
 
 

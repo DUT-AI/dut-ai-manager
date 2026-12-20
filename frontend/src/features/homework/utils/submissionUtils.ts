@@ -80,7 +80,7 @@ export function normalizeSubmission(raw: SubmissionHistoryItem): NormalizedSubmi
     score,
     attemptNumber: raw.attempt_number || 1,
     submittedAt: raw.submitted_at || '',
-    isPassed: raw.is_passed ?? (score !== null ? score >= 5 : true),
+    isPassed: Boolean(raw.is_passed),
     source,
     filename,
     correctCount,

@@ -1,4 +1,4 @@
-"""RecordSubmissionCommandHandler — append-only idempotent webhook ingestion."""
+"""RecordSubmissionCommandHandler — append-only idempotent webhook ingestion with SSOT is_passed."""
 
 from __future__ import annotations
 
@@ -9,6 +9,10 @@ from loguru import logger
 from app.homework.application.dtos import (
     HomeworkSubmissionWebhookIn,
     HomeworkWebhookResponse,
+)
+from app.homework.domain.evaluation_rules import (
+    evaluate_coding_submission_passed,
+    evaluate_game_submission_passed,
 )
 from app.homework.domain.homework import Homework
 from app.homework.domain.ports import (
@@ -70,7 +74,8 @@ class RecordHomeworkSubmissionCommandHandler:
                 exercise_title,
                 score,
                 attempt_number,
-            ) = self._normalize_payload(payload)
+                computed_is_passed,
+            ) = self._normalize_and_evaluate(payload)
             typed_details = self._typed_details(raw_details, payload.type)
 
             existing = await self._submission_repo.find_submission_match(
@@ -85,7 +90,7 @@ class RecordHomeworkSubmissionCommandHandler:
                 saved = await self._submission_repo.update_submission(
                     existing,
                     submitted_at=submitted_at,
-                    is_passed=payload.is_passed,
+                    is_passed=computed_is_passed,
                     exercise_id=exercise_id,
                     external_submission_id=ext_id,
                     exercise_title=exercise_title,
@@ -104,6 +109,7 @@ class RecordHomeworkSubmissionCommandHandler:
                     exercise_title,
                     score,
                     attempt_number,
+                    computed_is_passed,
                 )
                 saved = await self._submission_repo.add_submission(submission)
                 status = "recorded"
@@ -140,7 +146,7 @@ class RecordHomeworkSubmissionCommandHandler:
         return homework
 
     @staticmethod
-    def _normalize_payload(
+    def _normalize_and_evaluate(
         payload: HomeworkSubmissionWebhookIn,
     ) -> tuple[
         dict[str, Any],
@@ -149,6 +155,7 @@ class RecordHomeworkSubmissionCommandHandler:
         str | None,
         float | None,
         int,
+        bool,
     ]:
         raw_details = (
             payload.details.model_dump(exclude_none=True)
@@ -170,29 +177,57 @@ class RecordHomeworkSubmissionCommandHandler:
         )
         if payload.original_filename:
             raw_details["original_filename"] = payload.original_filename
+        if payload.grading_status:
+            raw_details["grading_status"] = payload.grading_status
+            raw_details.setdefault("status", payload.grading_status)
+        if payload.score_details is not None:
+            raw_details["score_details"] = payload.score_details
 
         exercise_id = payload.exercise_id or raw_details.get("exercise_id")
         exercise_title = payload.exercise_title or raw_details.get(
             "exercise_title"
         )
-        score = (
+        score_raw = (
             payload.score
             if payload.score is not None
             else raw_details.get("score") or raw_details.get("final_score")
         )
+        score = float(score_raw) if score_raw is not None else None
         attempt_number = (
             payload.attempt_number
             or raw_details.get("attempt_number")
             or raw_details.get("attempt_count", 1)
         )
         raw_details.setdefault("source", "webhook")
+
+        if payload.type == SubmissionType.GAME:
+            raw_lives = raw_details.get("remaining_lives")
+            computed_is_passed = evaluate_game_submission_passed(
+                is_completed=bool(raw_details.get("is_completed", False)),
+                answered_count=int(raw_details.get("answered_count") or 0),
+                total_questions=int(raw_details.get("total_questions") or 0),
+                is_game_over=bool(raw_details.get("is_game_over", False)),
+                remaining_lives=int(raw_lives) if raw_lives is not None else None,
+            )
+        else:
+            grading_status = (
+                payload.grading_status
+                or raw_details.get("grading_status")
+                or raw_details.get("status")
+            )
+            computed_is_passed = evaluate_coding_submission_passed(
+                str(grading_status) if grading_status is not None else None,
+                score,
+            )
+
         return (
             raw_details,
             ext_id,
             str(exercise_id) if exercise_id else None,
             str(exercise_title) if exercise_title else None,
-            float(score) if score is not None else None,
+            score,
             int(attempt_number) if attempt_number else 1,
+            computed_is_passed,
         )
 
     @staticmethod
@@ -213,6 +248,7 @@ class RecordHomeworkSubmissionCommandHandler:
         exercise_title: str | None,
         score: float | None,
         attempt_number: int,
+        computed_is_passed: bool,
     ) -> HomeworkSubmission:
         if payload.type == SubmissionType.GAME:
             details = GameSubmissionDetails(**raw_details)
@@ -223,7 +259,7 @@ class RecordHomeworkSubmissionCommandHandler:
                 submitted_at=payload.submitted_at,
                 score=score,
                 attempt_number=attempt_number,
-                is_passed=payload.is_passed,
+                is_passed=computed_is_passed,
                 details=details,
             )
         details = CodingSubmissionDetails(**raw_details)
@@ -239,7 +275,7 @@ class RecordHomeworkSubmissionCommandHandler:
             exercise_title=exercise_title,
             score=score,
             attempt_number=attempt_number,
-            is_passed=payload.is_passed,
+            is_passed=computed_is_passed,
             details=details,
         )
 

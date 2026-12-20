@@ -20,6 +20,7 @@ from app.homework.domain.ports import (
 )
 from app.homework.domain.submission import HomeworkSubmission
 from app.homework.domain.value_objects import CompletionStatus
+from app.shared.domain.datetime_types import ensure_utc
 from app.user.contracts import UserQueryPort
 
 
@@ -64,14 +65,17 @@ class GetHomeworkSubmissionStatusQueryHandler:
             subs_by_user.setdefault(sub.user_id, []).append(sub)
 
         now = datetime.now(UTC)
+        common_deadline = ensure_utc(homework.deadline)
         students: list[StudentHomeworkDetailDTO] = []
         total_completed = 0
         for assignee in assignees:
             user = users.get(assignee.user_id)
+            personal_deadline = ensure_utc(assignee.deadline)
+            is_extended = personal_deadline > common_deadline
             evaluation = homework.evaluate_submissions(
                 subs_by_user.get(assignee.user_id, []),
                 required_exercises=active_exercises,
-                deadline=assignee.deadline,
+                deadline=personal_deadline,
                 reference_time=now,
             )
             if evaluation.completion_status == CompletionStatus.COMPLETED:
@@ -91,15 +95,31 @@ class GetHomeworkSubmissionStatusQueryHandler:
                 )
                 for ex in evaluation.coding_exercises
             ]
+            passed_ts = [
+                ex.first_passed_at
+                for ex in evaluation.coding_exercises
+                if ex.first_passed_at is not None
+            ]
+            coding_submitted_at = (
+                _iso_or_none(max(passed_ts))
+                if evaluation.coding_submitted and passed_ts
+                else None
+            )
             students.append(
                 StudentHomeworkDetailDTO(
                     user_id=assignee.user_id,
                     name=user.name if user else None,
                     avatar_url=user.avatar_url if user else None,
+                    completion_status=evaluation.completion_status,
+                    timeliness_status=evaluation.timeliness_status,
+                    completed_at=evaluation.completed_at,
+                    deadline=personal_deadline,
+                    is_deadline_extended=is_extended,
                     total_coding_required=evaluation.total_coding_required,
                     total_coding_completed=evaluation.total_coding_completed,
                     coding_status=evaluation.coding_status,
                     coding_is_late=evaluation.coding_is_late,
+                    coding_submitted_at=coding_submitted_at,
                     coding_exercises=student_exercises,
                     game_is_submitted=evaluation.game_submitted,
                     game_is_late=evaluation.game_is_late,
@@ -122,6 +142,7 @@ class GetHomeworkSubmissionStatusQueryHandler:
         )
         coding_status, game_status = self._categorize_submissions(students)
         return HomeworkSubmissionStatusResponse(
+            homework_deadline=common_deadline,
             coding=coding_status,
             game=game_status,
             total_completed_count=total_completed,
@@ -176,14 +197,17 @@ class GetHomeworkSubmissionStatusQueryHandler:
                 name=s.name,
                 avatar_url=s.avatar_url,
                 is_late=s.coding_is_late if s.coding_status == "COMPLETED" else False,
+                submitted_at=s.coding_submitted_at,
                 total_coding_required=s.total_coding_required,
                 total_coding_completed=s.total_coding_completed,
                 coding_status=s.coding_status,
                 coding_exercises=s.coding_exercises,
             )
-            (coding_submitted if s.coding_status == "COMPLETED" else coding_not_submitted).append(
-                user_info
-            )
+            (
+                coding_submitted
+                if s.coding_status == "COMPLETED"
+                else coding_not_submitted
+            ).append(user_info)
             if s.game_is_submitted:
                 game_submitted.append(
                     UserSubmissionInfo(

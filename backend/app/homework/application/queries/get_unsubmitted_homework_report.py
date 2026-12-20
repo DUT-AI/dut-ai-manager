@@ -1,4 +1,4 @@
-"""GetUnsubmittedHomeworkReportQueryHandler — per active user unsubmitted count."""
+"""GetUnsubmittedHomeworkReportQueryHandler — batch SQL (zero N+1) with assigned_count."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from app.homework.domain.ports import (
     HomeworkSubmissionRepositoryPort,
 )
 from app.homework.domain.value_objects import CompletionStatus
+from app.shared.domain.datetime_types import ensure_utc
 from app.shared.domain.value_objects import UserRef
 from app.user.contracts import UserQueryPort
 
@@ -38,38 +39,36 @@ class GetUnsubmittedHomeworkReportQueryHandler:
         users = await self._user_query.get_summaries_by_ids(active_user_ids)
         now = datetime.now(UTC)
         all_homeworks = await self._homework_repo.get_all()
+        hw_by_id = {hw.id: hw for hw in all_homeworks if hw.id is not None}
+        all_hw_ids = list(hw_by_id.keys())
         all_submissions = await self._submission_repo.get_all_submissions()
-        all_hw_ids = [hw.id for hw in all_homeworks if hw.id is not None]
         exercises_by_hw = await self._exercise_repo.get_active_by_homework_ids(
             all_hw_ids
         )
+        assignees_by_user = await self._assignee_repo.get_all_assignees_grouped()
+
         subs_map: dict[tuple[int, int], list] = {}
         for sub in all_submissions:
             subs_map.setdefault((sub.homework_id, sub.user_id), []).append(sub)
+
         reports: list[HomeworkReportResponse] = []
         for uid in active_user_ids:
             user = users.get(uid)
             if user is None:
                 continue
+            user_assignments = [
+                a for a in assignees_by_user.get(uid, []) if a.homework_id in hw_by_id
+            ]
+            assigned_count = len(user_assignments)
             unsubmitted_count = 0
-            assigned_hw_ids = await self._assignee_repo.get_assigned_homework_ids(
-                uid
-            )
-            assigned_set = set(assigned_hw_ids)
-            user_deadlines = (
-                await self._assignee_repo.get_user_deadlines_for_homeworks(
-                    assigned_hw_ids, uid
-                )
-                if assigned_hw_ids
-                else {}
-            )
-            for hw in all_homeworks:
-                if hw.id is None or hw.id not in assigned_set:
-                    continue
+            for assignment in user_assignments:
+                hw = hw_by_id[assignment.homework_id]
                 evaluation = hw.evaluate_submissions(
-                    subs_map.get((hw.id, uid), []),
-                    required_exercises=exercises_by_hw.get(hw.id, []),
-                    deadline=user_deadlines.get(hw.id),
+                    subs_map.get((assignment.homework_id, uid), []),
+                    required_exercises=exercises_by_hw.get(
+                        assignment.homework_id, []
+                    ),
+                    deadline=ensure_utc(assignment.deadline),
                     reference_time=now,
                 )
                 if evaluation.completion_status != CompletionStatus.COMPLETED:
@@ -83,10 +82,11 @@ class GetUnsubmittedHomeworkReportQueryHandler:
                         email=user.email,
                         avatar_url=user.avatar_url,
                     ),
+                    assigned_count=assigned_count,
                     unsubmitted_count=unsubmitted_count,
                 )
             )
-        reports.sort(key=lambda r: r.unsubmitted_count, reverse=True)
+        reports.sort(key=lambda r: (r.unsubmitted_count, r.assigned_count), reverse=True)
         return reports
 
 

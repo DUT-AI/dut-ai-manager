@@ -102,8 +102,9 @@ class CodingSubmissionDetails(BaseModel):
 
     submission_id: str | None = None
     original_filename: str | None = None
+    grading_status: str | None = None
     status: str | None = None
-    score_details: list[CodingScoreDetail] | None = None
+    score_details: list[CodingScoreDetail] | str | None = None
     source: str = "webhook"
 
 
@@ -113,7 +114,11 @@ class GameSubmissionDetails(BaseModel):
     session_id: str | None = None
     final_score: float | None = None
     gold: int = 0
+    is_completed: bool = False
+    answered_count: int = 0
     total_questions: int = 0
     correct_count: int = 0
+    is_game_over: bool = False
+    remaining_lives: int | None = None
     attempt_count: int = 1
     source: str = "webhook"

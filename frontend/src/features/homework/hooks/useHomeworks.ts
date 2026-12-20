@@ -14,6 +14,27 @@ const homeworkKeys = {
   all: ['homeworks'] as const,
   detail: (id: number) => ['homeworks', id] as const,
   myDetail: (id: number) => ['homeworks', 'me-detail', id] as const,
+  quizLessons: (search: string) => ['homeworks', 'quiz-lessons', search] as const,
+  quizCatalog: (slug: string) => ['homeworks', 'quiz-catalog', slug] as const,
+};
+
+export const useQuizLessons = (search: string, enabled = true) => {
+  return useQuery({
+    queryKey: homeworkKeys.quizLessons(search.trim()),
+    queryFn: () => homeworkService.searchQuizLessons(search, 30),
+    enabled,
+    staleTime: 60 * 1000,
+  });
+};
+
+export const useQuizLessonCatalog = (slug: string | null | undefined, enabled = true) => {
+  const normalizedSlug = slug?.trim() ?? '';
+  return useQuery({
+    queryKey: homeworkKeys.quizCatalog(normalizedSlug),
+    queryFn: () => homeworkService.getQuizLessonCatalog(normalizedSlug),
+    enabled: enabled && normalizedSlug.length > 0,
+    staleTime: 60 * 1000,
+  });
 };
 
 const EMPTY_STATS: MyHomeworksStats = {

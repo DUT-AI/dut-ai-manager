@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import bindparam, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.user.application.dtos import (
@@ -33,7 +33,13 @@ def _summary_from_row(row: Any) -> UserSummaryDto:
     )
 
 
-def _response_from_model(model: UserModel) -> UserResponseDto:
+def _response_from_model(
+    model: UserModel,
+    *,
+    role_ids: Sequence[int] = (),
+    role_names: Sequence[str] = (),
+    permissions: Sequence[str] = (),
+) -> UserResponseDto:
     return UserResponseDto(
         id=model.id,
         name=model.name,
@@ -44,10 +50,61 @@ def _response_from_model(model: UserModel) -> UserResponseDto:
         timezone=model.timezone,
         avatar_url=model.avatar_url,
         zalo_bot_id=model.zalo_bot_id,
+        role_ids=list(role_ids),
+        role_names=list(role_names),
+        permissions=list(permissions),
         check_in_card_code_configured=bool(model.check_in_card_code),
         created_at=model.created_at,
         updated_at=model.updated_at,
     )
+
+
+async def _load_roles_for_users(
+    session: AsyncSession, user_ids: Sequence[int]
+) -> dict[int, tuple[list[int], list[str]]]:
+    """Batch-load role ids/names from the RBAC junction table (read-only)."""
+    if not user_ids:
+        return {}
+    ids = list(dict.fromkeys(int(uid) for uid in user_ids))
+    stmt = text(
+        "SELECT ur.user_id AS user_id, r.id AS role_id, r.name AS role_name "
+        "FROM user_roles ur "
+        "JOIN roles r ON r.id = ur.role_id "
+        "WHERE ur.user_id IN :user_ids "
+        "ORDER BY r.id ASC"
+    ).bindparams(bindparam("user_ids", expanding=True))
+    rows = (await session.execute(stmt, {"user_ids": ids})).all()
+    result: dict[int, tuple[list[int], list[str]]] = {
+        uid: ([], []) for uid in ids
+    }
+    for row in rows:
+        role_ids, role_names = result[int(row.user_id)]
+        role_ids.append(int(row.role_id))
+        role_names.append(str(row.role_name))
+    return result
+
+
+async def _load_permissions_for_users(
+    session: AsyncSession, user_ids: Sequence[int]
+) -> dict[int, list[str]]:
+    """Batch-load effective permission names granted through RBAC roles."""
+    if not user_ids:
+        return {}
+    ids = list(dict.fromkeys(int(uid) for uid in user_ids))
+    stmt = text(
+        "SELECT DISTINCT ur.user_id AS user_id, p.name AS permission_name "
+        "FROM user_roles ur "
+        "JOIN role_permissions rp "
+        "ON rp.role_id = ur.role_id AND rp.is_deleted = false "
+        "JOIN permissions p ON p.id = rp.permission_id "
+        "WHERE ur.user_id IN :user_ids "
+        "ORDER BY p.name ASC"
+    ).bindparams(bindparam("user_ids", expanding=True))
+    rows = (await session.execute(stmt, {"user_ids": ids})).all()
+    result: dict[int, list[str]] = {uid: [] for uid in ids}
+    for row in rows:
+        result[int(row.user_id)].append(str(row.permission_name))
+    return result
 
 
 class SqlUserQueryPort(UserQueryPort, UserReadPort):
@@ -244,14 +301,44 @@ class SqlUserQueryPort(UserQueryPort, UserReadPort):
             .limit(page_size)
         )
         models = (await self.session.scalars(stmt)).all()
-        return [_response_from_model(model) for model in models], int(total)
+        if not models:
+            return [], int(total)
+        user_ids = [int(model.id) for model in models]
+        roles_map = await _load_roles_for_users(self.session, user_ids)
+        permissions_map = await _load_permissions_for_users(
+            self.session, user_ids
+        )
+        responses = []
+        for model in models:
+            role_ids, role_names = roles_map.get(int(model.id), ([], []))
+            responses.append(
+                _response_from_model(
+                    model,
+                    role_ids=role_ids,
+                    role_names=role_names,
+                    permissions=permissions_map.get(int(model.id), []),
+                )
+            )
+        return responses, int(total)
 
     async def get_user_detail(self, user_id: int) -> UserResponseDto | None:
         stmt = select(UserModel).where(
             UserModel.id == user_id, UserModel.is_deleted.is_(False)
         )
         model = (await self.session.scalars(stmt)).first()
-        return _response_from_model(model) if model else None
+        if model is None:
+            return None
+        roles_map = await _load_roles_for_users(self.session, [int(model.id)])
+        permissions_map = await _load_permissions_for_users(
+            self.session, [int(model.id)]
+        )
+        role_ids, role_names = roles_map.get(int(model.id), ([], []))
+        return _response_from_model(
+            model,
+            role_ids=role_ids,
+            role_names=role_names,
+            permissions=permissions_map.get(int(model.id), []),
+        )
 
     async def list_options(self) -> list[UserOptionDto]:
         stmt = (

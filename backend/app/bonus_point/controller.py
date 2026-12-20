@@ -22,6 +22,7 @@ from app.bonus_point.application.queries import (
     ListBonusPointsQueryHandler,
 )
 from app.bonus_point.contracts import (
+    BonusAwardStatusLiteral,
     BonusLedgerEntryDto,
     UserBonusBalanceDto,
 )
@@ -44,6 +45,7 @@ async def list_bonus_points(
     pagination: Annotated[PaginationParams, Depends()],
     user_id: int | None = None,
     entry_type: BonusEntryType | None = None,
+    status: BonusAwardStatusLiteral | None = None,
     month: int | None = None,
     year: int | None = None,
 ):
@@ -51,6 +53,7 @@ async def list_bonus_points(
     items, total = await handler.execute(
         user_id=user_id,
         entry_type=entry_type,
+        status=status,
         month=month,
         year=year,
         page=pagination.page,

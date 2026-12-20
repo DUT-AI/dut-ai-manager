@@ -29,6 +29,7 @@ from app.user.application.user_import_parser import UserImportParser
 from app.user.contracts import (
     UserMonthlyStatsPort,
     UserQueryPort,
+    UserRoleAssignmentPort,
     UserZaloLinkPort,
 )
 from app.user.infrastructure.avatar_storage import MinioAvatarStorageAdapter
@@ -104,13 +105,27 @@ class UserProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def create_user_handler(
-        self, repository: UserRepositoryPort, uow: AsyncUnitOfWork
+        self,
+        repository: UserRepositoryPort,
+        uow: AsyncUnitOfWork,
+        role_assignment: UserRoleAssignmentPort,
+        read_port: UserReadPort,
     ) -> CreateUserCommandHandler:
-        return CreateUserCommandHandler(repository, uow)
+        return CreateUserCommandHandler(
+            repository, uow, role_assignment, read_port
+        )
 
     @provide(scope=Scope.REQUEST)
-    def update_user_handler(self, repository: UserRepositoryPort, uow: AsyncUnitOfWork) -> UpdateUserCommandHandler:
-        return UpdateUserCommandHandler(repository, uow)
+    def update_user_handler(
+        self,
+        repository: UserRepositoryPort,
+        uow: AsyncUnitOfWork,
+        role_assignment: UserRoleAssignmentPort,
+        read_port: UserReadPort,
+    ) -> UpdateUserCommandHandler:
+        return UpdateUserCommandHandler(
+            repository, uow, role_assignment, read_port
+        )
 
     @provide(scope=Scope.REQUEST)
     def update_me_handler(self, repository: UserRepositoryPort, uow: AsyncUnitOfWork) -> UpdateMeCommandHandler:

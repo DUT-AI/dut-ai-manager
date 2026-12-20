@@ -57,6 +57,20 @@ class UserMonthlyStatsPort(Protocol):
     ) -> None: ...
 
 
+class UserRoleAssignmentPort(Protocol):
+    """Non-committing role mutations staged inside a ``user`` Unit of Work.
+
+    Implemented by the ``rbac`` module so the ``user`` module can persist
+    role assignments atomically without importing ``rbac`` internals.
+    """
+
+    async def replace_user_roles(
+        self, user_id: int, role_ids: Sequence[int]
+    ) -> None: ...
+
+    async def ensure_default_role(self, user_id: int) -> None: ...
+
+
 class UserQueryPort(Protocol):
     async def get_summary(self, user_id: int) -> UserSummaryDto | None: ...
 

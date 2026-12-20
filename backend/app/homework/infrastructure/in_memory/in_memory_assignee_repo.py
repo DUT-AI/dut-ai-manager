@@ -68,6 +68,7 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         assignee_ids: list[int] | None,
         default_deadline: datetime | None = None,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         if assignee_ids is None:
             return
@@ -88,7 +89,6 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         clean_dl = self._resolve_clean_deadline(
             homework_id, added_uids, default_deadline, current_assignees
         )
-
         for uid in new_uids:
             if uid in current_assignees:
                 if default_deadline is not None:
@@ -123,6 +123,7 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         user_ids: set[int] | list[int],
         deadline: datetime,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         clean_deadline = ensure_utc(deadline)
         for uid in user_ids:
@@ -192,6 +193,14 @@ class InMemoryHomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         self, homework_id: int
     ) -> list[HomeworkAssignee]:
         return await self.get_by_homework(homework_id)
+
+    async def get_all_assignees_grouped(self) -> dict[int, list[HomeworkAssignee]]:
+        grouped: dict[int, list[HomeworkAssignee]] = {}
+        for (hid, uid), dl in self._assignees.items():
+            grouped.setdefault(uid, []).append(
+                HomeworkAssignee(homework_id=hid, user_id=uid, deadline=dl)
+            )
+        return grouped
 
     async def get_assignee(
         self, homework_id: int, user_id: int

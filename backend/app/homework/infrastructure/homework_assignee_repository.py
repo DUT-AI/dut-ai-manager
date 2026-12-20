@@ -35,6 +35,7 @@ class HomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         assignee_ids: list[int] | None,
         default_deadline: datetime | None = None,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         if assignee_ids is None:
             return
@@ -60,7 +61,8 @@ class HomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
             if current is not None:
                 if default_deadline is not None:
                     target_dl = ensure_utc(default_deadline)
-                    if force_override or target_dl > ensure_utc(current.deadline):
+                    current_dl = ensure_utc(current.deadline)
+                    if force_override or target_dl > current_dl:
                         current.deadline = target_dl
             else:
                 assert clean_dl is not None
@@ -98,6 +100,7 @@ class HomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         user_ids: set[int] | list[int],
         deadline: datetime,
         force_override: bool = False,
+        previous_common_deadline: datetime | None = None,
     ) -> None:
         clean_deadline = ensure_utc(deadline)
         ids = set(user_ids)
@@ -115,7 +118,8 @@ class HomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         for uid in ids:
             if uid in existing:
                 current = existing[uid]
-                if force_override or clean_deadline > ensure_utc(current.deadline):
+                current_dl = ensure_utc(current.deadline)
+                if force_override or clean_deadline > current_dl:
                     current.deadline = clean_deadline
             else:
                 self.session.add(
@@ -165,6 +169,17 @@ class HomeworkAssigneeRepository(HomeworkAssigneeRepositoryPort):
         self, homework_id: int
     ) -> list[HomeworkAssignee]:
         return await self.get_by_homework(homework_id)
+
+    async def get_all_assignees_grouped(self) -> dict[int, list[HomeworkAssignee]]:
+        models = (
+            await self.session.scalars(
+                select(HomeworkAssigneeModel).order_by(HomeworkAssigneeModel.id.asc())
+            )
+        ).all()
+        grouped: dict[int, list[HomeworkAssignee]] = {}
+        for model in models:
+            grouped.setdefault(model.user_id, []).append(model.to_entity())
+        return grouped
 
     async def get_assignee(
         self, homework_id: int, user_id: int

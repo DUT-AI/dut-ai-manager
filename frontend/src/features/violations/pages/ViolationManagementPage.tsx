@@ -1,16 +1,25 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, Space, Form, Modal, Input, message, Typography, Grid, Tag, Segmented } from 'antd';
-import { PlusOutlined, WarningOutlined, UndoOutlined, BarChartOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { Button, Card, Space, Form, Modal, Input, message, Typography, Grid, Segmented } from 'antd';
+import {
+    PlusOutlined,
+    WarningOutlined,
+    UndoOutlined,
+    AuditOutlined,
+    UnorderedListOutlined,
+} from '@ant-design/icons';
 import {
     useViolations,
     useCreateViolation,
     useWaiveViolation,
     useBulkWaiveViolations,
-    useViolationBalance,
 } from '../hooks/useViolations';
 import { useAuth } from '@/features/auth';
 import { ViolationPermission } from '@/features/rbac/types/rbac.types';
-import type { ViolationResponse, ViolationCreate } from '@/features/violations/types/violation.types';
+import type {
+    ViolationResponse,
+    ViolationCreate,
+    ViolationChargeStatus,
+} from '@/features/violations/types/violation.types';
 import { useUserOptions } from '@/features/users';
 import dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
@@ -20,8 +29,7 @@ import ViolationTable from '../components/ViolationTable';
 import ViolationMobileList from '../components/ViolationMobileList';
 import ViolationFormModal from '../components/ViolationFormModal';
 import ViolationDetailDrawer from '../components/ViolationDetailDrawer';
-import { useTablePagination, useViewMode, type LedgerViewMode } from '@/hooks';
-import { LedgerSummaryView } from '@/features/academic-report';
+import { useTablePagination } from '@/hooks';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -31,17 +39,17 @@ const containerVariants: Variants = {
     visible: {
         opacity: 1,
         transition: {
-            staggerChildren: 0.1
+            staggerChildren: 0.08
         }
     }
 };
 
 const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
+    hidden: { opacity: 0, y: 16 },
     visible: {
         opacity: 1,
         y: 0,
-        transition: { duration: 0.4, ease: "easeOut" }
+        transition: { duration: 0.35, ease: "easeOut" }
     }
 };
 
@@ -50,11 +58,21 @@ const ViolationManagementPage = () => {
     const screens = Grid.useBreakpoint();
 
     const { page, pageSize, resetPage, getPaginationProps } = useTablePagination();
-    const { viewMode, setViewMode, isSummary } = useViewMode();
 
+    const [viewMode, setViewMode] = useState<'violations' | 'ledger'>('violations');
     const [filterUserId, setFilterUserId] = useState<number | undefined>(undefined);
     const [filterDate, setFilterDate] = useState<dayjs.Dayjs | null>(null);
+    const [filterStatus, setFilterStatus] = useState<ViolationChargeStatus | undefined>(undefined);
     const [filterEntryType, setFilterEntryType] = useState<'CHARGE' | 'WAIVER' | undefined>(undefined);
+
+    const month = filterDate ? filterDate.month() + 1 : undefined;
+    const year = filterDate ? filterDate.year() : undefined;
+
+    const handleViewModeChange = (mode: 'violations' | 'ledger') => {
+        setViewMode(mode);
+        setSelectedRowKeys([]);
+        resetPage();
+    };
 
     const handleFilterUserChange = (userId: number | undefined) => {
         setFilterUserId(userId);
@@ -63,6 +81,12 @@ const ViolationManagementPage = () => {
 
     const handleFilterDateChange = (date: dayjs.Dayjs | null) => {
         setFilterDate(date);
+        resetPage();
+    };
+
+    const handleFilterStatusChange = (status: ViolationChargeStatus | undefined) => {
+        setFilterStatus(status);
+        setSelectedRowKeys([]);
         resetPage();
     };
 
@@ -75,12 +99,14 @@ const ViolationManagementPage = () => {
         page,
         pageSize,
         userId: filterUserId,
-        entryType: filterEntryType,
-        month: filterDate ? filterDate.month() + 1 : undefined,
-        year: filterDate ? filterDate.year() : undefined,
+        entryType: viewMode === 'violations' ? 'CHARGE' : filterEntryType,
+        status: viewMode === 'violations' ? filterStatus : undefined,
+        month,
+        year,
     });
     const violations = violationsResult?.data ?? [];
     const paginationMeta = violationsResult?.pagination;
+
 
     const { data: users = [] } = useUserOptions();
     const userNameById = useMemo(() => {
@@ -90,8 +116,6 @@ const ViolationManagementPage = () => {
         });
         return map;
     }, [users]);
-
-    const { data: balance } = useViolationBalance(filterUserId, !!filterUserId);
 
     const createViolation = useCreateViolation();
     const waiveViolation = useWaiveViolation();
@@ -204,126 +228,132 @@ const ViolationManagementPage = () => {
                         </div>
                         <div>
                             <Title level={3} className="text-xl md:text-2xl mt-4 text-red-600">Quản lý Vi phạm</Title>
-                            <Text type="secondary" className="text-xs md:text-sm">Theo dõi vi phạm và gỡ phạt thành viên</Text>
+                            <Text type="secondary" className="text-xs md:text-sm">Theo dõi tổng hợp vi phạm và gỡ phạt thành viên</Text>
                         </div>
                     </Space>
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-                        <Segmented<LedgerViewMode>
-                            block={false}
-                            value={viewMode}
-                            onChange={(val) => setViewMode(val)}
-                            options={[
-                                { value: 'list', label: 'Danh sách', icon: <UnorderedListOutlined /> },
-                                { value: 'summary', label: 'Tổng hợp', icon: <BarChartOutlined /> },
-                            ]}
-                            className="self-start sm:self-auto shrink-0 font-medium"
-                        />
-                        {canCreate && (
-                            <Button
-                                type="primary"
-                                icon={<PlusOutlined />}
-                                onClick={() => {
-                                    form.resetFields();
-                                    form.setFieldsValue({ occurred_at: dayjs() });
-                                    setIsModalOpen(true);
-                                }}
-                                className="w-full md:w-auto bg-linear-to-r from-red-500 to-orange-500 border-none shadow-md h-10 px-6 font-semibold"
-                            >
-                                Thêm Vi phạm
-                            </Button>
-                        )}
-                    </div>
+                    {canCreate && (
+                        <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            onClick={() => {
+                                form.resetFields();
+                                form.setFieldsValue({ occurred_at: dayjs() });
+                                setIsModalOpen(true);
+                            }}
+                            className="w-full md:w-auto bg-linear-to-r from-red-500 to-orange-500 border-none shadow-md h-10 px-6 font-semibold"
+                        >
+                            Thêm Vi phạm
+                        </Button>
+                    )}
                 </motion.div>
 
-                {isSummary ? (
-                    <LedgerSummaryView type="violation" />
-                ) : (
-                    <>
+                <motion.div variants={itemVariants}>
+                    <ViolationFilter
+                        viewMode={viewMode}
+                        filterUserId={filterUserId}
+                        setFilterUserId={handleFilterUserChange}
+                        filterDate={filterDate}
+                        setFilterDate={handleFilterDateChange}
+                        filterStatus={filterStatus}
+                        setFilterStatus={handleFilterStatusChange}
+                        filterEntryType={filterEntryType}
+                        setFilterEntryType={handleFilterEntryTypeChange}
+                    />
+                </motion.div>
+
+                <motion.div variants={itemVariants} className="mb-4 px-3 md:px-0 flex flex-wrap items-center justify-between gap-2">
+                    <Segmented
+                        value={viewMode}
+                        onChange={(val) => handleViewModeChange(val as 'violations' | 'ledger')}
+                        options={[
+                            {
+                                label: (
+                                    <Space size={6}>
+                                        <UnorderedListOutlined />
+                                        <span>Danh sách vi phạm</span>
+                                    </Space>
+                                ),
+                                value: 'violations',
+                            },
+                            {
+                                label: (
+                                    <Space size={6}>
+                                        <AuditOutlined />
+                                        <span>Lịch sử đối soát</span>
+                                    </Space>
+                                ),
+                                value: 'ledger',
+                            },
+                        ]}
+                    />
+                </motion.div>
+
+                {viewMode === 'violations' && selectedRowKeys.length > 0 && canUpdate && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="my-3 p-3 rounded-xl bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-center justify-between flex-wrap gap-2 shadow-xs"
+                    >
+                        <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-200 text-xs font-bold">
+                                {selectedRowKeys.length}
+                            </span>
+                            <span className="text-sm font-medium text-red-900 dark:text-red-200">
+                                Đã chọn <b>{selectedRowKeys.length}</b> vi phạm đang hiệu lực
+                            </span>
+                        </div>
+                        <Space size="small">
+                            <Button
+                                size="small"
+                                onClick={() => setSelectedRowKeys([])}
+                                disabled={waiveLoading}
+                                className="text-xs rounded-lg"
+                            >
+                                Bỏ chọn
+                            </Button>
+                            <Button
+                                type="primary"
+                                size="small"
+                                icon={<UndoOutlined />}
+                                onClick={handleOpenBulkWaive}
+                                loading={waiveLoading}
+                                className="text-xs font-semibold rounded-lg shadow-xs"
+                            >
+                                Gỡ phạt hàng loạt ({selectedRowKeys.length})
+                            </Button>
+                        </Space>
+                    </motion.div>
+                )}
+
+                {!screens.md ? (
                     <motion.div variants={itemVariants}>
-                        <ViolationFilter
-                            filterUserId={filterUserId}
-                            setFilterUserId={handleFilterUserChange}
-                            filterDate={filterDate}
-                            setFilterDate={handleFilterDateChange}
-                            filterEntryType={filterEntryType}
-                            setFilterEntryType={handleFilterEntryTypeChange}
+                        <ViolationMobileList
+                            viewMode={viewMode}
+                            violations={violations}
+                            isLoading={isLoading}
+                            userNameById={userNameById}
+                            canUpdate={canUpdate}
+                            selectedRowKeys={selectedRowKeys}
+                            onSelectionChange={setSelectedRowKeys}
+                            onViewDetail={handleOpenDetail}
+                            onWaive={handleOpenWaive}
                         />
                     </motion.div>
-
-                    {balance && filterUserId && (
-                        <motion.div variants={itemVariants} className="mb-4 mx-3 md:mx-0 flex flex-wrap gap-2">
-                            <Tag color="red">Vi phạm hiệu lực: {balance.active_violation_count}</Tag>
-                            <Tag color="orange">Đã ghi nhận: {balance.total_charges}</Tag>
-                            <Tag color="green">Đã gỡ phạt: {balance.total_waivers}</Tag>
-                        </motion.div>
-                    )}
-
-                    {selectedRowKeys.length > 0 && canUpdate && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -6 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="my-3 p-3 rounded-xl bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-center justify-between flex-wrap gap-2 shadow-xs"
-                        >
-                            <div className="flex items-center gap-2">
-                                <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-200 text-xs font-bold">
-                                    {selectedRowKeys.length}
-                                </span>
-                                <span className="text-sm font-medium text-red-900 dark:text-red-200">
-                                    Đã chọn <b>{selectedRowKeys.length}</b> vi phạm
-                                </span>
-                            </div>
-                            <Space size="small">
-                                <Button
-                                    size="small"
-                                    onClick={() => setSelectedRowKeys([])}
-                                    disabled={waiveLoading}
-                                    className="text-xs rounded-lg"
-                                >
-                                    Bỏ chọn
-                                </Button>
-                                <Button
-                                    type="primary"
-                                    size="small"
-                                    icon={<UndoOutlined />}
-                                    onClick={handleOpenBulkWaive}
-                                    loading={waiveLoading}
-                                    className="text-xs font-semibold rounded-lg shadow-xs"
-                                >
-                                    Gỡ phạt hàng loạt ({selectedRowKeys.length})
-                                </Button>
-                            </Space>
-                        </motion.div>
-                    )}
-
-                    {!screens.md ? (
-                        <motion.div variants={itemVariants}>
-                            <ViolationMobileList
-                                violations={violations}
-                                isLoading={isLoading}
-                                userNameById={userNameById}
-                                canUpdate={canUpdate}
-                                selectedRowKeys={selectedRowKeys}
-                                onSelectionChange={setSelectedRowKeys}
-                                onViewDetail={handleOpenDetail}
-                                onWaive={handleOpenWaive}
-                            />
-                        </motion.div>
-                    ) : (
-                        <motion.div variants={itemVariants}>
-                            <ViolationTable
-                                violations={violations}
-                                isLoading={isLoading}
-                                userNameById={userNameById}
-                                paginationProps={getPaginationProps(paginationMeta?.total)}
-                                canUpdate={canUpdate}
-                                selectedRowKeys={selectedRowKeys}
-                                onSelectionChange={setSelectedRowKeys}
-                                onWaive={handleOpenWaive}
-                                onRowClick={handleOpenDetail}
-                            />
-                        </motion.div>
-                    )}
-                    </>
+                ) : (
+                    <motion.div variants={itemVariants}>
+                        <ViolationTable
+                            viewMode={viewMode}
+                            violations={violations}
+                            isLoading={isLoading}
+                            userNameById={userNameById}
+                            paginationProps={getPaginationProps(paginationMeta?.total)}
+                            canUpdate={canUpdate}
+                            selectedRowKeys={selectedRowKeys}
+                            onSelectionChange={setSelectedRowKeys}
+                            onWaive={handleOpenWaive}
+                            onRowClick={handleOpenDetail}
+                        />
+                    </motion.div>
                 )}
             </Card>
 
@@ -362,7 +392,7 @@ const ViolationManagementPage = () => {
             >
                 {waiveTarget && (
                     <div className="mb-3 text-sm text-gray-600">
-                        Vi phạm #{waiveTarget.id} của User #{waiveTarget.user_id}
+                        Vi phạm #{waiveTarget.id} của {userNameById[waiveTarget.user_id] || `User #${waiveTarget.user_id}`}
                     </div>
                 )}
                 <TextArea

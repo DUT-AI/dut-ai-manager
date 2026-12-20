@@ -26,6 +26,7 @@ from app.violation.application.ports import (
 )
 from app.violation.application.queries import (
     GetUserViolationBalanceQueryHandler,
+    GetViolationSummaryQueryHandler,
     ListViolationsQueryHandler,
 )
 from app.violation.contracts import ViolationQueryPort
@@ -104,6 +105,12 @@ class ViolationProvider(Provider):
         self, read_port: ViolationReadPort
     ) -> ListViolationsQueryHandler:
         return ListViolationsQueryHandler(read_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_violation_summary_handler(
+        self, read_port: ViolationReadPort
+    ) -> GetViolationSummaryQueryHandler:
+        return GetViolationSummaryQueryHandler(read_port)
 
     @provide(scope=Scope.REQUEST)
     def get_user_violation_balance_handler(

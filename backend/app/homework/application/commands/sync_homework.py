@@ -1,13 +1,16 @@
-"""SyncHomeworkFromQuizCommandHandler — pulls catalog & submissions from Quiz API."""
+"""SyncHomeworkFromQuizCommandHandler — safe catalog sync & SSOT is_passed evaluation."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
 
 from loguru import logger
 
 from app.homework.application.dtos import SyncHomeworkResult
+from app.homework.domain.evaluation_rules import (
+    evaluate_coding_submission_passed,
+    evaluate_game_submission_passed,
+)
 from app.homework.domain.exercise import HomeworkExercise
 from app.homework.domain.homework import Homework
 from app.homework.domain.ports import (
@@ -26,22 +29,6 @@ from app.shared.domain.datetime_types import parse_datetime_to_utc
 from app.shared.domain.exceptions import EntityNotFoundError, ValidationDomainError
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 
-FAILED_CODING_STATUSES = frozenset(
-    {
-        "FAILED",
-        "FAIL",
-        "ERROR",
-        "REJECTED",
-        "WRONG_ANSWER",
-        "TIME_LIMIT_EXCEEDED",
-        "MEMORY_LIMIT_EXCEEDED",
-        "COMPILE_ERROR",
-        "RUNTIME_ERROR",
-        "INCOMPLETE",
-        "PENDING",
-    }
-)
-
 
 class SyncHomeworkFromQuizCommandHandler:
     def __init__(
@@ -59,7 +46,10 @@ class SyncHomeworkFromQuizCommandHandler:
         self._uow = uow
 
     async def execute(
-        self, homework_id: int, sync_submissions: bool = True
+        self,
+        homework_id: int,
+        sync_submissions: bool = True,
+        source: str = "manual_sync",
     ) -> SyncHomeworkResult:
         async with self._uow:
             homework = await self._homework_repo.get_by_id(homework_id)
@@ -83,11 +73,13 @@ class SyncHomeworkFromQuizCommandHandler:
             if sync_submissions:
                 if homework.requires_coding:
                     synced_coding, updated_coding = (
-                        await self._sync_coding_submissions(homework.id, slug)
+                        await self._sync_coding_submissions(
+                            homework.id, slug, source=source
+                        )
                     )
                 if homework.requires_game:
                     synced_game, updated_game = await self._sync_game_submissions(
-                        homework.id, slug
+                        homework.id, slug, source=source
                     )
 
             synced_at = datetime.now(UTC)
@@ -121,24 +113,15 @@ class SyncHomeworkFromQuizCommandHandler:
             message=message,
         )
 
-    @staticmethod
-    def _resolve_coding_is_passed(sub: dict[str, Any]) -> bool:
-        if sub.get("is_passed") is not None:
-            return bool(sub["is_passed"])
-        raw_status = sub.get("status")
-        if raw_status is not None:
-            normalized = str(raw_status).strip().upper()
-            if normalized in FAILED_CODING_STATUSES:
-                return False
-        return True
-
     async def _refresh_quiz_metadata_and_exercises(
         self, homework: Homework, slug: str
     ) -> tuple[int, int]:
+        """Safe catalog sync: NEVER overwrites requires_coding / requires_game,
+        soft-deletes Quiz-removed exercises, respects selection_mode, and keeps
+        existing catalog intact if Quiz API fails."""
         assert homework.id is not None
         coding_count = 0
         game_count = 0
-        metadata = None
         try:
             metadata = await self._quiz_api.get_lesson_metadata(slug)
             if metadata:
@@ -149,54 +132,66 @@ class SyncHomeworkFromQuizCommandHandler:
                 f"[SyncFromQuiz] Không thể lấy metadata từ Quiz cho slug='{slug}' "
                 f"(ID={homework.id}): {exc}"
             )
-        if metadata:
-            has_coding = bool(metadata.get("has_coding", False))
-            has_game = bool(metadata.get("has_game", False))
-            if (
-                has_coding != homework.requires_coding
-                or has_game != homework.requires_game
-            ):
-                homework.requires_coding = has_coding
-                homework.requires_game = has_game
-                await self._homework_repo.save(homework)
+
+        if not homework.requires_coding:
+            return 0, game_count
+
+        existing_active = await self._exercise_repo.get_active_by_homework(homework.id)
         try:
             exercises = await self._quiz_api.get_lesson_exercises(slug)
-            if exercises is not None:
+            if exercises is None:
+                return len(existing_active), game_count
+
+            quiz_by_id = {
+                str(ex["id"]): ex
+                for ex in exercises
+                if isinstance(ex, dict) and ex.get("id")
+            }
+
+            if homework.selection_mode == "SELECTED" and existing_active:
+                entities = [
+                    HomeworkExercise(
+                        homework_id=homework.id,
+                        exercise_id=ex.exercise_id,
+                        title=str(
+                            quiz_by_id[ex.exercise_id].get("title") or ex.title
+                        ),
+                        order_index=int(
+                            quiz_by_id[ex.exercise_id].get("order_index")
+                            or ex.order_index
+                        ),
+                        is_active=True,
+                    )
+                    for ex in existing_active
+                    if ex.exercise_id in quiz_by_id
+                ]
+            else:
                 entities = [
                     HomeworkExercise(
                         homework_id=homework.id,
                         exercise_id=str(ex["id"]),
                         title=str(ex.get("title") or f"Bài tập {idx + 1}"),
-                        order_index=idx + 1,
+                        order_index=int(ex.get("order_index") or (idx + 1)),
                         is_active=True,
                     )
                     for idx, ex in enumerate(exercises)
                     if isinstance(ex, dict) and ex.get("id")
                 ]
-                synced_entities = await self._exercise_repo.sync_exercises(
-                    homework.id, entities
-                )
-                coding_count = len(synced_entities)
-            else:
-                existing_active = (
-                    await self._exercise_repo.get_active_by_homework(homework.id)
-                )
-                if existing_active:
-                    coding_count = len(existing_active)
+
+            synced_entities = await self._exercise_repo.sync_exercises(
+                homework.id, entities
+            )
+            coding_count = len(synced_entities)
         except Exception as exc:
             logger.warning(
                 f"[SyncFromQuiz] Không thể lấy danh sách bài tập con từ Quiz cho slug='{slug}' "
-                f"(ID={homework.id}): {exc}"
+                f"(ID={homework.id}), giữ nguyên danh mục cũ: {exc}"
             )
-            existing_active = await self._exercise_repo.get_active_by_homework(
-                homework.id
-            )
-            if existing_active:
-                coding_count = len(existing_active)
+            coding_count = len(existing_active)
         return coding_count, game_count
 
     async def _sync_coding_submissions(
-        self, homework_id: int, slug: str
+        self, homework_id: int, slug: str, *, source: str = "manual_sync"
     ) -> tuple[int, int]:
         synced = 0
         updated = 0
@@ -228,13 +223,20 @@ class SyncHomeworkFromQuizCommandHandler:
                         if sub.get("attempt_number") is not None
                         else 1
                     )
-                    is_passed = self._resolve_coding_is_passed(sub)
+                    grading_status_raw = sub.get("grading_status") or sub.get("status")
+                    grading_status = (
+                        str(grading_status_raw).strip()
+                        if grading_status_raw is not None
+                        else None
+                    )
+                    is_passed = evaluate_coding_submission_passed(grading_status, score)
                     details = CodingSubmissionDetails(
                         submission_id=ext_id,
                         original_filename=sub.get("original_filename"),
-                        status=sub.get("status"),
+                        grading_status=grading_status,
+                        status=grading_status,
                         score_details=sub.get("score_details"),
-                        source="manual_sync",
+                        source=source,
                     )
                     existing = await self._submission_repo.find_submission_match(
                         homework_id,
@@ -283,7 +285,7 @@ class SyncHomeworkFromQuizCommandHandler:
         return synced, updated
 
     async def _sync_game_submissions(
-        self, homework_id: int, slug: str
+        self, homework_id: int, slug: str, *, source: str = "manual_sync"
     ) -> tuple[int, int]:
         synced = 0
         updated = 0
@@ -294,9 +296,11 @@ class SyncHomeworkFromQuizCommandHandler:
                     uid = s.get("user_id")
                     if not uid or uid >= 1_000_000:
                         continue
-                    if not s.get("is_completed", False):
-                        continue
-                    sub_time = parse_datetime_to_utc(s.get("completed_at"))
+                    sub_time = parse_datetime_to_utc(
+                        s.get("completed_at")
+                        or s.get("submitted_at")
+                        or s.get("started_at")
+                    )
                     if not sub_time:
                         continue
                     session_id = s.get("session_id")
@@ -308,14 +312,34 @@ class SyncHomeworkFromQuizCommandHandler:
                     game_score = s.get("final_score")
                     if game_score is not None:
                         game_score = float(game_score)
+                    is_completed = bool(s.get("is_completed", False))
+                    answered_count = int(s.get("answered_count") or 0)
+                    total_questions = int(s.get("total_questions") or 0)
+                    correct_count = int(s.get("correct_count") or 0)
+                    is_game_over = bool(s.get("is_game_over", False))
+                    raw_lives = s.get("remaining_lives")
+                    remaining_lives = (
+                        int(raw_lives) if raw_lives is not None else None
+                    )
+                    is_passed = evaluate_game_submission_passed(
+                        is_completed=is_completed,
+                        answered_count=answered_count,
+                        total_questions=total_questions,
+                        is_game_over=is_game_over,
+                        remaining_lives=remaining_lives,
+                    )
                     details = GameSubmissionDetails(
                         session_id=ext_id,
                         final_score=game_score,
                         gold=int(s.get("gold") or 0),
+                        is_completed=is_completed,
+                        answered_count=answered_count,
+                        total_questions=total_questions,
+                        correct_count=correct_count,
+                        is_game_over=is_game_over,
+                        remaining_lives=remaining_lives,
                         attempt_count=int(s.get("attempt_count") or 1),
-                        total_questions=int(s.get("total_questions") or 0),
-                        correct_count=int(s.get("correct_count") or 0),
-                        source="manual_sync",
+                        source=source,
                     )
                     existing = await self._submission_repo.find_submission_match(
                         homework_id,
@@ -333,7 +357,7 @@ class SyncHomeworkFromQuizCommandHandler:
                                 if game_score is not None
                                 else existing.score
                             ),
-                            is_passed=True,
+                            is_passed=is_passed,
                             external_submission_id=ext_id,
                             details=details,
                         )
@@ -346,7 +370,7 @@ class SyncHomeworkFromQuizCommandHandler:
                                 external_submission_id=ext_id,
                                 submitted_at=sub_time,
                                 score=game_score,
-                                is_passed=True,
+                                is_passed=is_passed,
                                 details=details,
                             )
                         )
@@ -356,4 +380,4 @@ class SyncHomeworkFromQuizCommandHandler:
         return synced, updated
 
 
-__all__ = ["FAILED_CODING_STATUSES", "SyncHomeworkFromQuizCommandHandler"]
+__all__ = ["SyncHomeworkFromQuizCommandHandler"]

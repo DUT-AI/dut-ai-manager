@@ -14,8 +14,11 @@ from app.homework.application.dtos.common import (
 from app.homework.domain.submission import HomeworkSubmission
 from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
+    CodingScoreDetail,
     CodingSubmissionDetails,
+    CompletionStatus,
     GameSubmissionDetails,
+    TimelinessStatus,
 )
 from app.shared.domain.datetime_types import UtcDateTime
 
@@ -48,10 +51,16 @@ class StudentHomeworkDetailDTO(_FrozenModel):
     user_id: int
     name: str | None = None
     avatar_url: str | None = None
+    completion_status: CompletionStatus = CompletionStatus.NOT_STARTED
+    timeliness_status: TimelinessStatus = TimelinessStatus.UPCOMING
+    completed_at: datetime | None = None
+    deadline: datetime | None = None
+    is_deadline_extended: bool = False
     total_coding_required: int = 0
     total_coding_completed: int = 0
     coding_status: str = "NOT_SUBMITTED"
     coding_is_late: bool = False
+    coding_submitted_at: str | None = None
     coding_exercises: list[StudentExerciseStatusDTO] = Field(default_factory=list)
     game_is_submitted: bool = False
     game_is_late: bool = False
@@ -77,6 +86,7 @@ class CategorySubmissionStatus(_FrozenModel):
 
 
 class HomeworkSubmissionStatusResponse(_FrozenModel):
+    homework_deadline: datetime | None = None
     coding: CategorySubmissionStatus = Field(default_factory=CategorySubmissionStatus)
     game: CategorySubmissionStatus = Field(default_factory=CategorySubmissionStatus)
     total_completed_count: int = 0
@@ -94,7 +104,7 @@ class HomeworkSubmissionDetailResponse(_FrozenModel):
     score: float | None = None
     attempt_number: int = 1
     submitted_at: datetime | None = None
-    is_passed: bool = True
+    is_passed: bool = False
     details: CodingSubmissionDetails | GameSubmissionDetails
     created_at: datetime | None = None
 
@@ -164,12 +174,13 @@ class HomeworkSubmissionWebhookIn(_FrozenModel):
     user_id: int
     type: SubmissionType
     submitted_at: UtcDateTime
-    is_passed: bool = True
     exercise_id: str | None = None
     exercise_title: str | None = None
     submission_id: str | None = None
     attempt_number: int = 1
+    grading_status: str | None = None
     score: float | None = None
+    score_details: list[CodingScoreDetail] | str | None = None
     original_filename: str | None = None
     details: CodingSubmissionDetails | GameSubmissionDetails | None = None
 

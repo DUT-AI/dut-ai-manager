@@ -6,9 +6,11 @@ Sends rich embed direct messages to users via DiscordService with retry and meme
 import asyncio
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 
 from loguru import logger
 
+from app.core.config import settings
 from app.shared.infrastructure.asset_helper import get_asset_path, get_asset_url
 from app.shared.infrastructure.discord_service import DiscordService
 from app.shared.infrastructure.notification.channel import (
@@ -42,6 +44,25 @@ LEVEL_COLORS: dict[NotificationLevel, int] = {
     NotificationLevel.WARNING: 0xE67E22,
     NotificationLevel.CRITICAL: 0xE74C3C,
 }
+
+
+def resolve_action_url(action_url: str | None) -> str | None:
+    """Return an absolute http(s) URL for a Discord embed link.
+
+    Discord rejects ``embeds[].url`` values that are not absolute URLs (warning
+    ``embeds.0.url`` for relative paths such as ``/violations``). Notifications
+    produced by the app intentionally store frontend-relative paths, so they
+    are expanded against ``settings.FRONTEND_HOST`` here.
+    """
+    if not action_url:
+        return None
+    cleaned = action_url.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return cleaned
+    return f"{settings.FRONTEND_HOST.rstrip('/')}/{cleaned.lstrip('/')}"
 
 
 class DiscordNotificationChannel(NotificationChannel):
@@ -85,8 +106,9 @@ class DiscordNotificationChannel(NotificationChannel):
         if resolved_img:
             embed["image"] = {"url": resolved_img}
 
-        if payload.action_url:
-            embed["url"] = payload.action_url
+        resolved_action_url = resolve_action_url(payload.action_url)
+        if resolved_action_url:
+            embed["url"] = resolved_action_url
 
         if payload.fields:
             embed["fields"] = [

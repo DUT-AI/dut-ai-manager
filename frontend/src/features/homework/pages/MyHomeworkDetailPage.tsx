@@ -191,16 +191,14 @@ export const MyHomeworkDetailPage: React.FC = () => {
         />
 
         <Space>
-          {!isCompleted && (
-            <Button
-              icon={<SyncOutlined spin={isSyncing} />}
-              loading={isSyncing}
-              onClick={handleSync}
-              className="rounded-lg font-medium border-blue-200 text-blue-600 hover:border-blue-500"
-            >
-              Đồng bộ từ Quiz
-            </Button>
-          )}
+          <Button
+            icon={<SyncOutlined spin={isSyncing} />}
+            loading={isSyncing}
+            onClick={handleSync}
+            className="rounded-lg font-medium border-blue-200 text-blue-600 hover:border-blue-500"
+          >
+            Đồng bộ từ Quiz
+          </Button>
           <Button
             icon={<ArrowLeftOutlined />}
             onClick={() => navigate('/dashboard/my-homeworks')}

@@ -28,7 +28,12 @@ export const BONUS_POINT_TYPE_LABELS: Record<string, { label: string; color: str
 
 export type BonusPointCreate = Schema<'BonusAwardCreate'>;
 export type BonusPointUpdate = Schema<'BonusReverseRequest'>;
-export type BonusPointResponse = Schema<'BonusLedgerEntryDto'>;
+export type BonusAwardStatus = 'ACTIVE' | 'REVERSED';
+export type BonusPointResponse = Schema<'BonusLedgerEntryDto'> & {
+  is_reversed?: boolean;
+  reversal_reason?: string | null;
+  reversed_at?: string | null;
+};
 export type BonusPointBalance = Schema<'UserBonusBalanceDto'>;
 
 export type ViolationCreate = Schema<'ViolationChargeCreateSchema'>;

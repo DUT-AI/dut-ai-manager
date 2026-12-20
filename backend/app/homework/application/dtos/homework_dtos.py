@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import Field
 
@@ -24,8 +25,43 @@ from app.homework.domain.value_objects import (
 from app.shared.domain.datetime_types import UtcDateTime
 
 
+class QuizLessonDto(_FrozenModel):
+    slug: str
+    name: str
+    url: str | None = None
+    has_coding: bool = False
+    coding_count: int = 0
+    has_game: bool = False
+    game_question_count: int = 0
+
+
+class QuizLessonListResponse(_FrozenModel):
+    data: list[QuizLessonDto] = Field(default_factory=list)
+    total: int = 0
+
+
+class QuizExerciseItemDto(_FrozenModel):
+    id: str
+    title: str
+    order_index: int = 0
+
+
+class QuizLessonCatalogDto(_FrozenModel):
+    slug: str
+    name: str
+    url: str | None = None
+    has_coding: bool = False
+    coding_count: int = 0
+    has_game: bool = False
+    game_question_count: int = 0
+    is_ready: bool = True
+    exercises: list[QuizExerciseItemDto] = Field(default_factory=list)
+
+
 class HomeworkCreate(HomeworkBase):
     deadline: UtcDateTime
+    selection_mode: Literal["SELECTED", "ALL"] = "SELECTED"
+    selected_exercise_ids: list[str] | None = None
     assignee_ids: list[int] = Field(default_factory=list)
 
 
@@ -36,6 +72,8 @@ class HomeworkUpdate(_FrozenModel):
     slug: str | None = None
     requires_coding: bool | None = None
     requires_game: bool | None = None
+    selection_mode: Literal["SELECTED", "ALL"] | None = None
+    selected_exercise_ids: list[str] | None = None
     assignee_ids: list[int] | None = None
     force_override_deadlines: bool = False
 
@@ -43,6 +81,7 @@ class HomeworkUpdate(_FrozenModel):
 class HomeworkResponse(HomeworkBase):
     id: int
     deadline: datetime | None = None
+    selection_mode: str = "SELECTED"
     last_synced_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
@@ -73,7 +112,8 @@ class HomeworkResponse(HomeworkBase):
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
             link=hw.link,
             slug=hw.slug,
             requires_coding=hw.requires_coding,
@@ -97,7 +137,8 @@ class HomeworkResponse(HomeworkBase):
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
             link=hw.link,
             slug=hw.slug,
             requires_coding=hw.requires_coding,
@@ -141,7 +182,8 @@ class HomeworkResponseDetail(HomeworkResponse):
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
             link=hw.link,
             slug=hw.slug,
             requires_coding=hw.requires_coding,
@@ -224,6 +266,10 @@ __all__ = [
     "MyHomeworkDetailResponse",
     "MyHomeworksPageResponse",
     "MyHomeworksStats",
+    "QuizExerciseItemDto",
+    "QuizLessonCatalogDto",
+    "QuizLessonDto",
+    "QuizLessonListResponse",
     "SyncHomeworkResult",
     "SyncMyHomeworksResult",
 ]

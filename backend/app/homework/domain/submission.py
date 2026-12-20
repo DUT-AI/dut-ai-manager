@@ -25,7 +25,7 @@ class HomeworkSubmission(BaseEntity):
     user_id: int
     submission_type: SubmissionType
     submitted_at: datetime
-    is_passed: bool = True
+    is_passed: bool = False
     details: CodingSubmissionDetails | GameSubmissionDetails | None = None
     exercise_id: str | None = None
     external_submission_id: str | None = None
@@ -51,7 +51,7 @@ class HomeworkSubmission(BaseEntity):
         exercise_title: str | None = None,
         score: float | None = None,
         attempt_number: int = 1,
-        is_passed: bool = True,
+        is_passed: bool = False,
         details: CodingSubmissionDetails | dict[str, object] | None = None,
         external_submission_id: str | None = None,
         id: int | None = None,
@@ -89,7 +89,7 @@ class HomeworkSubmission(BaseEntity):
         submitted_at: datetime,
         score: float | None = None,
         attempt_number: int = 1,
-        is_passed: bool = True,
+        is_passed: bool = False,
         details: GameSubmissionDetails | dict[str, object] | None = None,
         external_submission_id: str | None = None,
         id: int | None = None,

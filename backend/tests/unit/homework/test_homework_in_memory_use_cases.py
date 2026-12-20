@@ -6,6 +6,7 @@ checking (events recorded on the aggregate and captured via FakeAsyncUnitOfWork)
 """
 
 from datetime import UTC, date, datetime, timedelta
+from typing import cast
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -34,6 +35,7 @@ from app.homework.infrastructure.in_memory import (
     InMemoryHomeworkRepository,
     InMemoryHomeworkSubmissionRepository,
 )
+from app.homework.infrastructure.quiz_api import QuizApiClient
 from tests.fixtures.async_uow import FakeAsyncUnitOfWork
 from tests.fixtures.homework_fixtures import (
     FakeQuizApiClient,
@@ -69,7 +71,7 @@ async def test_record_submission_append_only_and_idempotent(
     t1 = datetime(2026, 11, 15, 10, 0, 0, tzinfo=UTC)
     t2 = t1 + timedelta(hours=3)
 
-    # 1. Nộp lần đầu (submission_id="1001", is_passed=False)
+    # 1. Nộp lần đầu (submission_id="1001", score=4.0 -> is_passed=False)
     payload1 = HomeworkSubmissionWebhookIn(
         type=SubmissionType.CODING,
         user_id=42,
@@ -77,17 +79,19 @@ async def test_record_submission_append_only_and_idempotent(
         submission_id="1001",
         exercise_id="ex-func-1",
         exercise_title="Function Exercise 1",
+        grading_status="GRADED",
         score=4.0,
         attempt_number=1,
-        is_passed=False,
         submitted_at=t1,
         details=CodingSubmissionDetails(submission_id="1001"),
     )
     res1 = await use_case.execute(payload1)
     assert res1.status == "recorded"
 
-    # 2. Gửi lặp cùng submission_id="1001" -> idempotent update
-    payload1_retry = payload1.model_copy(update={"is_passed": True, "score": 9.0})
+    # 2. Gửi lặp cùng submission_id="1001" -> idempotent update (score=9.0 -> is_passed=True)
+    payload1_retry = payload1.model_copy(
+        update={"grading_status": "GRADED", "score": 9.0}
+    )
     res1_retry = await use_case.execute(payload1_retry)
     assert res1_retry.status == "updated"
     assert res1_retry.submission_id == res1.submission_id
@@ -101,9 +105,9 @@ async def test_record_submission_append_only_and_idempotent(
         submission_id="1002",
         exercise_id="ex-func-1",
         exercise_title="Function Exercise 1",
+        grading_status="GRADED",
         score=10.0,
         attempt_number=2,
-        is_passed=True,
         submitted_at=t2,
         details=CodingSubmissionDetails(submission_id="1002"),
     )
@@ -143,9 +147,16 @@ async def test_record_game_submission_command_handler_in_memory(
         lesson_slug="game-level-1",
         submission_id="2001",
         score=100.0,
-        is_passed=True,
         submitted_at=datetime.now(UTC),
-        details=GameSubmissionDetails(gold=50, total_questions=10, correct_count=10),
+        details=GameSubmissionDetails(
+            gold=50,
+            is_completed=True,
+            answered_count=10,
+            total_questions=10,
+            correct_count=10,
+            is_game_over=False,
+            remaining_lives=2,
+        ),
     )
 
     res = await use_case.execute(payload)
@@ -157,6 +168,7 @@ async def test_record_game_submission_command_handler_in_memory(
     assert stored[0].submission_type == SubmissionType.GAME
     assert stored[0].external_submission_id == "2001"
     assert stored[0].score == 100.0
+    assert stored[0].is_passed is True
 
 
 @pytest.mark.asyncio
@@ -167,12 +179,13 @@ async def test_sync_homework_updates_exercises_catalog_and_respects_is_passed(
     fake_quiz_api: FakeQuizApiClient,
     fake_uow: FakeAsyncUnitOfWork,
 ):
-    """US3: Sync cập nhật homework_exercises (active/inactive), tôn trọng is_passed=False, cập nhật last_synced_at."""
+    """US3: Sync cập nhật homework_exercises (active/inactive), tôn trọng SSOT is_passed, cập nhật last_synced_at."""
     await in_memory_homework_repo.add(
         HomeworkEntity(
             id=10,
             title="Numpy Lab",
             slug="numpy-lab",
+            selection_mode="ALL",
             requires_coding=True,
             requires_game=False,
         )
@@ -211,7 +224,6 @@ async def test_sync_homework_updates_exercises_catalog_and_respects_is_passed(
                 "exercise_title": "Bài 1 mới",
                 "score": 100.0,
                 "status": "PASSED",
-                "is_passed": True,
                 "submitted_at": "2026-11-10T10:00:00Z",
             },
             {
@@ -221,7 +233,6 @@ async def test_sync_homework_updates_exercises_catalog_and_respects_is_passed(
                 "exercise_title": "Bài 2 mới",
                 "score": 20.0,
                 "status": "FAILED",
-                "is_passed": False,
                 "submitted_at": "2026-11-10T11:00:00Z",
             },
         ],
@@ -231,7 +242,7 @@ async def test_sync_homework_updates_exercises_catalog_and_respects_is_passed(
         homework_repo=in_memory_homework_repo,
         submission_repo=in_memory_submission_repo,
         exercise_repo=in_memory_exercise_repo,
-        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        quiz_api=cast(QuizApiClient, fake_quiz_api),
         uow=fake_uow,
     )
 
@@ -245,7 +256,7 @@ async def test_sync_homework_updates_exercises_catalog_and_respects_is_passed(
     assert [e.exercise_id for e in active_exs] == ["ex-1", "ex-2"]
     assert active_exs[0].title == "Bài 1 mới"
 
-    # Kiểm tra tôn trọng is_passed=False cho ex-2
+    # Kiểm tra SSOT is_passed=False cho ex-2
     user_subs = await in_memory_submission_repo.get_submissions_by_user(10, 7)
     by_ext_id = {s.external_submission_id: s for s in user_subs}
     assert by_ext_id["quiz-sub-1"].is_passed is True
@@ -267,7 +278,13 @@ async def test_backfill_homework_exercises_command_handler(
     fake_uow: FakeAsyncUnitOfWork,
 ):
     await in_memory_homework_repo.add(
-        HomeworkEntity(id=1, title="Has Slug", slug="ok-slug", requires_coding=True)
+        HomeworkEntity(
+            id=1,
+            title="Has Slug",
+            slug="ok-slug",
+            selection_mode="ALL",
+            requires_coding=True,
+        )
     )
     await in_memory_homework_repo.add(
         HomeworkEntity(
@@ -280,7 +297,7 @@ async def test_backfill_homework_exercises_command_handler(
         homework_repo=in_memory_homework_repo,
         submission_repo=in_memory_submission_repo,
         exercise_repo=in_memory_exercise_repo,
-        quiz_api=fake_quiz_api,  # type: ignore[arg-type]
+        quiz_api=cast(QuizApiClient, fake_quiz_api),
         uow=fake_uow,
     )
     backfill_uc = BackfillHomeworkExercisesCommandHandler(
@@ -318,7 +335,8 @@ async def test_get_user_homework_submissions_query_handler_in_memory(
             user_id=1,
             lesson_slug="slug-a",
             exercise_id="ex-1",
-            is_passed=True,
+            grading_status="GRADED",
+            score=8.5,
             submitted_at=datetime(2026, 11, 14, 10, 0, tzinfo=UTC),
         )
     )
@@ -328,7 +346,8 @@ async def test_get_user_homework_submissions_query_handler_in_memory(
             user_id=2,
             lesson_slug="slug-a",
             exercise_id="ex-1",
-            is_passed=False,
+            grading_status="GRADED",
+            score=4.0,
             submitted_at=datetime(2026, 11, 14, 11, 0, tzinfo=UTC),
         )
     )
@@ -394,7 +413,8 @@ async def test_check_overdue_homework_command_handler_in_memory(
             user_id=20,
             lesson_slug="clean-arch-lab",
             exercise_id="ex-alpha",
-            is_passed=True,
+            grading_status="GRADED",
+            score=9.0,
             submitted_at=datetime(2026, 11, 10, 10, 0, 0, tzinfo=UTC),
         )
     )

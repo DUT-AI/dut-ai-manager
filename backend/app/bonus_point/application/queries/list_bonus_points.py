@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from app.bonus_point.application.ports import BonusPointReadPort
-from app.bonus_point.contracts import BonusLedgerEntryDto
+from app.bonus_point.contracts import (
+    BonusAwardStatusLiteral,
+    BonusLedgerEntryDto,
+)
 from app.bonus_point.domain.value_objects import BonusEntryType
 
 
@@ -18,6 +21,7 @@ class ListBonusPointsQueryHandler:
         *,
         user_id: int | None = None,
         entry_type: BonusEntryType | None = None,
+        status: BonusAwardStatusLiteral | None = None,
         month: int | None = None,
         year: int | None = None,
         page: int = 1,
@@ -26,6 +30,7 @@ class ListBonusPointsQueryHandler:
         return await self._read_port.list_entries(
             user_id=user_id,
             entry_type=entry_type,
+            status=status,
             month=month,
             year=year,
             page=page,

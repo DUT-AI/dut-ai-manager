@@ -10,16 +10,23 @@ from app.shared.domain.exceptions import (
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.user.application.dtos import UserResponseDto, UserUpdate
 from app.user.application.mappers import user_to_response
-from app.user.application.ports import UserRepositoryPort
+from app.user.application.ports import UserReadPort, UserRepositoryPort
+from app.user.contracts import UserRoleAssignmentPort
 from app.user.domain.entity import User
 
 
 class UpdateUserCommandHandler:
     def __init__(
-        self, repository: UserRepositoryPort, unit_of_work: AsyncUnitOfWork
+        self,
+        repository: UserRepositoryPort,
+        unit_of_work: AsyncUnitOfWork,
+        role_assignment: UserRoleAssignmentPort,
+        read_port: UserReadPort,
     ) -> None:
         self._repository = repository
         self._uow = unit_of_work
+        self._role_assignment = role_assignment
+        self._read_port = read_port
 
     async def _validate_email(self, user_id: int, data: UserUpdate) -> None:
         if data.email is None:
@@ -82,8 +89,13 @@ class UpdateUserCommandHandler:
             self._apply_profile_fields(user, data)
             self._uow.track(user, aggregate_type="user")
             updated = await self._repository.update(user)
+            if "role_ids" in data.model_fields_set and data.role_ids is not None:
+                await self._role_assignment.replace_user_roles(
+                    user_id, data.role_ids
+                )
             await self._uow.commit()
-            return user_to_response(updated)
+            detail = await self._read_port.get_user_detail(user_id)
+            return detail or user_to_response(updated)
 
 
 __all__ = ["UpdateUserCommandHandler"]

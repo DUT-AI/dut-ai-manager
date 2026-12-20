@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.violation.contracts import ViolationLedgerEntryDto
+from app.violation.contracts import (
+    ViolationChargeStatusLiteral,
+    ViolationLedgerEntryDto,
+    ViolationSummaryDto,
+)
 from app.violation.domain.constants import (
     ViolationEntryType,
     ViolationSourceType,
@@ -37,11 +41,20 @@ class ViolationReadPort(Protocol):
         *,
         user_id: int | None,
         entry_type: ViolationEntryType | None,
+        status: ViolationChargeStatusLiteral | None = None,
         month: int | None,
         year: int | None,
         page: int,
         page_size: int,
     ) -> tuple[list[ViolationLedgerEntryDto], int]: ...
+
+    async def get_summary(
+        self,
+        *,
+        user_id: int | None = None,
+        month: int | None = None,
+        year: int | None = None,
+    ) -> ViolationSummaryDto: ...
 
 
 __all__ = ["ViolationReadPort", "ViolationRepositoryPort"]

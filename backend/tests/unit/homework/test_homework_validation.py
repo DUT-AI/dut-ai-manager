@@ -296,6 +296,7 @@ async def test_update_homework_uncheck_game_success(
             id=1,
             title="Existing HW",
             slug="test-slug",
+            selection_mode="ALL",
             requires_coding=True,
             requires_game=True,
         )

@@ -41,6 +41,7 @@ from app.rbac.infrastructure.repository import (
     AsyncRoleRepository,
 )
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
+from app.user.contracts import UserRoleAssignmentPort
 
 
 class RbacProvider(Provider):
@@ -98,6 +99,12 @@ class RbacProvider(Provider):
 
     @provide(scope=Scope.REQUEST)
     def rbac_assignment_port(self, port: SqlRbacAssignmentPort) -> RbacAssignmentPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def user_role_assignment_port(
+        self, port: SqlRbacAssignmentPort
+    ) -> UserRoleAssignmentPort:
         return port
 
     @provide(scope=Scope.REQUEST)

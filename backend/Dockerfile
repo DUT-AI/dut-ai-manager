@@ -51,9 +51,12 @@ COPY --from=builder --chown=appuser:appuser /app/app /app/app
 COPY --from=builder --chown=appuser:appuser /app/alembic.ini /app/
 COPY --chown=appuser:appuser ./alembic /app/alembic
 COPY --chown=appuser:appuser ./entrypoint.sh /app/entrypoint.sh
-COPY --chown=appuser:appuser ./app/scripts /app/scripts
+COPY --chown=appuser:appuser ./scripts /app/scripts
 
-RUN chmod +x /app/entrypoint.sh \
+# Fail the build if the migrations directory looks like a Python package:
+# /app/alembic on PYTHONPATH would shadow the installed ``alembic`` library.
+RUN test ! -f /app/alembic/__init__.py \
+    && chmod +x /app/entrypoint.sh \
     && mkdir -p /app/logs \
     && chown -R appuser:appuser /app/logs
 
