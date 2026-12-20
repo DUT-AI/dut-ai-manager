@@ -120,7 +120,7 @@ class Settings(BaseSettings):
     OUTBOX_MAX_BACKOFF_SECONDS: int = 3600
 
     # Meeting Configuration
-    MAX_SEATS: int = 31
+    MAX_SEATS: int = 100
 
     # Violation configuration (shared so meeting/homework never import violation)
     VIOLATION_CHECK_DELAY_DAYS: int = 1
