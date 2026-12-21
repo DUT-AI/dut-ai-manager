@@ -182,6 +182,73 @@ async def test_check_meeting_attendance_default_target_date_uses_delay_constant(
 
 
 @pytest.mark.asyncio
+async def test_check_meeting_attendance_skips_upcoming_and_ongoing_meetings(
+    fake_uow,
+):
+    """Không được chốt vắng hay phát vi phạm cho buổi họp chưa bắt đầu hoặc đang diễn ra."""
+    now = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)  # 17:00 VN
+    p_upcoming = MeetingParticipant(id=1, user_id=201)
+    p_ongoing = MeetingParticipant(id=2, user_id=202)
+    p_finished = MeetingParticipant(id=3, user_id=203)
+
+    upcoming_meeting = Meeting(
+        id=21,
+        title="Buổi họp tối nay (chưa bắt đầu)",
+        start_time=datetime(2026, 12, 22, 11, 0, tzinfo=UTC),
+        end_time=datetime(2026, 12, 22, 13, 0, tzinfo=UTC),
+        require_check_in=True,
+        participants=[p_upcoming],
+    )
+    ongoing_meeting = Meeting(
+        id=22,
+        title="Buổi họp đang diễn ra",
+        start_time=datetime(2026, 12, 22, 9, 0, tzinfo=UTC),
+        end_time=datetime(2026, 12, 22, 11, 0, tzinfo=UTC),
+        require_check_in=True,
+        participants=[p_ongoing],
+    )
+    finished_meeting = Meeting(
+        id=23,
+        title="Buổi họp sáng nay (đã kết thúc)",
+        start_time=datetime(2026, 12, 22, 1, 0, tzinfo=UTC),
+        end_time=datetime(2026, 12, 22, 3, 0, tzinfo=UTC),
+        require_check_in=True,
+        participants=[p_finished],
+    )
+
+    meeting_repo = AsyncMock()
+    meeting_repo.list_by_date.return_value = [
+        upcoming_meeting,
+        ongoing_meeting,
+        finished_meeting,
+    ]
+    meeting_repo.get_by_id.return_value = finished_meeting
+
+    handler = CheckMeetingAttendanceCommandHandler(
+        meeting_repo=meeting_repo,
+        uow=fake_uow,
+    )
+
+    events_count = await handler.execute(target_date=date(2026, 12, 22), now=now)
+
+    assert events_count == 1
+    meeting_repo.get_by_id.assert_awaited_once_with(23, for_update=True)
+    assert fake_uow.commits == 1
+
+    # Buổi chưa bắt đầu & đang diễn ra phải giữ nguyên NOT_CHECKED_IN / PENDING
+    assert p_upcoming.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+    assert p_upcoming.punctuality_status == PunctualityStatus.PENDING
+    assert p_ongoing.attendance_status == AttendanceStatus.NOT_CHECKED_IN
+    assert p_ongoing.punctuality_status == PunctualityStatus.PENDING
+
+    # Chỉ buổi đã kết thúc mới bị chốt vắng và phát sự kiện vi phạm
+    assert p_finished.attendance_status == AttendanceStatus.ABSENT
+    assert p_finished.punctuality_status == PunctualityStatus.ABSENT_UNEXCUSED
+    absence_events = fake_uow.events_of(ParticipantUnexcusedAbsenceDetectedEvent)
+    assert [e.user_id for e in absence_events] == [203]
+
+
+@pytest.mark.asyncio
 async def test_update_meeting_preserves_participant_attendance_status(fake_uow):
     """UpdateMeetingCommandHandler không reset điểm danh của participant cũ khi đổi roster."""
     check_in_dt = datetime(2026, 9, 10, 11, 5, tzinfo=UTC)

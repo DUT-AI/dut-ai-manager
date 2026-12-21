@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from app.meeting.application.ports import MeetingRepositoryPort
 from app.meeting.domain.constants import MEETING_ATTENDANCE_CHECK_DELAY_DAYS
-from app.shared.domain.datetime_types import VN_TZ
+from app.shared.domain.datetime_types import VN_TZ, ensure_utc
 from app.shared.domain.unit_of_work import AsyncUnitOfWork
 
 if TYPE_CHECKING:
@@ -24,27 +24,39 @@ class CheckMeetingAttendanceCommandHandler:
         self._meeting_repo = meeting_repo
         self._uow = uow
 
-    async def execute(self, target_date: date | None = None) -> int:
-        target_date = self._resolve_target_date(target_date)
+    async def execute(
+        self,
+        target_date: date | None = None,
+        *,
+        now: datetime | None = None,
+    ) -> int:
+        current_time = ensure_utc(now) if now is not None else datetime.now(UTC)
+        target_date = self._resolve_target_date(target_date, current_time)
         meetings = await self._meeting_repo.list_by_date(target_date)
-        active_meetings = [m for m in meetings if m.require_check_in]
-        if not active_meetings:
+        finished_meetings = [
+            m
+            for m in meetings
+            if m.require_check_in and m.is_finished(current_time)
+        ]
+        if not finished_meetings:
             return 0
 
-        now = datetime.now(UTC)
         published = 0
-        for meeting in active_meetings:
+        for meeting in finished_meetings:
             if meeting.id is None:
                 continue
-            published += await self._finalize_meeting(meeting.id, now)
+            published += await self._finalize_meeting(meeting.id, current_time)
         return published
 
     @staticmethod
-    def _resolve_target_date(target_date: date | None) -> date:
+    def _resolve_target_date(
+        target_date: date | None,
+        now: datetime | None = None,
+    ) -> date:
         if target_date is not None:
             return target_date
-        now = datetime.now(UTC)
-        today_vn = now.astimezone(VN_TZ).date()
+        current_time = ensure_utc(now) if now is not None else datetime.now(UTC)
+        today_vn = current_time.astimezone(VN_TZ).date()
         return today_vn - timedelta(days=MEETING_ATTENDANCE_CHECK_DELAY_DAYS)
 
     async def _finalize_meeting(self, meeting_id: int, now: datetime) -> int:
@@ -52,7 +64,11 @@ class CheckMeetingAttendanceCommandHandler:
             locked = await self._meeting_repo.get_by_id(
                 meeting_id, for_update=True
             )
-            if locked is None:
+            if (
+                locked is None
+                or not locked.require_check_in
+                or not locked.is_finished(now)
+            ):
                 return 0
             published = 0
             for participant in locked.participants:
