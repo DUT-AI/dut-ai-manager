@@ -24,6 +24,7 @@ class DiscordService:
 
     BASE_URL = "https://discord.com/api/v10"
     MAX_CONCURRENT_REQUESTS = 5
+    EMOJI_CACHE_TTL_SECONDS = 300
     REQUEST_TIMEOUT_SECONDS = 10
     _instance: Optional["DiscordService"] = None
 
@@ -42,6 +43,8 @@ class DiscordService:
         self._session_loop: asyncio.AbstractEventLoop | None = None
         self._semaphore: asyncio.Semaphore | None = None
         self._semaphore_loop: asyncio.AbstractEventLoop | None = None
+        self._resolved_guild_id: str | None = None
+        self._emoji_cache: dict[str, tuple[float, dict[str, tuple[str, bool]]]] = {}
 
     def _get_session(self) -> aiohttp.ClientSession:
         """Reuse a single aiohttp.ClientSession per running event loop."""
@@ -63,6 +66,114 @@ class DiscordService:
             self._semaphore = asyncio.Semaphore(self.MAX_CONCURRENT_REQUESTS)
             self._semaphore_loop = loop
         return self._semaphore
+
+    async def _resolve_guild_id(self, guild_id: str | None = None) -> str | None:
+        """Resolve guild_id from arg, DISCORD_GUILD_ID, or DISCORD_PERMISSION_ROOM_ID."""
+        explicit = (guild_id or settings.DISCORD_GUILD_ID or "").strip()
+        if explicit:
+            return explicit
+        if self._resolved_guild_id:
+            return self._resolved_guild_id
+
+        fallback_channel_id = settings.DISCORD_PERMISSION_ROOM_ID.strip()
+        if not fallback_channel_id:
+            return None
+
+        try:
+            session = self._get_session()
+            async with self._get_semaphore():
+                url = f"{self.BASE_URL}/channels/{fallback_channel_id}"
+                async with session.get(url, headers=self.headers) as response:
+                    if response.status != 200:
+                        return None
+                    data = await response.json()
+                    resolved = str(data.get("guild_id") or "").strip()
+                    if resolved:
+                        self._resolved_guild_id = resolved
+                        return resolved
+        except Exception as exc:
+            logger.warning(
+                f"DiscordService: failed to resolve guild_id from channel {fallback_channel_id}: {exc}"
+            )
+        return None
+
+    async def get_guild_emojis(
+        self,
+        guild_id: str | None = None,
+        *,
+        force_refresh: bool = False,
+    ) -> dict[str, tuple[str, bool]]:
+        """Fetch and cache `{emoji_name_lower: (emoji_id, animated)}` from Discord Guild API."""
+        target_guild_id = await self._resolve_guild_id(guild_id)
+        if not target_guild_id:
+            logger.warning(
+                "DiscordService: DISCORD_GUILD_ID is not configured; cannot resolve custom emojis."
+            )
+            return {}
+
+        now = asyncio.get_running_loop().time()
+        cached = self._emoji_cache.get(target_guild_id)
+        if (
+            not force_refresh
+            and cached is not None
+            and (now - cached[0]) < self.EMOJI_CACHE_TTL_SECONDS
+        ):
+            return cached[1]
+
+        try:
+            session = self._get_session()
+            async with self._get_semaphore():
+                url = f"{self.BASE_URL}/guilds/{target_guild_id}/emojis"
+                async with session.get(url, headers=self.headers) as response:
+                    if response.status != 200:
+                        error_text = await response.text()
+                        logger.warning(
+                            f"DiscordService: failed to fetch emojis for guild {target_guild_id}: {error_text}"
+                        )
+                        return cached[1] if cached is not None else {}
+                    emojis = await response.json()
+        except Exception as exc:
+            logger.warning(
+                f"DiscordService: error fetching emojis for guild {target_guild_id}: {exc}"
+            )
+            return cached[1] if cached is not None else {}
+
+        mapping = {
+            str(item["name"]).strip().lower(): (
+                str(item["id"]).strip(),
+                bool(item.get("animated", False)),
+            )
+            for item in emojis
+            if isinstance(item, dict) and item.get("name") and item.get("id")
+        }
+        self._emoji_cache[target_guild_id] = (now, mapping)
+        return mapping
+
+    @staticmethod
+    def _lookup_normalized[T](mapping: dict[str, T], name: str) -> T | None:
+        key = name.strip().lower()
+        for candidate in (key, key.replace("-", "_"), key.replace("_", "-")):
+            if candidate in mapping:
+                return mapping[candidate]
+        return None
+
+    async def resolve_emoji_url(
+        self,
+        name: str,
+        guild_id: str | None = None,
+    ) -> str | None:
+        """Resolve a custom guild emoji name into its Discord CDN URL."""
+        cleaned = name.strip()
+        if not cleaned:
+            return None
+        emoji_map = await self.get_guild_emojis(guild_id=guild_id)
+        emoji_entry = self._lookup_normalized(emoji_map, cleaned)
+        if emoji_entry is None:
+            logger.warning(f"DiscordService: custom emoji '{cleaned}' not found.")
+            return None
+        emoji_id, animated = emoji_entry
+        ext = "gif" if animated else "png"
+        return f"https://cdn.discordapp.com/emojis/{emoji_id}.{ext}?size=128"
 
     async def send_message_to_user(
         self,

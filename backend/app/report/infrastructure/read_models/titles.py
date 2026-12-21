@@ -9,6 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import AuthPrincipal
 from app.report.application.dtos import TitleReportItemDto
+from app.report.domain.title_scoring import (
+    TITLE_SORT_ORDER,
+    calculate_total_score,
+)
 
 from .common import (
     _VN_TZ,
@@ -32,7 +36,8 @@ class TitleReadModel:
             """
             SELECT u.id, u.name, u.email, u.avatar_url, u.timezone, u.status,
                    u.is_deleted, s.assigned_title, s.total_bonus_points,
-                   s.violation_count, s.total_activity_hours
+                   s.violation_count, s.total_activity_hours,
+                   s.violation_penalty_points
             FROM monthly_user_stats s
             JOIN users u ON u.id = s.user_id
             WHERE s.month = :month AND s.year = :year
@@ -43,17 +48,25 @@ class TitleReadModel:
         rows = (await self._session.execute(sql, {"month": month, "year": year})).all()
         items: list[TitleReportItemDto] = []
         for row in rows:
+            total_bonus = int(row[8])
+            penalty_points = int(row[11])
+            net_score = calculate_total_score(total_bonus, penalty_points)
             items.append(
                 TitleReportItemDto(
                     user=user_summary_from_row(row),
                     title=str(row[7]) if row[7] is not None else None,
-                    total_points=int(row[8]),
+                    total_points=net_score,
                     violation_count=int(row[9]),
                     hours=float(row[10]),
                 )
             )
-        title_order = {"Tích cực": 0, "Bình thường": 1, "Hoạt động kém": 2}
-        items.sort(key=lambda item: title_order.get(item.title or "", 99))
+        items.sort(
+            key=lambda item: (
+                TITLE_SORT_ORDER.get(item.title or "", 99),
+                -item.total_points,
+                item.user.name.lower(),
+            )
+        )
         return items
 
     async def get_user_current_title(

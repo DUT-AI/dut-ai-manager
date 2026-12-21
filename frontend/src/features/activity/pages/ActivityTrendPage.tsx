@@ -95,18 +95,30 @@ const CustomOffsetDot = (props: CustomOffsetDotProps) => {
     );
 };
 
-const ActivityTrendPage = () => {
+interface ActivityTrendPageProps {
+    month?: number;
+    year?: number;
+    refreshKey?: number;
+}
+
+const ActivityTrendPage = ({
+    month,
+    year,
+    refreshKey = 0,
+}: ActivityTrendPageProps) => {
     const [allData, setAllData] = useState<ActivityTrendItem[]>([]);
     const [loading, setLoading] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
 
+    const targetMonth = month ?? dayjs().month() + 1;
+    const targetYear = year ?? dayjs().year();
+
     const fetchTrend = useCallback(async () => {
         setLoading(true);
         try {
-            const now = dayjs();
             const data = await reportService.getActivityTrend(
-                now.month() + 1,
-                now.year(),
+                targetMonth,
+                targetYear,
                 'week'
             );
             setAllData(data || []);
@@ -115,11 +127,11 @@ const ActivityTrendPage = () => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [targetMonth, targetYear]);
 
     useEffect(() => {
         fetchTrend();
-    }, [fetchTrend]);
+    }, [fetchTrend, refreshKey]);
 
     // Drag to paginate logic
     const [offset, setOffset] = useState(0);

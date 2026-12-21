@@ -51,7 +51,17 @@ const RankBadge = ({ rank }: { rank: number }) => {
     return <span className="text-gray-500 font-semibold text-lg">#{rank}</span>;
 };
 
-const ActivityParticipationPage = () => {
+interface ActivityParticipationPageProps {
+    month?: number;
+    year?: number;
+    refreshKey?: number;
+}
+
+const ActivityParticipationPage = ({
+    month,
+    year,
+    refreshKey = 0,
+}: ActivityParticipationPageProps) => {
     const screens = useBreakpoint();
     const [loading, setLoading] = useState(false);
     const [participationData, setParticipationData] = useState<ParticipationStats[]>([]);
@@ -61,23 +71,30 @@ const ActivityParticipationPage = () => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
 
-    const fetchData = async () => {
-        setLoading(true);
-        try {
-            const targetMonth = dayjs().month() + 1;
-            const targetYear = dayjs().year();
-            const data = await reportService.getParticipationLeaderboard(targetMonth, targetYear);
-            setParticipationData(data || []);
-        } catch (error) {
-            console.error('Failed to fetch participation data', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const targetMonth = month ?? dayjs().month() + 1;
+    const targetYear = year ?? dayjs().year();
 
     useEffect(() => {
+        let cancelled = false;
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const data = await reportService.getParticipationLeaderboard(targetMonth, targetYear);
+                if (!cancelled) {
+                    setParticipationData(data || []);
+                    setPage(1);
+                }
+            } catch (error) {
+                console.error('Failed to fetch participation data', error);
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
         fetchData();
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [targetMonth, targetYear, refreshKey]);
 
     const filteredData = participationData
         .filter((item) => {
@@ -228,10 +245,11 @@ const ActivityParticipationPage = () => {
                                     key: 'violations',
                                     render: (item: ParticipationStats) => {
                                         const penalty =
-                                            (item.late_count || 0) * 2 +
-                                            (item.absent_count || 0) * 5;
+                                            item.violation_penalty_points ??
+                                            ((item.late_count || 0) * 2 +
+                                                (item.absent_count || 0) * 5);
                                         return (
-                                            <Tag color="red">
+                                            <Tag color={penalty > 0 ? 'red' : 'default'}>
                                                 {penalty > 0 ? `-${penalty}` : 0}
                                             </Tag>
                                         );

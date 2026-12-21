@@ -67,6 +67,7 @@ class PermissionRequestSubmittedEvent(IntegrationEvent):
     user_id: int
     category: PermissionCategoryLiteral
     note: str
+    start_time: datetime | None = None
 
 
 class PermissionRequestApprovedEvent(IntegrationEvent):

@@ -127,7 +127,9 @@ class Settings(BaseSettings):
 
     # Discord Bot Configuration
     DISCORD_BOT_TOKEN: str = ""
+    DISCORD_GUILD_ID: str = ""
     DISCORD_PERMISSION_ROOM_ID: str = ""
+    DISCORD_TITLE_ROOM_ID: str = ""
 
     # Zalo Bot & Mini App Configuration
     ZALO_APP_ID: str = ""

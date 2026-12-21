@@ -23,6 +23,7 @@ class MonthlyUserStatsModel(SQLAlchemyAuditTimestampMixin, Base):
     late_count: Mapped[int] = mapped_column(Integer, default=0)
     absent_count: Mapped[int] = mapped_column(Integer, default=0)
     violation_count: Mapped[int] = mapped_column(Integer, default=0)
+    violation_penalty_points: Mapped[int] = mapped_column(Integer, default=0)
 
     assigned_title: Mapped[str | None] = mapped_column(String(50), default=None)
 
@@ -39,6 +40,7 @@ class MonthlyUserStatsModel(SQLAlchemyAuditTimestampMixin, Base):
             late_count=self.late_count,
             absent_count=self.absent_count,
             violation_count=self.violation_count,
+            violation_penalty_points=self.violation_penalty_points,
             assigned_title=UserTitle(self.assigned_title)
             if self.assigned_title
             else None,
@@ -58,6 +60,7 @@ class MonthlyUserStatsModel(SQLAlchemyAuditTimestampMixin, Base):
             late_count=entity.late_count,
             absent_count=entity.absent_count,
             violation_count=entity.violation_count,
+            violation_penalty_points=entity.violation_penalty_points,
             assigned_title=entity.assigned_title.value
             if entity.assigned_title
             else None,

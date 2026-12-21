@@ -114,6 +114,7 @@ class PermissionRequest(AggregateRoot[int]):
                         user_id=event.user_id,
                         category=event.category,
                         note=event.note,
+                        start_time=event.start_time,
                     )
                 )
             elif isinstance(event, PermissionRequestApprovedEvent):
@@ -186,6 +187,7 @@ class PermissionRequest(AggregateRoot[int]):
                 user_id=created_by,
                 category=category.value,
                 note=cleaned_note,
+                start_time=request.start_time,
             )
         )
         return request

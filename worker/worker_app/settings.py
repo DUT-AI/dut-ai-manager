@@ -20,6 +20,7 @@ from worker_app.cron_jobs import (
     cron_homework_reconcile,
     cron_meeting_attendance_end_of_day,
     cron_meeting_evaluation_overdue,
+    cron_monthly_title_finalize,
     cron_reminder_housekeeping,
     cron_reminder_scan_and_send,
 )
@@ -156,6 +157,14 @@ class WorkerSettings:
             minute=CRON_MINUTES,
             second=0,
             run_at_startup=True,
+        ),
+        cron(
+            cron_monthly_title_finalize,
+            name="cron_monthly_title_finalize",
+            hour=17,
+            minute=5,
+            second=0,
+            run_at_startup=False,
         ),
     ]
     on_startup = startup

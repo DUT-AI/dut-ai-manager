@@ -6,7 +6,15 @@ from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.homework.contracts import HomeworkQueryPort
-from app.report.application.ports import ReportReadPort
+from app.report.application.commands import (
+    FinalizePreviousMonthTitlesCommandHandler,
+    RecalculateMonthlyStatsCommandHandler,
+)
+from app.report.application.ports import (
+    MonthlyTitleNotificationPort,
+    ReportReadPort,
+    ReportWritePort,
+)
 from app.report.application.queries import (
     GetActivityTrendQueryHandler,
     GetBonusPointsReportQueryHandler,
@@ -21,11 +29,20 @@ from app.report.application.queries import (
     GetViolationsReportQueryHandler,
 )
 from app.report.contracts import ReportQueryPort
+from app.report.infrastructure.monthly_stats_recalculator import (
+    SqlMonthlyStatsRecalculator,
+)
 from app.report.infrastructure.query_port import SqlReportQueryPort
+from app.report.infrastructure.title_notification_adapter import (
+    MonthlyTitleNotificationAdapter,
+)
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
+)
 
 
 class ReportProvider(Provider):
-    """Wires report read projections and query handlers."""
+    """Wires report read projections, write ports, notifications, and handlers."""
 
     @provide(scope=Scope.REQUEST)
     def sql_report_query_port(
@@ -44,6 +61,35 @@ class ReportProvider(Provider):
     @provide(scope=Scope.REQUEST)
     def report_read_port(self, port: SqlReportQueryPort) -> ReportReadPort:
         return port
+
+    @provide(scope=Scope.REQUEST)
+    def report_write_port(
+        self, session: AsyncSession
+    ) -> ReportWritePort:
+        return SqlMonthlyStatsRecalculator(session)
+
+    @provide(scope=Scope.REQUEST)
+    def monthly_title_notification_port(
+        self, dispatcher: AsyncNotificationDispatcher
+    ) -> MonthlyTitleNotificationPort:
+        return MonthlyTitleNotificationAdapter(dispatcher)
+
+    @provide(scope=Scope.REQUEST)
+    def recalculate_monthly_stats_handler(
+        self, write_port: ReportWritePort
+    ) -> RecalculateMonthlyStatsCommandHandler:
+        return RecalculateMonthlyStatsCommandHandler(write_port)
+
+    @provide(scope=Scope.REQUEST)
+    def finalize_previous_month_titles_handler(
+        self,
+        write_port: ReportWritePort,
+        notification_port: MonthlyTitleNotificationPort,
+    ) -> FinalizePreviousMonthTitlesCommandHandler:
+        return FinalizePreviousMonthTitlesCommandHandler(
+            write_port=write_port,
+            notification_port=notification_port,
+        )
 
     @provide(scope=Scope.REQUEST)
     def get_dashboard_overview_handler(

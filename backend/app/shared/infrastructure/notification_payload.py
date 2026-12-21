@@ -50,6 +50,7 @@ class NotificationPayload:
         None  # Tên file trong app/assets (ví dụ: 'meme-hoc-bai.webp')
     )
     image_url: str | None = None  # Custom image URL bên ngoài nếu có
+    emoji_name: str | None = None  # Tên custom Discord emoji (ghi đè random theo category)
     action_url: str | None = None  # Link điều hướng người dùng (Frontend URL)
     fields: list[dict[str, Any]] | None = None  # Danh sách cặp key-value hiển thị
     color_hex: int | None = None  # Màu viền Discord Embed

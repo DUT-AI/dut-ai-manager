@@ -1,8 +1,14 @@
-"""Outbox consumer: notify users about permission request status changes."""
+"""Outbox consumer: notify users and Discord room about permission request status changes."""
 
 from __future__ import annotations
 
+from typing import Any
+
+from loguru import logger
+
+from app.core.config import settings
 from app.permission_request.application.event_handlers.recipient import (
+    PermissionNotificationRecipient,
     build_recipient,
 )
 from app.permission_request.contracts import (
@@ -11,6 +17,7 @@ from app.permission_request.contracts import (
     PermissionRequestRejectedEvent,
     PermissionRequestSubmittedEvent,
 )
+from app.shared.domain.datetime_types import to_vietnam_time
 from app.shared.domain.outbox import OutboxEventRecord
 from app.shared.infrastructure.notification.async_dispatcher import (
     AsyncNotificationDispatcher,
@@ -22,9 +29,18 @@ from app.shared.infrastructure.notification_payload import (
 )
 from app.user.contracts import UserQueryPort
 
+_CATEGORY_LABELS: dict[str, str] = {
+    "ABSENCE": "Vắng sinh hoạt",
+    "POSTPONE": "Tạm hoãn bài tập",
+    "LATE": "Xin đi trễ",
+    "CHANGE_MEETING": "Đổi buổi sinh hoạt",
+    "JOIN_MEETING": "Xin tham gia buổi sinh hoạt",
+    "OTHER": "Khác",
+}
+
 
 class OnPermissionStatusNotificationHandler:
-    """Dispatch plain-text notifications for submitted/approved/rejected/cancelled."""
+    """Dispatch notifications for submitted/approved/rejected/cancelled."""
 
     def __init__(
         self,
@@ -40,7 +56,7 @@ class OnPermissionStatusNotificationHandler:
                 event = PermissionRequestSubmittedEvent.model_validate(
                     record.payload
                 )
-                await self._notify(
+                recipient = await self._notify(
                     event.user_id,
                     title="📋 ĐƠN XIN PHÉP MỚI",
                     content=(
@@ -49,6 +65,7 @@ class OnPermissionStatusNotificationHandler:
                     ),
                     level=NotificationLevel.INFO,
                 )
+                await self._notify_permission_room(event, recipient)
             case "permission_request.approved.v1":
                 event = PermissionRequestApprovedEvent.model_validate(
                     record.payload
@@ -98,10 +115,10 @@ class OnPermissionStatusNotificationHandler:
         title: str,
         content: str,
         level: NotificationLevel,
-    ) -> None:
+    ) -> PermissionNotificationRecipient | None:
         recipient = await build_recipient(self._user_query, user_id)
         if recipient is None:
-            return
+            return None
         await self._dispatcher.dispatch(
             recipient,
             NotificationPayload(
@@ -112,6 +129,57 @@ class OnPermissionStatusNotificationHandler:
                 level=level,
                 action_url="/permissions",
             ),
+        )
+        return recipient
+
+    async def _notify_permission_room(
+        self,
+        event: PermissionRequestSubmittedEvent,
+        recipient: PermissionNotificationRecipient | None,
+    ) -> None:
+        room_id = settings.DISCORD_PERMISSION_ROOM_ID.strip()
+        if not room_id:
+            logger.warning("DISCORD_PERMISSION_ROOM_ID is not configured.")
+            return
+
+        category_text = _CATEGORY_LABELS.get(event.category, "Không xác định")
+        requester_name = (
+            recipient.name if recipient is not None else f"User #{event.user_id}"
+        )
+
+        fields: list[dict[str, Any]] = [
+            {"name": "👤 Người yêu cầu", "value": requester_name, "inline": True},
+        ]
+        if event.start_time is not None:
+            time_str = to_vietnam_time(event.start_time).strftime("%d/%m/%Y %H:%M")
+            fields.append(
+                {"name": "⏰ Thời gian/Hạn", "value": time_str, "inline": True}
+            )
+        fields.append(
+            {
+                "name": "📝 Lý do",
+                "value": event.note or "Không có lý do cụ thể",
+                "inline": False,
+            }
+        )
+
+        room_payload = NotificationPayload(
+            user_id=event.user_id,
+            title=f"📋 ĐƠN XIN PHÉP MỚI: {category_text.upper()}",
+            content=(
+                f"Thành viên {requester_name} vừa nộp 01 đơn xin phép loại "
+                f"{category_text} (mã đơn #{event.request_id})."
+            ),
+            category=NotificationCategory.PERMISSION_REQUEST,
+            level=NotificationLevel.WARNING,
+            image_asset="anh-nhac-em-meme-9.webp",
+            action_url="/permissions",
+            fields=fields,
+        )
+
+        await self._dispatcher.dispatch_room(
+            room_id=room_id,
+            payload=room_payload,
         )
 
 

@@ -4,6 +4,7 @@ Sends rich embed direct messages to users via DiscordService with retry and meme
 """
 
 import asyncio
+import random
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
@@ -36,6 +37,70 @@ DEFAULT_CATEGORY_COLORS: dict[NotificationCategory, int] = {
     NotificationCategory.PERMISSION_REQUEST: 0xE67E22,  # Cam
     NotificationCategory.DUTY: 0x1ABC9C,  # Xanh ngọc
     NotificationCategory.SYSTEM: 0x95A5A6,  # Xám bạc
+}
+
+DEFAULT_CATEGORY_EMOJIS: dict[NotificationCategory, tuple[str, ...]] = {
+    NotificationCategory.BONUS_POINT: (
+        "gatohappy_meme",
+        "flowersforyou",
+        "sigma_cat",
+        "upvote",
+        "meo_cuoi",
+        "sillycatface",
+        "catlaugh",
+    ),
+    NotificationCategory.VIOLATION: (
+        "policecat",
+        "angrycat",
+        "sad_cat",
+        "dogesad",
+        "khoc",
+        "kittenpray",
+        "sadcat_thumbsup",
+        "meo_ko_cuoi",
+        "dien_comau",
+        "dien_comau2",
+    ),
+    NotificationCategory.BILLING: (
+        "moneyhands",
+        "quy",
+        "catstare",
+        "sus",
+        "can_mong_tay",
+    ),
+    NotificationCategory.HOMEWORK: (
+        "tap_trung",
+        "thinking_cat",
+        "suy_nghi",
+        "shocked_cat",
+        "pikawhat",
+    ),
+    NotificationCategory.MEETING: (
+        "cathello",
+        "gatohappy_meme",
+        "drivinghamster",
+        "orangecat",
+    ),
+    NotificationCategory.PERMISSION_REQUEST: (
+        "kittenpray",
+        "suy_nghi",
+        "nani",
+        "pikawhat",
+        "sadcat_thumbsup",
+    ),
+    NotificationCategory.DUTY: (
+        "tap_trung",
+        "cat_meme",
+        "kitty",
+        "patito",
+        "toi_di_ngu",
+    ),
+    NotificationCategory.SYSTEM: (
+        "cathello",
+        "shocked_cat",
+        "nani",
+        "sillycatface",
+    ),
 }
 
 LEVEL_COLORS: dict[NotificationLevel, int] = {
@@ -122,6 +187,20 @@ class DiscordNotificationChannel(NotificationChannel):
 
         return embed
 
+    async def _resolve_emoji_thumbnail_url(
+        self, payload: NotificationPayload
+    ) -> str | None:
+        """Pick explicit or category-random custom emoji and resolve its Discord CDN URL."""
+        if payload.emoji_name:
+            chosen = payload.emoji_name
+        else:
+            pool = DEFAULT_CATEGORY_EMOJIS.get(payload.category)
+            if not pool:
+                return None
+            chosen = random.choice(pool)
+
+        return await self.discord_service.resolve_emoji_url(chosen)
+
     async def send(
         self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
@@ -138,6 +217,9 @@ class DiscordNotificationChannel(NotificationChannel):
             if payload.image_asset and get_asset_path(payload.image_asset)
             else None
         )
+        emoji_url = await self._resolve_emoji_thumbnail_url(payload)
+        if emoji_url and "thumbnail" not in embed:
+            embed["thumbnail"] = {"url": emoji_url}
 
         max_retries = 3
         last_error = None
@@ -194,6 +276,9 @@ class DiscordNotificationChannel(NotificationChannel):
             if payload.image_asset and get_asset_path(payload.image_asset)
             else None
         )
+        emoji_url = await self._resolve_emoji_thumbnail_url(payload)
+        if emoji_url and "thumbnail" not in embed:
+            embed["thumbnail"] = {"url": emoji_url}
 
         last_error = None
         for attempt in range(1, max_retries + 1):

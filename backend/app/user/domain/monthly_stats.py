@@ -24,6 +24,7 @@ class MonthlyUserStats(BaseGenericEntity[int]):
     late_count: int = 0
     absent_count: int = 0
     violation_count: int = 0
+    violation_penalty_points: int = 0
 
     assigned_title: UserTitle | None = None
 
@@ -38,9 +39,12 @@ class MonthlyUserStats(BaseGenericEntity[int]):
         ):
             return UserTitle.INACTIVE
 
-        total_score = self.total_bonus_points - (
-            2 * self.late_count + 5 * self.absent_count
+        penalty = (
+            self.violation_penalty_points
+            if self.violation_penalty_points > 0
+            else (2 * self.late_count + 5 * self.absent_count)
         )
+        total_score = self.total_bonus_points - penalty
 
         if self.violation_count >= 3:
             return UserTitle.POOR

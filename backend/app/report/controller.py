@@ -9,12 +9,14 @@ from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Query
 
 from app.core.deps import CurrentUser
+from app.report.application.commands import RecalculateMonthlyStatsCommandHandler
 from app.report.application.dtos import (
     ActivityTrendItemDto,
     DailySummaryDto,
     DashboardOverviewDto,
     MonthlyStatsDto,
     ParticipationReportDto,
+    RecalculateMonthlyStatsResultDto,
     ReportResponseDto,
     TitleReportItemDto,
 )
@@ -210,6 +212,24 @@ async def get_activity_trend(
 ):
     items = await handler.execute(current_user, month, year, mode)
     return ApiResponse.success(data=items)
+
+
+@router.post(
+    "/recalculate-monthly-stats",
+    response_model=ApiResponse[RecalculateMonthlyStatsResultDto],
+)
+@inject
+async def recalculate_monthly_stats(
+    handler: FromDishka[RecalculateMonthlyStatsCommandHandler],
+    current_user: CurrentUser,
+    month: int = Query(..., ge=1, le=12),
+    year: int = Query(..., ge=2000, le=2100),
+):
+    result = await handler.execute(current_user, month, year)
+    return ApiResponse.success(
+        data=result,
+        message=f"Đã thống kê và tính lại danh hiệu tháng {month:02d}/{year}",
+    )
 
 
 __all__ = ["router"]

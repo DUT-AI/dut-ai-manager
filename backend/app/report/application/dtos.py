@@ -71,6 +71,7 @@ class ParticipationReportDto(_FrozenDto):
     total_points: int = 0
     total_bonus_points: int = 0
     violation_count: int = 0
+    violation_penalty_points: int = 0
     month: int
     year: int
     total_sessions: int
@@ -91,6 +92,35 @@ class DashboardOverviewDto(_FrozenDto):
     meetings: list[MeetingSummaryDto] = Field(default_factory=list)
 
 
+class RecalculateMonthlyStatsUserResultDto(_FrozenDto):
+    user_id: int
+    user_name: str
+    email: str = ""
+    avatar_url: str | None = None
+    discord_id: str | None = None
+    zalo_bot_id: str | None = None
+    assigned_title: str
+    total_activity_hours: float
+    total_bonus_points: int
+    violation_penalty_points: int
+    total_score: int
+    violation_count: int
+
+
+class RecalculateMonthlyStatsResultDto(_FrozenDto):
+    month: int
+    year: int
+    processed_users: int
+    title_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class RecalculateMonthlyStatsDetailedResultDto(_FrozenDto):
+    summary: RecalculateMonthlyStatsResultDto
+    user_results: list[RecalculateMonthlyStatsUserResultDto] = Field(
+        default_factory=list
+    )
+
+
 __all__ = [
     "ActivityTrendItemDto",
     "DailySummaryDto",
@@ -100,6 +130,9 @@ __all__ = [
     "MemberMonthlySummaryDto",
     "MonthlyStatsDto",
     "ParticipationReportDto",
+    "RecalculateMonthlyStatsDetailedResultDto",
+    "RecalculateMonthlyStatsResultDto",
+    "RecalculateMonthlyStatsUserResultDto",
     "ReportItemDto",
     "ReportResponseDto",
     "TitleReportItemDto",

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+import calendar
+from datetime import date, datetime
 from typing import cast
 
 from sqlalchemy import text
@@ -10,6 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import AuthPrincipal
 from app.report.application.dtos import ParticipationReportDto
+from app.report.domain.title_scoring import (
+    calculate_total_score,
+    get_violation_penalty,
+)
 from app.shared.domain.datetime_types import ensure_utc
 from app.user.contracts import UserSummaryDto
 
@@ -38,6 +43,18 @@ def _calc_streaks(
     return current, longest
 
 
+def _count_iso_weeks_in_month(year: int, month: int) -> int:
+    num_days = calendar.monthrange(year, month)[1]
+    weeks = {
+        (
+            date(year, month, day).isocalendar().year,
+            date(year, month, day).isocalendar().week,
+        )
+        for day in range(1, num_days + 1)
+    }
+    return len(weeks) or 4
+
+
 def _compute_participation_stats(
     *,
     user_id: int,
@@ -46,36 +63,34 @@ def _compute_participation_stats(
     user: UserSummaryDto | None,
     participant_rows: list,
     violation_rows: list,
+    bonus_points: int = 0,
+    active_violation_count: int | None = None,
 ) -> ParticipationReportDto:
     total_hours = 0.0
-    active_weeks: set[int] = set()
+    active_weeks: set[tuple[int, int]] = set()
     checkin_dates: list[date] = []
     for row in participant_rows:
-        check_in_at = ensure_utc(cast(datetime, row[1]))
-        check_out_at = ensure_utc(cast(datetime, row[2]))
-        total_hours += max(0.0, (check_out_at - check_in_at).total_seconds()) / 3600.0
-        active_weeks.add(check_in_at.isocalendar().week)
-        checkin_dates.append(check_in_at.date())
-    total_weeks = (
-        len(
-            {
-                (check_in_at + timedelta(days=i)).isocalendar().week
-                for check_in_at in [
-                    ensure_utc(cast(datetime, row[1])) for row in participant_rows
-                ]
-                for i in range(7)
-                if (check_in_at + timedelta(days=i)).month == month
-            }
+        check_in_utc = ensure_utc(cast(datetime, row[1]))
+        check_out_utc = ensure_utc(cast(datetime, row[2]))
+        total_hours += (
+            max(0.0, (check_out_utc - check_in_utc).total_seconds()) / 3600.0
         )
-        or 4
-    )
+        check_in_vn = check_in_utc.astimezone(_VN_TZ)
+        iso = check_in_vn.isocalendar()
+        active_weeks.add((iso.year, iso.week))
+        checkin_dates.append(check_in_vn.date())
+
+    total_weeks = _count_iso_weeks_in_month(year, month)
     weekly_frequency = len(active_weeks) / total_weeks
     unique_checkin_dates = sorted(set(checkin_dates))
+
     violation_dates: set[date] = set()
     late_count = 0
     absent_count = 0
+    violation_penalty_points = 0
     for row in violation_rows:
         source_type = str(row[2])
+        violation_penalty_points += get_violation_penalty(source_type)
         violation_date = ensure_utc(cast(datetime, row[1])).astimezone(_VN_TZ).date()
         if source_type == "MEETING_LATE":
             late_count += 1
@@ -83,21 +98,28 @@ def _compute_participation_stats(
         elif source_type == "MEETING_ABSENCE":
             absent_count += 1
             violation_dates.add(violation_date)
+
     current_streak, longest_streak = _calc_streaks(
         unique_checkin_dates, violation_dates
     )
     on_time_rate = (
-        1.0 - (late_count / len(participant_rows)) if participant_rows else 1.0
+        max(0.0, 1.0 - (late_count / len(participant_rows)))
+        if participant_rows
+        else 1.0
     )
-    total_bonus_points = int(total_hours)
-    violation_count = late_count + absent_count
-    total_points = total_bonus_points - (2 * late_count + 5 * absent_count)
+    violation_count = (
+        active_violation_count
+        if active_violation_count is not None
+        else len(violation_rows)
+    )
+    total_points = calculate_total_score(bonus_points, violation_penalty_points)
     return ParticipationReportDto(
         user_id=user_id,
         user=user,
         total_points=total_points,
-        total_bonus_points=total_bonus_points,
+        total_bonus_points=bonus_points,
         violation_count=violation_count,
+        violation_penalty_points=violation_penalty_points,
         month=month,
         year=year,
         total_sessions=len(participant_rows),
@@ -152,16 +174,46 @@ class ParticipationReadModel:
                     AND w.reference_entry_id = v.id
               )
         """
+        bonus_params: dict[str, object] = {"month": month, "year": year}
+        bonus_sql = """
+            SELECT bp.user_id, COALESCE(SUM(bp.points), 0) AS net_points
+            FROM bonus_points bp
+            WHERE EXTRACT(MONTH FROM timezone('Asia/Ho_Chi_Minh', bp.date)) = :month
+              AND EXTRACT(YEAR FROM timezone('Asia/Ho_Chi_Minh', bp.date)) = :year
+        """
+        violation_net_params: dict[str, object] = {"month": month, "year": year}
+        violation_net_sql = """
+            SELECT v.user_id, GREATEST(0, COALESCE(SUM(v.weight_delta), 0)) AS active_count
+            FROM violations v
+            WHERE EXTRACT(MONTH FROM timezone('Asia/Ho_Chi_Minh', v.date)) = :month
+              AND EXTRACT(YEAR FROM timezone('Asia/Ho_Chi_Minh', v.date)) = :year
+        """
         if user_id is not None:
             participant_params["user_id"] = user_id
             participant_sql += " AND mp.user_id = :user_id"
             violation_params["user_id"] = user_id
             violation_sql += " AND v.user_id = :user_id"
+            bonus_params["user_id"] = user_id
+            bonus_sql += " AND bp.user_id = :user_id"
+            violation_net_params["user_id"] = user_id
+            violation_net_sql += " AND v.user_id = :user_id"
+
+        bonus_sql += " GROUP BY bp.user_id"
+        violation_net_sql += " GROUP BY v.user_id"
+
         participant_rows = (
             await self._session.execute(text(participant_sql), participant_params)
         ).all()
         violation_rows = (
             await self._session.execute(text(violation_sql), violation_params)
+        ).all()
+        bonus_rows = (
+            await self._session.execute(text(bonus_sql), bonus_params)
+        ).all()
+        violation_net_rows = (
+            await self._session.execute(
+                text(violation_net_sql), violation_net_params
+            )
         ).all()
 
         participants_by_user: dict[int, list] = {}
@@ -170,6 +222,12 @@ class ParticipationReadModel:
         violations_by_user: dict[int, list] = {}
         for row in violation_rows:
             violations_by_user.setdefault(int(row[0]), []).append(row)
+        bonus_by_user: dict[int, int] = {
+            int(row[0]): int(row[1]) for row in bonus_rows
+        }
+        active_violations_by_user: dict[int, int] = {
+            int(row[0]): int(row[1]) for row in violation_net_rows
+        }
 
         if user_id is not None:
             user_rows = (
@@ -193,6 +251,8 @@ class ParticipationReadModel:
                     user=user_summary,
                     participant_rows=participants_by_user.get(user_id, []),
                     violation_rows=violations_by_user.get(user_id, []),
+                    bonus_points=bonus_by_user.get(user_id, 0),
+                    active_violation_count=active_violations_by_user.get(user_id, 0),
                 )
             ]
 
@@ -219,12 +279,15 @@ class ParticipationReadModel:
                     user=user_summary,
                     participant_rows=participants_by_user.get(uid, []),
                     violation_rows=violations_by_user.get(uid, []),
+                    bonus_points=bonus_by_user.get(uid, 0),
+                    active_violation_count=active_violations_by_user.get(uid, 0),
                 )
             )
         return sorted(
             stats_list,
             key=lambda item: (
                 -item.total_points,
+                -item.total_hours,
                 item.user.name.lower() if item.user is not None else "",
             ),
         )

@@ -1,4 +1,4 @@
-"""Internal read port implemented by ``report`` infrastructure."""
+"""Internal read, write, and notification ports for the ``report`` module."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ from app.report.application.dtos import (
     DashboardOverviewDto,
     MonthlyStatsDto,
     ParticipationReportDto,
+    RecalculateMonthlyStatsDetailedResultDto,
+    RecalculateMonthlyStatsResultDto,
+    RecalculateMonthlyStatsUserResultDto,
     ReportResponseDto,
     TitleReportItemDto,
 )
@@ -92,4 +95,32 @@ class ReportReadPort(Protocol):
     ) -> list[ActivityTrendItemDto]: ...
 
 
-__all__ = ["ReportReadPort"]
+class ReportWritePort(Protocol):
+    async def recalculate_monthly_stats(
+        self, principal: AuthPrincipal, month: int, year: int
+    ) -> RecalculateMonthlyStatsResultDto: ...
+
+    async def recalculate_monthly_stats_detailed(
+        self, principal: AuthPrincipal, month: int, year: int
+    ) -> RecalculateMonthlyStatsDetailedResultDto: ...
+
+
+class MonthlyTitleNotificationPort(Protocol):
+    async def notify_user_monthly_title(
+        self,
+        month: int,
+        year: int,
+        user_result: RecalculateMonthlyStatsUserResultDto,
+    ) -> None: ...
+
+    async def notify_club_monthly_summary(
+        self,
+        detailed_result: RecalculateMonthlyStatsDetailedResultDto,
+    ) -> None: ...
+
+
+__all__ = [
+    "MonthlyTitleNotificationPort",
+    "ReportReadPort",
+    "ReportWritePort",
+]

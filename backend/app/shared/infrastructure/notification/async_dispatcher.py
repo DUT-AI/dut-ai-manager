@@ -158,6 +158,38 @@ class AsyncNotificationDispatcher:
 
         return results
 
+    async def dispatch_room(
+        self,
+        room_id: str,
+        payload: NotificationPayload,
+    ) -> ChannelDeliveryResult:
+        """Send a notification embed to a shared Discord room with fault isolation."""
+        for channel in self._channels:
+            if channel.channel_type == ChannelType.DISCORD and callable(
+                getattr(channel, "send_room", None)
+            ):
+                try:
+                    return await channel.send_room(room_id, payload)  # type: ignore[attr-defined]
+                except Exception as exc:
+                    logger.error(
+                        f"AsyncNotificationDispatcher: discord room {room_id} failed: {exc}"
+                    )
+                    return ChannelDeliveryResult(
+                        channel=ChannelType.DISCORD,
+                        success=False,
+                        status="FAILED",
+                        error_message=str(exc),
+                    )
+
+        logger.warning(
+            "AsyncNotificationDispatcher: Discord room channel is not configured."
+        )
+        return ChannelDeliveryResult(
+            channel=ChannelType.DISCORD,
+            success=False,
+            status="NOT_CONFIGURED",
+        )
+
 
 __all__ = [
     "AsyncInAppNotificationStore",

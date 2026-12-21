@@ -1,4 +1,4 @@
-"""Six ``arq.cron`` job functions guarded by a single-execution Redis lock."""
+"""``arq.cron`` job functions guarded by a single-execution Redis lock."""
 
 from __future__ import annotations
 
@@ -17,6 +17,10 @@ from app.meeting.application.commands import (
 from app.reminder.application.commands import (
     CleanExpiredNotificationsCommandHandler,
     ScanAndSendRemindersCommandHandler,
+)
+from app.report.application.commands import (
+    FinalizePreviousMonthTitlesCommandHandler,
+    resolve_previous_month_vn,
 )
 from arq.connections import ArqRedis
 from dishka import AsyncContainer
@@ -110,12 +114,42 @@ async def cron_reminder_housekeeping(ctx: dict[str, Any]) -> Any:
     )
 
 
+async def cron_monthly_title_finalize(ctx: dict[str, Any]) -> Any:
+    """Finalize previous month's stats & titles on day 1 (VN) with a 48h monthly Redis lock."""
+    day_vn, prev_month, prev_year = resolve_previous_month_vn()
+    if day_vn != 1:
+        return None
+
+    redis = ctx.get("redis")
+    if not isinstance(redis, ArqRedis):
+        raise RuntimeError("Worker Redis pool is not initialized in ctx")
+
+    lock_key = (
+        f"dut_ai:worker:cron:monthly_title_finalize:{prev_year}-{prev_month:02d}"
+    )
+    acquired = await redis.set(lock_key, "1", nx=True, ex=172800)
+    if not acquired:
+        logger.info(
+            f"Monthly title finalization already executed for {prev_month:02d}/{prev_year}"
+        )
+        return None
+
+    container = ctx.get("container")
+    if not isinstance(container, AsyncContainer):
+        raise RuntimeError("Worker container is not initialized in ctx")
+
+    async with container() as scope:
+        handler = await scope.get(FinalizePreviousMonthTitlesCommandHandler)
+        return await handler.execute()
+
+
 __all__ = [
     "cron_duty_overdue_scan",
     "cron_homework_overdue_scan",
     "cron_homework_reconcile",
     "cron_meeting_attendance_end_of_day",
     "cron_meeting_evaluation_overdue",
+    "cron_monthly_title_finalize",
     "cron_reminder_housekeeping",
     "cron_reminder_scan_and_send",
     "run_leader_cron",

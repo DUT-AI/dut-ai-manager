@@ -6,6 +6,7 @@ import type {
   DailySummary,
   MonthlyStats,
   ParticipationStats,
+  RecalculateMonthlyStatsResult,
   ReportResponse,
   TitleReportItem,
 } from "../types/report.types";
@@ -79,5 +80,14 @@ export const reportService = {
       params: { month, year, mode }
     });
     return response.data.data ?? [];
+  },
+
+  recalculateMonthlyStats: async (month: number, year: number): Promise<RecalculateMonthlyStatsResult> => {
+    const response = await axiosInstance.post<ApiResponse<RecalculateMonthlyStatsResult>>(
+      '/reports/recalculate-monthly-stats',
+      null,
+      { params: { month, year } }
+    );
+    return response.data.data as RecalculateMonthlyStatsResult;
   }
 };
