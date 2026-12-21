@@ -172,7 +172,6 @@ class OnPermissionStatusNotificationHandler:
             ),
             category=NotificationCategory.PERMISSION_REQUEST,
             level=NotificationLevel.WARNING,
-            image_asset="anh-nhac-em-meme-9.webp",
             action_url="/permissions",
             fields=fields,
         )

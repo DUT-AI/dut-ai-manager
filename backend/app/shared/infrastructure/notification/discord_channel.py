@@ -1,6 +1,6 @@
 """
 Discord Notification Channel Adapter.
-Sends rich embed direct messages to users via DiscordService with retry and meme asset support.
+Sends rich embed direct messages to users via DiscordService with retry and custom emoji thumbnails.
 """
 
 import asyncio
@@ -12,7 +12,6 @@ from urllib.parse import urlparse
 from loguru import logger
 
 from app.core.config import settings
-from app.shared.infrastructure.asset_helper import get_asset_path, get_asset_url
 from app.shared.infrastructure.discord_service import DiscordService
 from app.shared.infrastructure.notification.channel import (
     ChannelDeliveryResult,
@@ -140,19 +139,8 @@ class DiscordNotificationChannel(NotificationChannel):
     def channel_type(self) -> ChannelType:
         return ChannelType.DISCORD
 
-    def _resolve_image_url(self, payload: NotificationPayload) -> str | None:
-        """Xác định URL hình ảnh (ưu tiên custom image_url, sau đó đến image_asset từ assets)."""
-        if payload.image_url:
-            return payload.image_url
-        if payload.image_asset:
-            asset_path = get_asset_path(payload.image_asset)
-            if asset_path:
-                return f"attachment://{asset_path.name}"
-            return get_asset_url(payload.image_asset)
-        return None
-
     def _build_discord_embed(self, payload: NotificationPayload) -> dict[str, Any]:
-        """Tạo cấu trúc Discord Rich Embed chuẩn hóa."""
+        """Tạo cấu trúc Discord Rich Embed chuẩn hóa (không đính kèm ảnh)."""
         color = payload.color_hex
         if color is None:
             color = DEFAULT_CATEGORY_COLORS.get(
@@ -166,10 +154,6 @@ class DiscordNotificationChannel(NotificationChannel):
             "timestamp": datetime.now(UTC).isoformat(),
             "footer": {"text": "DUT AI Club • Notification"},
         }
-
-        resolved_img = self._resolve_image_url(payload)
-        if resolved_img:
-            embed["image"] = {"url": resolved_img}
 
         resolved_action_url = resolve_action_url(payload.action_url)
         if resolved_action_url:
@@ -212,11 +196,6 @@ class DiscordNotificationChannel(NotificationChannel):
             )
 
         embed = self._build_discord_embed(payload)
-        file_path = (
-            str(get_asset_path(payload.image_asset))
-            if payload.image_asset and get_asset_path(payload.image_asset)
-            else None
-        )
         emoji_url = await self._resolve_emoji_thumbnail_url(payload)
         if emoji_url and "thumbnail" not in embed:
             embed["thumbnail"] = {"url": emoji_url}
@@ -230,7 +209,6 @@ class DiscordNotificationChannel(NotificationChannel):
                 await self.discord_service.send_message_to_user(
                     user_id=user.discord_id,
                     embed=embed,
-                    file_path=file_path,
                 )
                 logger.info(
                     f"DiscordNotificationChannel: Sent message to user {user.id} (discord_id: {user.discord_id})"
@@ -271,11 +249,6 @@ class DiscordNotificationChannel(NotificationChannel):
     ) -> ChannelDeliveryResult:
         """Gửi thông báo vào Room / Channel quản trị chung trên Discord."""
         embed = self._build_discord_embed(payload)
-        file_path = (
-            str(get_asset_path(payload.image_asset))
-            if payload.image_asset and get_asset_path(payload.image_asset)
-            else None
-        )
         emoji_url = await self._resolve_emoji_thumbnail_url(payload)
         if emoji_url and "thumbnail" not in embed:
             embed["thumbnail"] = {"url": emoji_url}
@@ -286,7 +259,6 @@ class DiscordNotificationChannel(NotificationChannel):
                 await self.discord_service.send_message_to_room(
                     channel_id=room_id,
                     embed=embed,
-                    file_path=file_path,
                 )
                 return ChannelDeliveryResult(
                     channel=ChannelType.DISCORD,

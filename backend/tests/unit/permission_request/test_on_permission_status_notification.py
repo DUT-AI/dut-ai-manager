@@ -109,7 +109,7 @@ async def test_submitted_event_notifies_user_and_discord_room(
     assert "#42" in room_payload.content
     assert room_payload.category == NotificationCategory.PERMISSION_REQUEST
     assert room_payload.level == NotificationLevel.WARNING
-    assert room_payload.image_asset == "anh-nhac-em-meme-9.webp"
+    assert room_payload.image_asset is None
     assert room_payload.action_url == "/permissions"
     assert room_payload.fields == [
         {"name": "👤 Người yêu cầu", "value": "Nguyen Van A", "inline": True},

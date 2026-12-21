@@ -127,6 +127,7 @@ async def test_discord_channel_no_discord_id(sample_payload):
 @pytest.mark.asyncio
 async def test_discord_channel_dm_blocked(sample_user, sample_payload):
     mock_discord_service = MagicMock()
+    mock_discord_service.resolve_emoji_url = AsyncMock(return_value=None)
     mock_discord_service.send_message_to_user = AsyncMock(
         side_effect=Exception("50007: Cannot send messages to this user")
     )
@@ -143,6 +144,7 @@ async def test_discord_channel_dm_blocked(sample_user, sample_payload):
 @pytest.mark.asyncio
 async def test_discord_channel_retry_success(sample_user, sample_payload):
     mock_discord_service = MagicMock()
+    mock_discord_service.resolve_emoji_url = AsyncMock(return_value=None)
     # Lần 1 fail tạm thời, lần 2 thành công
     mock_discord_service.send_message_to_user = AsyncMock(
         side_effect=[Exception("Rate limit 429"), True]
