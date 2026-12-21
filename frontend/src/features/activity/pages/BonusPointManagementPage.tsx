@@ -205,6 +205,7 @@ export const BonusPointManagementPage = () => {
             render: (_, record) => (
                 <Space>
                     <Avatar
+                        src={record.user?.avatar_url || undefined}
                         icon={<UserOutlined />}
                         size="small"
                         className="bg-linear-to-br from-emerald-500 to-teal-500 shadow-sm"
@@ -286,6 +287,7 @@ export const BonusPointManagementPage = () => {
             render: (_, record) => (
                 <Space>
                     <Avatar
+                        src={record.user?.avatar_url || undefined}
                         icon={<UserOutlined />}
                         size="small"
                         className={

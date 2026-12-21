@@ -44,10 +44,9 @@ const itemVariants: Variants = {
 };
 
 // Timeline configuration
-const HOUR_START = 0;
-const HOUR_END = 24;
+const DEFAULT_HOUR_START = 8;
+const DEFAULT_HOUR_END = 20;
 const HOUR_HEIGHT = 60; // pixels per hour
-const TOTAL_HOURS = HOUR_END - HOUR_START;
 
 const DAY_LABELS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
 
@@ -209,6 +208,38 @@ const MeetingCalendarPage = () => {
         return grouped;
     }, [meetings]);
 
+    // Trim leading/trailing empty hours so timeline focuses on hours with meetings
+    const { hourStart, hourEnd, totalHours } = useMemo(() => {
+        if (meetings.length === 0) {
+            return {
+                hourStart: DEFAULT_HOUR_START,
+                hourEnd: DEFAULT_HOUR_END,
+                totalHours: DEFAULT_HOUR_END - DEFAULT_HOUR_START,
+            };
+        }
+
+        let minStart = 24;
+        let maxEnd = 0;
+
+        meetings.forEach((m) => {
+            const start = dayjs(m.start_time);
+            const end = dayjs(m.end_time);
+            const startH = start.hour() + start.minute() / 60;
+            const endH = end.hour() + end.minute() / 60 + (end.second() > 0 ? end.second() / 3600 : 0);
+            if (startH < minStart) minStart = startH;
+            if (endH > maxEnd) maxEnd = endH;
+        });
+
+        const computedStart = Math.max(0, Math.floor(minStart));
+        const computedEnd = Math.min(24, Math.max(computedStart + 1, Math.ceil(maxEnd)));
+
+        return {
+            hourStart: computedStart,
+            hourEnd: computedEnd,
+            totalHours: computedEnd - computedStart,
+        };
+    }, [meetings]);
+
     // Calculate positioned meetings for a given day - handle overlaps
     const getPositionedMeetings = useCallback(
         (dayMeetings: MeetingResponse[]): PositionedMeeting[] => {
@@ -248,9 +279,9 @@ const MeetingCalendarPage = () => {
                 group.forEach((meeting, index) => {
                     const startH = dayjs(meeting.start_time).hour() + dayjs(meeting.start_time).minute() / 60;
                     const endH = dayjs(meeting.end_time).hour() + dayjs(meeting.end_time).minute() / 60;
-                    const clampedStart = Math.max(startH, HOUR_START);
-                    const clampedEnd = Math.min(endH, HOUR_END);
-                    const top = (clampedStart - HOUR_START) * HOUR_HEIGHT;
+                    const clampedStart = Math.max(startH, hourStart);
+                    const clampedEnd = Math.min(endH, hourEnd);
+                    const top = (clampedStart - hourStart) * HOUR_HEIGHT;
                     const height = Math.max((clampedEnd - clampedStart) * HOUR_HEIGHT, 28);
 
                     positioned.push({
@@ -267,7 +298,7 @@ const MeetingCalendarPage = () => {
 
             return positioned;
         },
-        []
+        [hourStart, hourEnd]
     );
 
     // Handle meeting click -> Navigate to full Detail Page
@@ -327,8 +358,8 @@ const MeetingCalendarPage = () => {
     // Current time indicator position
     const now = dayjs();
     const nowHour = now.hour() + now.minute() / 60;
-    const showNowLine = nowHour >= HOUR_START && nowHour <= HOUR_END;
-    const nowLineTop = (nowHour - HOUR_START) * HOUR_HEIGHT;
+    const showNowLine = nowHour >= hourStart && nowHour <= hourEnd;
+    const nowLineTop = (nowHour - hourStart) * HOUR_HEIGHT;
 
     const isCurrentRange = viewMode === 'month'
         ? rangeStart.isSame(dayjs().startOf('month'), 'month')
@@ -406,14 +437,14 @@ const MeetingCalendarPage = () => {
                             {/* Day header spacer */}
                             <div className="h-16 border-b border-gray-100" />
                             {/* Hour labels */}
-                            <div className="relative" style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}>
-                                {Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => (
+                            <div className="relative" style={{ height: totalHours * HOUR_HEIGHT }}>
+                                {Array.from({ length: totalHours + 1 }, (_, i) => (
                                     <div
-                                        key={HOUR_START + i}
+                                        key={hourStart + i}
                                         className="absolute w-full text-right pr-2 text-[11px] text-gray-400 font-medium"
                                         style={{ top: i * HOUR_HEIGHT - 7 }}
                                     >
-                                        {`${HOUR_START + i}:00`}
+                                        {`${hourStart + i}:00`}
                                     </div>
                                 ))}
                             </div>
@@ -461,12 +492,12 @@ const MeetingCalendarPage = () => {
                                     {/* Timeline grid */}
                                     <div
                                         className="relative"
-                                        style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
+                                        style={{ height: totalHours * HOUR_HEIGHT }}
                                     >
                                         {/* Hour grid lines */}
-                                        {Array.from({ length: TOTAL_HOURS }, (_, i) => (
+                                        {Array.from({ length: totalHours }, (_, i) => (
                                             <div
-                                                key={HOUR_START + i}
+                                                key={hourStart + i}
                                                 className="absolute w-full border-b border-gray-100"
                                                 style={{ top: i * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                                             />

@@ -46,6 +46,7 @@ export const PermissionTable: React.FC<PermissionTableProps> = ({
             render: (_: unknown, record: PermissionRequestResponse) => (
                 <Space>
                     <Avatar
+                        src={record.user?.avatar_url || undefined}
                         icon={<UserOutlined />}
                         className="bg-linear-to-br from-indigo-500 to-purple-500 shadow-sm"
                         size="small"

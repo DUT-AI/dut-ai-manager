@@ -69,6 +69,7 @@ export const PermissionMobileList: React.FC<PermissionMobileListProps> = ({
 
                                 <div className="flex items-center gap-3 mb-3">
                                     <Avatar
+                                        src={record.user?.avatar_url || undefined}
                                         icon={<UserOutlined />}
                                         className="bg-linear-to-br from-indigo-500 to-purple-500 shadow-sm shrink-0"
                                         size="large"

@@ -46,6 +46,7 @@ const ViolationTable = ({
                 render: (_: unknown, record: ViolationResponse) => (
                     <Space>
                         <Avatar
+                            src={record.user?.avatar_url || undefined}
                             icon={<UserOutlined />}
                             className="bg-linear-to-br from-red-500 to-orange-500 shadow-sm"
                             size="small"
@@ -116,6 +117,7 @@ const ViolationTable = ({
                 render: (_: unknown, record: ViolationResponse) => (
                     <Space>
                         <Avatar
+                            src={record.user?.avatar_url || undefined}
                             icon={<UserOutlined />}
                             className={
                                 record.is_waived

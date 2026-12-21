@@ -75,6 +75,7 @@ const ViolationMobileList = ({
 
                                 <div className="flex items-center gap-3 mb-4">
                                     <Avatar
+                                        src={record.user?.avatar_url || undefined}
                                         icon={<UserOutlined />}
                                         className="bg-linear-to-br from-red-500 to-orange-500 shadow-sm shrink-0"
                                         size="large"
