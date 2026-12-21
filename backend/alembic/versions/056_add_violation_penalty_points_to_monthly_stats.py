@@ -1,6 +1,6 @@
 """Add violation_penalty_points column to monthly_user_stats.
 
-Revision ID: 056_add_violation_penalty_points_to_monthly_stats
+Revision ID: 056_violation_penalty_points
 Revises: 055_hw_redesign_deadlines_mode
 Create Date: 2026-12-21
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "056_add_violation_penalty_points_to_monthly_stats"
+revision: str = "056_violation_penalty_points"
 down_revision: str | Sequence[str] | None = "055_hw_redesign_deadlines_mode"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
