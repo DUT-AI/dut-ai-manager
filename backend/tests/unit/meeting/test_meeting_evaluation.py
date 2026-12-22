@@ -12,12 +12,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.core.permissions import MeetingPermission
 from app.core.principal import AuthPrincipal, PrincipalType
 from app.meeting.application import (
     CheckEvaluationDeadlineCommandHandler,
     GetMeetingEvaluationSummaryQueryHandler,
     GetMeetingOverallEvaluationQueryHandler,
     GetMyEvaluationResultQueryHandler,
+    GetMySubmittedEvaluationQueryHandler,
     SubmitMeetingOverallEvaluationCommandHandler,
     SubmitTraineeEvaluationCommandHandler,
 )
@@ -28,6 +30,7 @@ from app.meeting.contracts import (
 )
 from app.meeting.controllers.dependencies import (
     check_meeting_evaluation_permission,
+    check_meeting_ownership,
 )
 from app.meeting.domain.constants import (
     MEETING_EVALUATION_DEADLINE_HOURS,
@@ -40,6 +43,7 @@ from app.meeting.domain.evaluation import (
 )
 from app.meeting.domain.meeting import Meeting
 from app.meeting.domain.participant import MeetingParticipant
+from app.meeting.domain.policy import MeetingAuthorizationPolicy
 from app.meeting.domain.value_objects import (
     AttendanceStatus,
     EvaluationCriteriaCode,
@@ -247,7 +251,8 @@ async def test_submit_meeting_overall_evaluation_unauthorized(fake_uow):
         meeting_repo, overall_eval_repo, fake_uow, _user_query()
     )
     with pytest.raises(
-        ForbiddenError, match="Bạn không có quyền đánh giá buổi học này"
+        ForbiddenError,
+        match="Chỉ Giảng viên \\(Trainer\\) phụ trách buổi học mới có quyền đánh giá buổi học này",
     ) as exc_info:
         await handler.execute(
             meeting_id=1,
@@ -255,7 +260,30 @@ async def test_submit_meeting_overall_evaluation_unauthorized(fake_uow):
             data=SubmitMeetingOverallEvaluationRequest(
                 scores=_scores("ABSORPTION_COMPREHENSION"),
             ),
-            is_admin=False,
+        )
+    assert get_http_status_for_domain_error(exc_info.value) == 403
+    assert fake_uow.commits == 0
+
+
+@pytest.mark.asyncio
+async def test_submit_meeting_overall_evaluation_blocks_creator_not_trainer(fake_uow):
+    """Người tạo buổi học (không phải Trainer phụ trách) không được gửi đánh giá tổng quan."""
+    meeting = _ended_meeting()
+    meeting.created_by = 99
+    meeting_repo = AsyncMock()
+    meeting_repo.get_by_id.return_value = meeting
+    overall_eval_repo = AsyncMock()
+
+    handler = SubmitMeetingOverallEvaluationCommandHandler(
+        meeting_repo, overall_eval_repo, fake_uow, _user_query()
+    )
+    with pytest.raises(ForbiddenError) as exc_info:
+        await handler.execute(
+            meeting_id=1,
+            trainer_id=99,
+            data=SubmitMeetingOverallEvaluationRequest(
+                scores=_scores("ABSORPTION_COMPREHENSION"),
+            ),
         )
     assert get_http_status_for_domain_error(exc_info.value) == 403
     assert fake_uow.commits == 0
@@ -684,37 +712,151 @@ async def _run_evaluation_dependency(
     )
 
 
-@pytest.mark.asyncio
-async def test_check_meeting_evaluation_permission_creator_success():
-    meeting_repo = AsyncMock()
-    meeting_repo.get_by_id.return_value = Meeting(
-        id=105,
-        title="AI Workshop",
-        start_time=datetime.now(UTC) - timedelta(hours=2),
-        end_time=datetime.now(UTC) - timedelta(hours=1),
-        enable_evaluation=True,
-        created_by=10,
+def _admin_principal(actor_id: int = 1) -> AuthPrincipal:
+    return AuthPrincipal(
+        actor_id=actor_id,
+        actor_type=PrincipalType.USER,
+        name="Admin User",
+        email="admin@dut.udn.vn",
+        role_names=["admin"],
+        permissions=frozenset({MeetingPermission.MANAGE}),
     )
 
-    # User 10 là người tạo cuộc họp, không có role admin -> không raise
-    await _run_evaluation_dependency(105, _member_principal(10), meeting_repo)
+
+async def _run_ownership_dependency(
+    meeting_id: int, principal: AuthPrincipal, meeting_repo: AsyncMock
+) -> None:
+    dependency = getattr(
+        check_meeting_ownership,
+        "__dishka_orig_func__",
+        check_meeting_ownership,
+    )
+    await dependency(
+        meeting_id=meeting_id,
+        current_user=principal,
+        meeting_repo=meeting_repo,
+    )
 
 
 @pytest.mark.asyncio
-async def test_check_meeting_evaluation_permission_unauthorized():
+async def test_check_meeting_ownership_blocks_assigned_trainer():
+    """Trainer được phân công (không phải Admin hay người tạo) KHÔNG có quyền quản lý/điểm danh."""
+    meeting = _ended_meeting()
+    meeting.created_by = 999  # Người tạo khác với trainer 10
     meeting_repo = AsyncMock()
-    meeting_repo.get_by_id.return_value = Meeting(
-        id=105,
-        title="AI Workshop",
-        start_time=datetime.now(UTC) - timedelta(hours=2),
-        end_time=datetime.now(UTC) - timedelta(hours=1),
-        enable_evaluation=True,
-        created_by=10,
-    )
+    meeting_repo.get_by_id.return_value = meeting
 
-    # User 99 không phải admin, không phải người tạo -> ForbiddenError (403)
-    with pytest.raises(
-        ForbiddenError, match="Bạn không có quyền đánh giá buổi học này"
-    ) as exc_info:
-        await _run_evaluation_dependency(99, _member_principal(99), meeting_repo)
+    with pytest.raises(ForbiddenError) as exc_info:
+        await _run_ownership_dependency(1, _member_principal(10), meeting_repo)
     assert get_http_status_for_domain_error(exc_info.value) == 403
+
+    # Người tạo và Admin vẫn được phép
+    await _run_ownership_dependency(1, _member_principal(999), meeting_repo)
+    await _run_ownership_dependency(1, _admin_principal(1), meeting_repo)
+
+
+@pytest.mark.asyncio
+async def test_check_meeting_evaluation_permission_trainer_only():
+    meeting = _ended_meeting()
+    meeting.created_by = 999
+    meeting_repo = AsyncMock()
+    meeting_repo.get_by_id.return_value = meeting
+
+    # Trainer phụ trách (user 10) được phép
+    await _run_evaluation_dependency(1, _member_principal(10), meeting_repo)
+
+    # Người tạo (999), Admin (1), hay Trainee (20) KHÔNG phải Trainer -> 403
+    for principal in (_member_principal(999), _admin_principal(1), _member_principal(20)):
+        with pytest.raises(ForbiddenError) as exc_info:
+            await _run_evaluation_dependency(1, principal, meeting_repo)
+        assert get_http_status_for_domain_error(exc_info.value) == 403
+
+
+@pytest.mark.asyncio
+async def test_get_meeting_overall_evaluation_permissions():
+    meeting = _ended_meeting()
+    meeting.created_by = 999
+    meeting_repo = AsyncMock()
+    meeting_repo.get_by_id.return_value = meeting
+    overall_eval_repo = AsyncMock()
+    overall_eval_repo.get_by_meeting_id.return_value = None
+
+    handler = GetMeetingOverallEvaluationQueryHandler(
+        meeting_repo, overall_eval_repo, _user_query()
+    )
+    # Admin và Trainer phụ trách được xem
+    assert await handler.execute(meeting_id=1, actor=_admin_principal(1)) is None
+    assert await handler.execute(meeting_id=1, actor=_member_principal(10)) is None
+
+    # Trainee hoặc người tạo không phải Trainer bị chặn 403
+    for principal in (_member_principal(20), _member_principal(999)):
+        with pytest.raises(ForbiddenError) as exc_info:
+            await handler.execute(meeting_id=1, actor=principal)
+        assert get_http_status_for_domain_error(exc_info.value) == 403
+
+
+@pytest.mark.asyncio
+async def test_evaluation_summary_masks_anonymous_reviewer_even_for_admin():
+    """Tuyệt đối ẩn danh: kể cả Admin cũng không bao giờ thấy reviewer_id/reviewer."""
+    meeting_repo = AsyncMock()
+    meeting_repo.get_by_id.return_value = _ended_meeting()
+    anon_eval = MeetingEvaluation(
+        id=7,
+        meeting_id=1,
+        reviewer_id=20,
+        target_user_id=10,
+        evaluation_type=EvaluationType.TRAINEE_TO_TRAINER,
+        is_anonymous=True,
+        average_score=5.0,
+        scores=[EvaluationScoreItem(criteria_code="CONTENT_QUALITY", score=5)],
+    )
+    evaluation_repo = AsyncMock()
+    evaluation_repo.get_by_meeting.return_value = [anon_eval]
+    overall_eval_repo = AsyncMock()
+    overall_eval_repo.get_by_meeting_id.return_value = None
+
+    handler = GetMeetingEvaluationSummaryQueryHandler(
+        meeting_repo, evaluation_repo, overall_eval_repo, _user_query()
+    )
+    # Kể cả khi current_user_id == 20 hoặc Admin (1), danh sách summary luôn ẩn danh
+    summary = await handler.execute(meeting_id=1, current_user_id=20)
+    assert len(summary.evaluations) == 1
+    assert summary.evaluations[0].is_anonymous is True
+    assert summary.evaluations[0].reviewer_id is None
+    assert summary.evaluations[0].reviewer is None
+
+    # Policy: chỉ Admin / meeting:manage mới được xem summary
+    assert MeetingAuthorizationPolicy.can_view_evaluation_summary(_admin_principal(1)) is True
+    assert MeetingAuthorizationPolicy.can_view_evaluation_summary(_member_principal(10)) is False
+    assert MeetingAuthorizationPolicy.can_view_evaluation_summary(_member_principal(20)) is False
+
+
+@pytest.mark.asyncio
+async def test_get_my_submitted_evaluation_returns_own_submission():
+    meeting_repo = AsyncMock()
+    meeting_repo.get_by_id.return_value = _ended_meeting()
+    anon_eval = MeetingEvaluation(
+        id=8,
+        meeting_id=1,
+        reviewer_id=20,
+        target_user_id=10,
+        evaluation_type=EvaluationType.TRAINEE_TO_TRAINER,
+        is_anonymous=True,
+        average_score=4.5,
+        scores=[EvaluationScoreItem(criteria_code="CONTENT_QUALITY", score=5)],
+    )
+    evaluation_repo = AsyncMock()
+    evaluation_repo.get_by_meeting.return_value = [anon_eval]
+
+    handler = GetMySubmittedEvaluationQueryHandler(
+        meeting_repo, evaluation_repo, _user_query()
+    )
+    mine = await handler.execute(meeting_id=1, current_user_id=20)
+    assert mine is not None
+    assert mine.id == 8
+    assert mine.reviewer_id == 20
+    assert mine.is_anonymous is True
+
+    # Người khác gọi không thấy phiếu của user 20
+    other = await handler.execute(meeting_id=1, current_user_id=30)
+    assert other is None

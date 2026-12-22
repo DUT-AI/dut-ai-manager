@@ -144,6 +144,13 @@ export const meetingService = {
     return response.data;
   },
 
+  async getMySubmittedEvaluation(meetingId: number) {
+    const response = await axiosInstance.get<ApiResponse<import('@/features/meeting/types/meeting.types').EvaluationResponse | null>>(
+      `/${this.subPath}/${meetingId}/evaluations/my-submission`
+    );
+    return response.data;
+  },
+
   async getAvailableSeats(fromDate?: string) {
     const response = await axiosInstance.get<ApiResponse<MeetingSeatAvailabilityDto[]>>(
       `/${this.subPath}/available-seats`,

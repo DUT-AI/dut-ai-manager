@@ -26,6 +26,7 @@ from .queries import (
     GetMeetingEvaluationSummaryQueryHandler,
     GetMeetingOverallEvaluationQueryHandler,
     GetMyEvaluationResultQueryHandler,
+    GetMySubmittedEvaluationQueryHandler,
     GetUpcomingMeetingsWithSeatsQueryHandler,
     ListMeetingsQueryHandler,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "GetMeetingEvaluationSummaryQueryHandler",
     "GetMeetingOverallEvaluationQueryHandler",
     "GetMyEvaluationResultQueryHandler",
+    "GetMySubmittedEvaluationQueryHandler",
     "GetUpcomingMeetingsWithSeatsQueryHandler",
     "ListMeetingsQueryHandler",
     "MeetingEvaluationRepositoryPort",

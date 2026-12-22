@@ -44,8 +44,6 @@ class SubmitMeetingOverallEvaluationCommandHandler:
         meeting_id: int,
         trainer_id: int,
         data: SubmitMeetingOverallEvaluationRequest,
-        *,
-        is_admin: bool = False,
     ) -> MeetingOverallEvaluationResponse:
         async with self._uow:
             meeting = await self._meeting_repo.get_by_id(meeting_id)
@@ -54,16 +52,10 @@ class SubmitMeetingOverallEvaluationCommandHandler:
                     "Không tìm thấy buổi học", details={"meeting_id": meeting_id}
                 )
 
-            if not is_admin:
-                is_trainer = meeting.is_trainer(trainer_id)
-                is_creator = (
-                    meeting.created_by is not None
-                    and meeting.created_by == trainer_id
+            if not meeting.is_trainer(trainer_id):
+                raise ForbiddenError(
+                    "Chỉ Giảng viên (Trainer) phụ trách buổi học mới có quyền đánh giá buổi học này"
                 )
-                if not (is_trainer or is_creator):
-                    raise ForbiddenError(
-                        "Bạn không có quyền đánh giá buổi học này"
-                    )
 
             now = datetime.now(UTC)
             is_open, message = meeting.is_evaluation_open(now)

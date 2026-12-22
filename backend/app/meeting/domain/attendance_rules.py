@@ -69,6 +69,11 @@ def mark_excused_absence(meeting: Meeting, user_id: int) -> None:
     if participant.has_excused_absence:
         return
     participant.has_excused_absence = True
+    participant.apply_excused_state(
+        meeting,
+        has_absence_permission=True,
+        late_expected_arrival=participant.excused_late_until,
+    )
     meeting.bump_version()
 
 
@@ -84,6 +89,11 @@ def revoke_excused_absence(meeting: Meeting, user_id: int) -> None:
     )
     participant.has_excused_absence = False
     participant.excused_late_until = None
+    participant.apply_excused_state(
+        meeting,
+        has_absence_permission=False,
+        late_expected_arrival=None,
+    )
     meeting.bump_version()
 
 

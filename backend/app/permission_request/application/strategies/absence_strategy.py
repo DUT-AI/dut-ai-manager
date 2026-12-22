@@ -11,7 +11,6 @@ from app.permission_request.application.strategies.base import PermissionStrateg
 from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.payloads import AbsencePayload
 from app.permission_request.domain.value_objects import PermissionCategory
-from app.shared.domain.datetime_types import ensure_utc
 from app.shared.domain.exceptions import (
     BusinessRuleViolationError,
     EntityNotFoundError,
@@ -54,13 +53,7 @@ class AbsenceStrategy(PermissionStrategy):
                 "Không tìm thấy buổi sinh hoạt",
                 details={"meeting_id": meeting_id},
             )
-        current_time = ensure_utc(now)
-        if current_time >= ensure_utc(meeting.start_time):
-            raise BusinessRuleViolationError(
-                "Không thể xin vắng khi buổi sinh hoạt đã bắt đầu hoặc đã kết thúc",
-                details={"meeting_id": meeting_id},
-            )
-
+        del now
         participant = await self._meeting_query.get_participant_enrollment(
             meeting_id, request.created_by
         )
@@ -69,9 +62,9 @@ class AbsenceStrategy(PermissionStrategy):
                 "Bạn không thuộc danh sách tham gia buổi sinh hoạt này",
                 details={"meeting_id": meeting_id, "user_id": request.created_by},
             )
-        if participant.attendance_status != "NOT_CHECKED_IN":
+        if participant.attendance_status in ("CHECKED_IN", "CHECKED_OUT"):
             raise BusinessRuleViolationError(
-                "Không thể xin vắng vì bạn đã điểm danh hoặc đã được chốt trạng thái tham gia",
+                "Không thể xin vắng vì bạn đã điểm danh tham gia buổi sinh hoạt này",
                 details={"meeting_id": meeting_id, "user_id": request.created_by},
             )
 

@@ -34,6 +34,7 @@ from app.meeting.application.queries import (
     GetMeetingEvaluationSummaryQueryHandler,
     GetMeetingOverallEvaluationQueryHandler,
     GetMyEvaluationResultQueryHandler,
+    GetMySubmittedEvaluationQueryHandler,
     GetUpcomingMeetingsWithSeatsQueryHandler,
     ListMeetingsQueryHandler,
 )
@@ -328,6 +329,17 @@ class MeetingProvider(Provider):
         user_query: UserQueryPort,
     ) -> GetMyEvaluationResultQueryHandler:
         return GetMyEvaluationResultQueryHandler(
+            meeting_repo, evaluation_repo, user_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def get_my_submitted_evaluation_handler(
+        self,
+        meeting_repo: MeetingRepositoryPort,
+        evaluation_repo: MeetingEvaluationRepositoryPort,
+        user_query: UserQueryPort,
+    ) -> GetMySubmittedEvaluationQueryHandler:
+        return GetMySubmittedEvaluationQueryHandler(
             meeting_repo, evaluation_repo, user_query
         )
 

@@ -14,6 +14,7 @@ from app.meeting.application.queries import (
     GetMeetingEvaluationSummaryQueryHandler,
     GetMeetingOverallEvaluationQueryHandler,
     GetMyEvaluationResultQueryHandler,
+    GetMySubmittedEvaluationQueryHandler,
 )
 from app.meeting.domain.policy import MeetingAuthorizationPolicy
 from app.meeting.schemas import (
@@ -24,7 +25,7 @@ from app.meeting.schemas import (
     TraineeSubmitEvaluationRequest,
 )
 from app.shared.application.response import ApiResponse
-from app.shared.domain.exceptions import ValidationDomainError
+from app.shared.domain.exceptions import ForbiddenError, ValidationDomainError
 
 router = APIRouter(prefix="/meetings", tags=["Meetings"])
 
@@ -46,12 +47,10 @@ async def submit_meeting_overall_evaluation(
     handler: FromDishka[SubmitMeetingOverallEvaluationCommandHandler],
     current_user: CurrentUser,
 ):
-    is_admin = MeetingAuthorizationPolicy.can_manage(current_user)
     result = await handler.execute(
         meeting_id=meeting_id,
         trainer_id=current_user.user_id,
         data=data,
-        is_admin=is_admin,
     )
     return ApiResponse.success(
         data=result,
@@ -72,9 +71,9 @@ async def submit_meeting_overall_evaluation(
 async def get_meeting_overall_evaluation(
     meeting_id: int,
     handler: FromDishka[GetMeetingOverallEvaluationQueryHandler],
-    _current_user: CurrentUser,
+    current_user: CurrentUser,
 ):
-    result = await handler.execute(meeting_id=meeting_id)
+    result = await handler.execute(meeting_id=meeting_id, actor=current_user)
     return ApiResponse.success(data=result)
 
 
@@ -135,10 +134,30 @@ async def get_meeting_evaluation_summary(
     handler: FromDishka[GetMeetingEvaluationSummaryQueryHandler],
     current_user: CurrentUser,
 ):
+    if not MeetingAuthorizationPolicy.can_view_evaluation_summary(current_user):
+        raise ForbiddenError(
+            "Chỉ Quản trị viên mới có quyền xem báo cáo tổng hợp đánh giá"
+        )
     summary = await handler.execute(
         meeting_id=meeting_id, current_user_id=current_user.user_id
     )
     return ApiResponse.success(data=summary)
+
+
+@router.get(
+    "/{meeting_id}/evaluations/my-submission",
+    response_model=ApiResponse[EvaluationResponse | None],
+)
+@inject
+async def get_my_submitted_evaluation(
+    meeting_id: int,
+    handler: FromDishka[GetMySubmittedEvaluationQueryHandler],
+    current_user: CurrentUser,
+):
+    result = await handler.execute(
+        meeting_id=meeting_id, current_user_id=current_user.user_id
+    )
+    return ApiResponse.success(data=result)
 
 
 @router.get(

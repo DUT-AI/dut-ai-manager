@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Card, Button, Tabs, Spin, Alert, Breadcrumb } from 'antd';
 import {
   ArrowLeftOutlined,
@@ -8,6 +9,7 @@ import {
 } from '@ant-design/icons';
 import { useMeetingDetail, useMeetingOverallEvaluation } from '@/features/meeting/hooks/useMeetings';
 import { useMeetingEvents } from '@/features/meeting/hooks/useMeetingEvents';
+import { useMeetingPermissions } from '@/features/meeting/hooks/useMeetingPermissions';
 import {
   MeetingHeroHeader,
   MeetingStatsRow,
@@ -20,10 +22,15 @@ import {
 export const MeetingDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const meetingId = Number(id);
 
   const { data: meeting, isLoading, error, refetch } = useMeetingDetail(meetingId);
-  const { data: overallEval, refetch: refetchOverallEval } = useMeetingOverallEvaluation(meetingId);
+  const { canViewEvaluationSummary, canViewOverallEvaluation } = useMeetingPermissions(meeting);
+  const { data: overallEval, refetch: refetchOverallEval } = useMeetingOverallEvaluation(
+    meetingId,
+    Boolean(meeting?.enable_evaluation) && canViewOverallEvaluation
+  );
   const [activeTab, setActiveTab] = useState('participants');
   const [isTraineeEvalOpen, setIsTraineeEvalOpen] = useState(false);
   const [isOverallEvalOpen, setIsOverallEvalOpen] = useState(false);
@@ -109,7 +116,7 @@ export const MeetingDetailPage: React.FC = () => {
                 />
               ),
             },
-            ...(meeting.enable_evaluation
+            ...(meeting.enable_evaluation && canViewEvaluationSummary
               ? [
                   {
                     key: 'evaluations',
@@ -139,6 +146,7 @@ export const MeetingDetailPage: React.FC = () => {
         onSuccess={() => {
           setIsTraineeEvalOpen(false);
           refetch();
+          queryClient.invalidateQueries({ queryKey: ['meetings', meetingId, 'evaluations'] });
         }}
         onClose={() => setIsTraineeEvalOpen(false)}
       />

@@ -140,6 +140,18 @@ export const useMeetingEvaluationSummary = (meetingId: number, enabled: boolean 
   });
 };
 
+export const useMySubmittedEvaluation = (meetingId: number, enabled: boolean = true) => {
+  return useQuery({
+    queryKey: ['meetings', meetingId, 'evaluations', 'my-submission'],
+    queryFn: async () => {
+      const response = await meetingService.getMySubmittedEvaluation(meetingId);
+      return response.data;
+    },
+    staleTime: 30 * 1000,
+    enabled: meetingId > 0 && enabled,
+  });
+};
+
 export const useMeetingOverallEvaluation = (meetingId: number, enabled: boolean = true) => {
   return useQuery({
     queryKey: ['meeting-overall-evaluation', meetingId],

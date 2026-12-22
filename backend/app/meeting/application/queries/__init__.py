@@ -5,6 +5,7 @@ from .get_meeting_by_id import GetMeetingByIdQueryHandler
 from .get_meeting_evaluation_summary import GetMeetingEvaluationSummaryQueryHandler
 from .get_meeting_overall_evaluation import GetMeetingOverallEvaluationQueryHandler
 from .get_my_evaluation_result import GetMyEvaluationResultQueryHandler
+from .get_my_submitted_evaluation import GetMySubmittedEvaluationQueryHandler
 from .get_upcoming_meetings_with_seats import (
     GetUpcomingMeetingsWithSeatsQueryHandler,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "GetMeetingEvaluationSummaryQueryHandler",
     "GetMeetingOverallEvaluationQueryHandler",
     "GetMyEvaluationResultQueryHandler",
+    "GetMySubmittedEvaluationQueryHandler",
     "GetUpcomingMeetingsWithSeatsQueryHandler",
     "ListMeetingsQueryHandler",
 ]

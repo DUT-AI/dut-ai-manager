@@ -11,6 +11,7 @@ import {
   useMeetingDetail,
   useUpdateParticipantStatus,
   useMeetingEvaluationSummary,
+  useMySubmittedEvaluation,
 } from '../hooks/useMeetings';
 import { useMeetingPermissions } from '../hooks/useMeetingPermissions';
 import { useAuth } from '@/features/auth/context/authContextState';
@@ -49,13 +50,25 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
   const [isEvaluationDetailModalOpen, setIsEvaluationDetailModalOpen] = useState(false);
 
   const updateParticipantStatusMutation = useUpdateParticipantStatus();
-  const { data: evalSummary } = useMeetingEvaluationSummary(
-    meetingId,
-    Boolean(meeting?.enable_evaluation)
-  );
 
   const currentUserId = user?.id;
-  const { isTrainer } = useMeetingPermissions(meeting);
+  const {
+    canManage,
+    isAssignedTrainer,
+    canViewEvaluationSummary,
+    canEvaluateTrainer,
+    isTrainee,
+  } = useMeetingPermissions(meeting);
+
+  const { data: evalSummary } = useMeetingEvaluationSummary(
+    meetingId,
+    Boolean(meeting?.enable_evaluation) && canViewEvaluationSummary
+  );
+
+  const { data: mySubmittedEval } = useMySubmittedEvaluation(
+    meetingId,
+    Boolean(meeting?.enable_evaluation) && isTrainee
+  );
 
   const isEnded = meeting ? dayjs().isAfter(dayjs(meeting.end_time)) : false;
   const trainerParticipants = meeting?.trainers || [];
@@ -69,7 +82,6 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
   const {
     traineeEvalsByReviewerId,
     myEvalForTrainer,
-    isCurrentUserTrainee,
     activeTrainees,
     traineeEvaluatedCount,
   } = useMemo(() => {
@@ -91,20 +103,18 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
 
     const traineeCount = activeList.filter((p) => traineeMap.has(p.user_id)).length;
 
-    const myEval = evalSummary?.my_evaluation || (currentUserId ? traineeMap.get(currentUserId) : null);
-    if (myEval && currentUserId && !traineeMap.has(currentUserId)) {
-      traineeMap.set(currentUserId, myEval);
-    }
-    const isTrainee = traineeParticipants.some((p) => p.user_id === currentUserId);
+    const myEval =
+      mySubmittedEval ||
+      evalSummary?.my_evaluation ||
+      (currentUserId ? traineeMap.get(currentUserId) : null);
 
     return {
       traineeEvalsByReviewerId: traineeMap,
       myEvalForTrainer: myEval,
-      isCurrentUserTrainee: isTrainee,
       activeTrainees: activeList,
       traineeEvaluatedCount: traineeCount,
     };
-  }, [evalSummary, traineeParticipants, currentUserId]);
+  }, [evalSummary, mySubmittedEval, traineeParticipants, currentUserId]);
 
   if (!meeting) return null;
 
@@ -118,9 +128,11 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
     refetch();
   };
 
-  // Filter trainees based on evaluation filter
+  // Filter trainees based on evaluation filter (chỉ áp dụng khi có quyền xem báo cáo đánh giá)
   const filteredTrainees = traineeParticipants.filter((p) => {
-    if (!meeting.enable_evaluation || evalFilter === 'all') return true;
+    if (!meeting.enable_evaluation || !canViewEvaluationSummary || evalFilter === 'all') {
+      return true;
+    }
     const isEvaluated = traineeEvalsByReviewerId.has(p.user_id);
     if (evalFilter === 'rated') return isEvaluated;
     if (evalFilter === 'unrated') {
@@ -145,11 +157,11 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
       {/* Batch Check-in Banner */}
       <MeetingBatchCheckInBanner meetingId={meetingId} />
 
-      {/* Trainee Banner for Self-Evaluation */}
-      {meeting.enable_evaluation && isCurrentUserTrainee && (
+      {/* Trainee Banner for Self-Evaluation (chỉ hiện với học viên đã check-in hoặc đã gửi đánh giá) */}
+      {meeting.enable_evaluation && isTrainee && (canEvaluateTrainer || Boolean(myEvalForTrainer)) && (
         <TraineeEvaluationCard
           myEvalForTrainer={myEvalForTrainer}
-          onOpenTraineeEval={onOpenTraineeEvaluation || (() => { })}
+          onOpenTraineeEval={onOpenTraineeEvaluation || (() => {})}
         />
       )}
 
@@ -159,7 +171,7 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
           meeting={meeting}
           trainers={trainerParticipants}
           currentUserId={currentUserId}
-          isTrainer={isTrainer}
+          canManage={canManage}
           isEnded={isEnded}
           traineeEvalsByReviewerId={traineeEvalsByReviewerId}
           onEditStatus={(p) => {
@@ -171,7 +183,7 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
 
       {/* Section 2: Bộ lọc & Bảng Học viên (Desktop) */}
       <div className="hidden md:block space-y-4">
-        {meeting.enable_evaluation && (
+        {meeting.enable_evaluation && canViewEvaluationSummary && (
           <EvaluationProgressFilterBar
             totalParticipants={totalParticipants}
             totalActiveTrainees={totalActiveTrainees}
@@ -186,12 +198,14 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
           meeting={meeting}
           trainees={filteredTrainees}
           currentUserId={currentUserId}
-          isTrainer={isTrainer}
+          canManage={canManage}
+          isAssignedTrainer={isAssignedTrainer}
+          canViewEvaluationSummary={canViewEvaluationSummary}
           isEnded={isEnded}
           traineeEvalsByReviewerId={traineeEvalsByReviewerId}
           onOpenOverallEvaluation={onOpenOverallEvaluation}
           overallEval={overallEval}
-          onViewEvaluation={handleViewEvaluation}
+          onViewEvaluation={canViewEvaluationSummary ? handleViewEvaluation : undefined}
           onEditStatus={(p) => {
             setEditingParticipant(p);
             setIsEditStatusModalOpen(true);
@@ -206,12 +220,14 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
           trainers={trainerParticipants}
           trainees={filteredTrainees}
           currentUserId={currentUserId}
-          isTrainer={isTrainer}
+          canManage={canManage}
+          isAssignedTrainer={isAssignedTrainer}
+          canViewEvaluationSummary={canViewEvaluationSummary}
           isEnded={isEnded}
           traineeEvalsByReviewerId={traineeEvalsByReviewerId}
           onOpenOverallEvaluation={onOpenOverallEvaluation}
           overallEval={overallEval}
-          onViewEvaluation={handleViewEvaluation}
+          onViewEvaluation={canViewEvaluationSummary ? handleViewEvaluation : undefined}
           onEditStatus={(p) => {
             setEditingParticipant(p);
             setIsEditStatusModalOpen(true);
@@ -220,25 +236,29 @@ export const MeetingParticipantsTab: React.FC<Props> = ({
       </div>
 
       {/* Modals with isolated open states */}
-      <EditParticipantStatusModal
-        open={isEditStatusModalOpen}
-        participant={editingParticipant}
-        onClose={() => {
-          setIsEditStatusModalOpen(false);
-          setEditingParticipant(null);
-        }}
-        onSubmit={handleUpdateStatus}
-        loading={updateParticipantStatusMutation.isPending}
-      />
+      {canManage && (
+        <EditParticipantStatusModal
+          open={isEditStatusModalOpen}
+          participant={editingParticipant}
+          onClose={() => {
+            setIsEditStatusModalOpen(false);
+            setEditingParticipant(null);
+          }}
+          onSubmit={handleUpdateStatus}
+          loading={updateParticipantStatusMutation.isPending}
+        />
+      )}
 
-      <EvaluationDetailModal
-        open={isEvaluationDetailModalOpen}
-        evaluation={selectedEvaluation}
-        onClose={() => {
-          setIsEvaluationDetailModalOpen(false);
-          setSelectedEvaluation(null);
-        }}
-      />
+      {canViewEvaluationSummary && (
+        <EvaluationDetailModal
+          open={isEvaluationDetailModalOpen}
+          evaluation={selectedEvaluation}
+          onClose={() => {
+            setIsEvaluationDetailModalOpen(false);
+            setSelectedEvaluation(null);
+          }}
+        />
+      )}
     </div>
   );
 };

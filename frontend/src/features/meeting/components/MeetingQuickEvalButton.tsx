@@ -12,17 +12,14 @@ interface Props {
 }
 
 export const MeetingQuickEvalButton: React.FC<Props> = ({ meeting, onEvaluate, compact }) => {
-  const { user, hasPermission } = useAuth();
+  const { user } = useAuth();
 
   const canEvaluate = useMemo(() => {
-    if (!meeting.enable_evaluation) return false;
-    const isCreator = Number(meeting.created_by ?? NaN) === Number(user?.id);
-    const isTrainerInList = (meeting.trainers ?? []).some(
-      (t) => Number(t.id) === Number(user?.id)
+    if (!meeting.enable_evaluation || !user?.id) return false;
+    return (meeting.trainers ?? []).some(
+      (t) => Number(t.id) === Number(user.id)
     );
-    const canManage = hasPermission('meeting:manage');
-    return isCreator || isTrainerInList || canManage;
-  }, [meeting, user?.id, hasPermission]);
+  }, [meeting, user?.id]);
 
   const { data: existing } = useMeetingOverallEvaluation(meeting.id, canEvaluate);
 

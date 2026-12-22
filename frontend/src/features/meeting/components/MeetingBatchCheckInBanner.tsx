@@ -14,7 +14,7 @@ interface Props {
 export const MeetingBatchCheckInBanner: React.FC<Props> = ({ meetingId }) => {
   const { data: meeting, refetch } = useMeetingDetail(meetingId);
   const batchCheckInMutation = useBatchCheckInParticipants();
-  const { isTrainer } = useMeetingPermissions(meeting);
+  const { canManage } = useMeetingPermissions(meeting);
 
   if (!meeting) return null;
 
@@ -26,7 +26,7 @@ export const MeetingBatchCheckInBanner: React.FC<Props> = ({ meetingId }) => {
   );
   const unjoinedCount = unjoinedParticipants.length;
 
-  if (!isTrainer || unjoinedCount === 0) {
+  if (!canManage || unjoinedCount === 0) {
     return null;
   }
 

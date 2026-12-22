@@ -1,7 +1,7 @@
 """Domain constants for the meeting module (Phase 4 — violation-free)."""
 
 # End-of-day attendance reconciliation runs for the local (VN) day itself.
-MEETING_ATTENDANCE_CHECK_DELAY_DAYS: int = 0
+MEETING_ATTENDANCE_CHECK_DELAY_DAYS: int = 2
 
 # Deadline in hours after meeting end_time before unsubmitted evaluations are overdue.
 MEETING_EVALUATION_DEADLINE_HOURS: int = 24

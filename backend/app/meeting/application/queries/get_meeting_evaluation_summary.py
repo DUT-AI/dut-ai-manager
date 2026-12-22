@@ -71,16 +71,19 @@ class GetMeetingEvaluationSummaryQueryHandler:
 
         user_ids: set[int] = set()
         for evaluation in all_evaluations:
-            user_ids.add(evaluation.reviewer_id)
+            if not evaluation.is_anonymous:
+                user_ids.add(evaluation.reviewer_id)
             user_ids.add(evaluation.target_user_id)
         overall_entity = await self._overall_eval_repo.get_by_meeting_id(meeting_id)
         if overall_entity is not None:
             user_ids.add(overall_entity.trainer_id)
         users = await load_users(self._user_query, user_ids)
 
+        # Strict anonymity: in the summary report, NEVER expose reviewer_id or
+        # reviewer profile for anonymous evaluations — not even to Admins.
         evaluation_responses = [
             EvaluationResponse.from_domain(
-                e, current_user_id=current_user_id, users=users
+                e, current_user_id=None, users=users
             )
             for e in all_evaluations
         ]

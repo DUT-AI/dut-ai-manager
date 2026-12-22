@@ -16,7 +16,7 @@ async def check_meeting_ownership(
     current_user: CurrentUser,
     meeting_repo: FromDishka[MeetingRepositoryPort],
 ) -> None:
-    """Allow manager permission, the creator, or an assigned trainer."""
+    """Allow manager permission or the meeting creator (NOT assigned trainers)."""
     if MeetingAuthorizationPolicy.can_manage(current_user):
         return
 
@@ -39,19 +39,18 @@ async def check_meeting_evaluation_permission(
     current_user: CurrentUser,
     meeting_repo: FromDishka[MeetingRepositoryPort],
 ) -> None:
-    """Allow manager permission, creator, or trainer."""
-    if MeetingAuthorizationPolicy.can_manage(current_user):
-        return
-
+    """Allow only assigned trainers of this specific meeting."""
     meeting = await meeting_repo.get_by_id(meeting_id)
     if meeting is None:
         raise EntityNotFoundError(
             "Không tìm thấy buổi học", details={"meeting_id": meeting_id}
         )
 
-    if MeetingAuthorizationPolicy.can_manage(current_user, meeting):
+    if MeetingAuthorizationPolicy.can_submit_overall_evaluation(current_user, meeting):
         return
-    raise ForbiddenError("Bạn không có quyền đánh giá buổi học này")
+    raise ForbiddenError(
+        "Chỉ Giảng viên (Trainer) phụ trách buổi học mới có quyền đánh giá buổi học này"
+    )
 
 
 __all__ = [

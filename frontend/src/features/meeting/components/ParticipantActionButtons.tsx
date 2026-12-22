@@ -13,19 +13,23 @@ import { useUpdateParticipantStatus, useMeetingDetail } from '../hooks/useMeetin
 interface Props {
   meetingId: number;
   record: ParticipantResponse;
-  isTrainer: boolean;
+  canManage: boolean;
   onEditStatus: (participant: ParticipantResponse) => void;
 }
 
 export const ParticipantActionButtons: React.FC<Props> = ({
   meetingId,
   record,
-  isTrainer,
+  canManage,
   onEditStatus,
 }) => {
   const [loading, setLoading] = useState(false);
   const updateParticipantStatusMutation = useUpdateParticipantStatus();
   const { refetch } = useMeetingDetail(meetingId);
+
+  if (!canManage) {
+    return null;
+  }
 
   const isJoined =
     record.attendance_status === AttendanceStatus.CHECKED_IN ||
@@ -68,49 +72,43 @@ export const ParticipantActionButtons: React.FC<Props> = ({
 
   return (
     <Space size="small">
-      {isTrainer && (
-        <>
-          {!isJoined ? (
-            <Button
-              type="primary"
-              size="small"
-              icon={<ThunderboltOutlined />}
-              className="bg-emerald-600 hover:!bg-emerald-500 text-white font-medium"
-              loading={loading}
-              onClick={() => handleQuickCheckIn(true)}
-            >
-              Check-in
-            </Button>
-          ) : (
-            <Popconfirm
-              title="Hủy điểm danh?"
-              description={`Bạn có chắc muốn hủy điểm danh của ${record.user_name || 'học viên này'}?`}
-              onConfirm={() => handleQuickCheckIn(false)}
-              okText="Hủy điểm danh"
-              cancelText="Đóng"
-            >
-              <Button
-                size="small"
-                icon={<CheckOutlined />}
-                className="text-emerald-700 bg-emerald-50 border-emerald-300 hover:!bg-emerald-100 font-medium"
-                loading={loading}
-              >
-                Đã Check-in
-              </Button>
-            </Popconfirm>
-          )}
-        </>
+      {!isJoined ? (
+        <Button
+          type="primary"
+          size="small"
+          icon={<ThunderboltOutlined />}
+          className="bg-emerald-600 hover:!bg-emerald-500 text-white font-medium"
+          loading={loading}
+          onClick={() => handleQuickCheckIn(true)}
+        >
+          Check-in
+        </Button>
+      ) : (
+        <Popconfirm
+          title="Hủy điểm danh?"
+          description={`Bạn có chắc muốn hủy điểm danh của ${record.user_name || 'học viên này'}?`}
+          onConfirm={() => handleQuickCheckIn(false)}
+          okText="Hủy điểm danh"
+          cancelText="Đóng"
+        >
+          <Button
+            size="small"
+            icon={<CheckOutlined />}
+            className="text-emerald-700 bg-emerald-50 border-emerald-300 hover:!bg-emerald-100 font-medium"
+            loading={loading}
+          >
+            Đã Check-in
+          </Button>
+        </Popconfirm>
       )}
 
-      {isTrainer && (
-        <Tooltip title="Chỉnh sửa chi tiết trạng thái">
-          <Button
-            icon={<EditOutlined />}
-            size="small"
-            onClick={() => onEditStatus(record)}
-          />
-        </Tooltip>
-      )}
+      <Tooltip title="Chỉnh sửa chi tiết trạng thái">
+        <Button
+          icon={<EditOutlined />}
+          size="small"
+          onClick={() => onEditStatus(record)}
+        />
+      </Tooltip>
     </Space>
   );
 };

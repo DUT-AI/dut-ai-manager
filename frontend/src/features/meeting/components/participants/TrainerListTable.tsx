@@ -13,7 +13,7 @@ interface Props {
   meeting: MeetingResponse | MeetingDetailResponse;
   trainers: ParticipantResponse[];
   currentUserId?: number;
-  isTrainer: boolean;
+  canManage: boolean;
   isEnded: boolean;
   traineeEvalsByReviewerId?: Map<number, EvaluationResponse>;
   onEditStatus: (participant: ParticipantResponse) => void;
@@ -22,7 +22,7 @@ interface Props {
 export const TrainerListTable: React.FC<Props> = ({
   meeting,
   trainers,
-  isTrainer,
+  canManage,
   isEnded,
   onEditStatus,
 }) => {
@@ -126,25 +126,27 @@ export const TrainerListTable: React.FC<Props> = ({
           </Text>
         ),
     },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: unknown, record: ParticipantResponse) => (
-        <Space size="small">
-          {isTrainer && (
-            <Tooltip title="Chỉnh sửa trạng thái điểm danh">
-              <Button
-                size="small"
-                icon={<EditOutlined />}
-                onClick={() => onEditStatus(record)}
-              >
-                Sửa trạng thái
-              </Button>
-            </Tooltip>
-          )}
-        </Space>
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            title: 'Thao tác',
+            key: 'actions',
+            render: (_: unknown, record: ParticipantResponse) => (
+              <Space size="small">
+                <Tooltip title="Chỉnh sửa trạng thái điểm danh">
+                  <Button
+                    size="small"
+                    icon={<EditOutlined />}
+                    onClick={() => onEditStatus(record)}
+                  >
+                    Sửa trạng thái
+                  </Button>
+                </Tooltip>
+              </Space>
+            ),
+          },
+        ]
+      : []),
   ];
 
   if (trainers.length === 0) {

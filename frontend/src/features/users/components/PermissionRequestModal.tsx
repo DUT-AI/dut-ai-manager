@@ -238,14 +238,51 @@ export const PermissionRequestModal = ({
                                 </Form.Item>
                             );
                         }
-                        if (category === 'ABSENCE' || category === 'LATE') {
+                        if (category === 'ABSENCE') {
+                            return (
+                                <>
+                                    {!editingItem && (meetings || []).length === 0 && (
+                                        <Alert
+                                            type="info"
+                                            showIcon
+                                            message="Hiện không có buổi sinh hoạt nào để chọn."
+                                            className="mb-3"
+                                        />
+                                    )}
+                                    <Form.Item
+                                        name="meeting_id"
+                                        label="Buổi sinh hoạt"
+                                        rules={[{ required: true, message: 'Vui lòng chọn buổi sinh hoạt!' }]}
+                                        extra={!editingItem ? 'Có thể chọn cả các buổi sinh hoạt đã bắt đầu hoặc đã kết thúc.' : undefined}
+                                    >
+                                        <Select
+                                            showSearch
+                                            optionFilterProp="children"
+                                            placeholder="Chọn buổi sinh hoạt"
+                                            notFoundContent={
+                                                <div className="py-3 text-center text-gray-400 text-xs">
+                                                    Không có buổi sinh hoạt nào.
+                                                </div>
+                                            }
+                                        >
+                                            {(meetings || []).map((m) => (
+                                                <Option key={m.id} value={m.id}>
+                                                    {m.title} ({dayjs(m.start_time).format('DD/MM/YYYY HH:mm')})
+                                                </Option>
+                                            ))}
+                                        </Select>
+                                    </Form.Item>
+                                </>
+                            );
+                        }
+                        if (category === 'LATE') {
                             return (
                                 <>
                                     {!editingItem && displayedMeetings.length === 0 && (
                                         <Alert
                                             type="info"
                                             showIcon
-                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra (đơn phép buổi họp phải được nộp trước giờ bắt đầu)."
+                                            message="Hiện không có buổi sinh hoạt nào sắp diễn ra (đơn xin đi trễ phải được nộp trước giờ bắt đầu)."
                                             className="mb-3"
                                         />
                                     )}

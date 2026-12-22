@@ -20,7 +20,9 @@ interface Props {
   meeting: MeetingResponse | MeetingDetailResponse;
   trainees: ParticipantResponse[];
   currentUserId?: number;
-  isTrainer: boolean;
+  canManage: boolean;
+  isAssignedTrainer: boolean;
+  canViewEvaluationSummary: boolean;
   isEnded: boolean;
   traineeEvalsByReviewerId: Map<number, EvaluationResponse>;
   onEditStatus: (participant: ParticipantResponse) => void;
@@ -33,7 +35,9 @@ export const TraineeListTable: React.FC<Props> = ({
   meeting,
   trainees,
   currentUserId,
-  isTrainer,
+  canManage,
+  isAssignedTrainer,
+  canViewEvaluationSummary,
   isEnded,
   traineeEvalsByReviewerId,
   onEditStatus,
@@ -113,7 +117,7 @@ export const TraineeListTable: React.FC<Props> = ({
         return dayjs(aTime).unix() - dayjs(bTime).unix();
       },
     },
-    ...(meeting.enable_evaluation
+    ...(meeting.enable_evaluation && canViewEvaluationSummary
       ? [
         {
           title: 'Đánh giá Giảng viên',
@@ -133,7 +137,7 @@ export const TraineeListTable: React.FC<Props> = ({
                     onClick={() => onViewEvaluation && onViewEvaluation(existing)}
                   >
                     {isAnonymous ? 'Đã gửi (Ẩn danh)' : 'Đã gửi'}
-                    {record.user_id === currentUserId || isTrainer
+                    {record.user_id === currentUserId || canViewEvaluationSummary
                       ? ` (⭐ ${existing.average_score.toFixed(1)})`
                       : ''}
                   </Tag>
@@ -195,18 +199,22 @@ export const TraineeListTable: React.FC<Props> = ({
           </Text>
         ),
     },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: unknown, record: ParticipantResponse) => (
-        <ParticipantActionButtons
-          meetingId={meeting.id}
-          record={record}
-          isTrainer={isTrainer}
-          onEditStatus={onEditStatus}
-        />
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            title: 'Thao tác',
+            key: 'actions',
+            render: (_: unknown, record: ParticipantResponse) => (
+              <ParticipantActionButtons
+                meetingId={meeting.id}
+                record={record}
+                canManage={canManage}
+                onEditStatus={onEditStatus}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -219,7 +227,7 @@ export const TraineeListTable: React.FC<Props> = ({
           </h4>
         </div>
 
-        {meeting.enable_evaluation && isTrainer && onOpenOverallEvaluation && (
+        {meeting.enable_evaluation && isAssignedTrainer && onOpenOverallEvaluation && (
           <Button
             type="primary"
             icon={<StarFilled />}
