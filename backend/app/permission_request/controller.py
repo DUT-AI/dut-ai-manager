@@ -96,7 +96,9 @@ async def get_permission_request_detail(
 async def submit_permission_request(
     body: PermissionRequestSubmitRequest,
     handler: FromDishka[SubmitPermissionRequestCommandHandler],
-    current_user: CurrentUser,
+    current_user: Annotated[
+        CurrentUser, hasPermission(PermissionRequestPermission.CREATE)
+    ],
 ):
     """Gửi đơn xin phép mới."""
     detail = await handler.execute(body, current_user)
@@ -117,7 +119,7 @@ async def approve_permission_request(
     body: PermissionRequestApproveRequest,
     handler: FromDishka[ApprovePermissionRequestCommandHandler],
     current_user: Annotated[
-        CurrentUser, hasPermission(PermissionRequestPermission.UPDATE)
+        CurrentUser, hasPermission(PermissionRequestPermission.MANAGE)
     ],
 ):
     """Quản trị viên duyệt đơn SUBMITTED -> APPROVED."""
@@ -137,7 +139,7 @@ async def reject_permission_request(
     body: PermissionRequestRejectRequest,
     handler: FromDishka[RejectPermissionRequestCommandHandler],
     current_user: Annotated[
-        CurrentUser, hasPermission(PermissionRequestPermission.UPDATE)
+        CurrentUser, hasPermission(PermissionRequestPermission.MANAGE)
     ],
 ):
     """Quản trị viên từ chối đơn SUBMITTED -> REJECTED."""

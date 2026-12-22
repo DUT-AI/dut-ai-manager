@@ -105,9 +105,10 @@ const PermissionManagementPage: React.FC = () => {
 
     // Permissions
     const canCreate = hasPermission(PermissionRequestPermission.CREATE);
-    const canApprove = hasPermission(PermissionRequestPermission.UPDATE);
-    const canReject = hasPermission(PermissionRequestPermission.UPDATE);
-    const canCancel = hasPermission(PermissionRequestPermission.UPDATE);
+    const canManage = hasPermission(PermissionRequestPermission.MANAGE);
+    const canApprove = canManage;
+    const canReject = canManage;
+    const canCancel = canManage;
     const canViewSummary = hasPermission(ReportPermission.READ_ALL);
 
     const getErrorMessage = (error: unknown, fallback: string): string => {
