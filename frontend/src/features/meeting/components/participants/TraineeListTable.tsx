@@ -11,6 +11,7 @@ import type {
   MeetingOverallEvaluationResponse,
 } from '../../types/meeting.types';
 import { ParticipantStatusTag } from '../ParticipantStatusTag';
+import { CheckInMethodBadge } from '../CheckInMethodBadge';
 import { ParticipantActionButtons } from '../ParticipantActionButtons';
 
 const { Text } = Typography;
@@ -19,7 +20,9 @@ interface Props {
   meeting: MeetingResponse | MeetingDetailResponse;
   trainees: ParticipantResponse[];
   currentUserId?: number;
-  isTrainer: boolean;
+  canManage: boolean;
+  isAssignedTrainer: boolean;
+  canViewEvaluationSummary: boolean;
   isEnded: boolean;
   traineeEvalsByReviewerId: Map<number, EvaluationResponse>;
   onEditStatus: (participant: ParticipantResponse) => void;
@@ -32,7 +35,9 @@ export const TraineeListTable: React.FC<Props> = ({
   meeting,
   trainees,
   currentUserId,
-  isTrainer,
+  canManage,
+  isAssignedTrainer,
+  canViewEvaluationSummary,
   isEnded,
   traineeEvalsByReviewerId,
   onEditStatus,
@@ -67,11 +72,18 @@ export const TraineeListTable: React.FC<Props> = ({
     },
     {
       title: 'Trạng thái tham gia',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: any) => <ParticipantStatusTag status={status} />,
+      dataIndex: 'attendance_status',
+      key: 'attendance_status',
+      render: (_: unknown, record: ParticipantResponse) => (
+        <ParticipantStatusTag
+          attendanceStatus={record.attendance_status}
+          punctualityStatus={record.punctuality_status}
+          isManualOverride={record.is_manual_override}
+          expectedArrivalTime={record.excused_late_until}
+        />
+      ),
       sorter: (a: ParticipantResponse, b: ParticipantResponse) =>
-        (a.status || '').localeCompare(b.status || ''),
+        (a.attendance_status || '').localeCompare(b.attendance_status || ''),
     },
     {
       title: 'Check-in',
@@ -105,7 +117,7 @@ export const TraineeListTable: React.FC<Props> = ({
         return dayjs(aTime).unix() - dayjs(bTime).unix();
       },
     },
-    ...(meeting.enable_evaluation
+    ...(meeting.enable_evaluation && canViewEvaluationSummary
       ? [
         {
           title: 'Đánh giá Giảng viên',
@@ -125,7 +137,7 @@ export const TraineeListTable: React.FC<Props> = ({
                     onClick={() => onViewEvaluation && onViewEvaluation(existing)}
                   >
                     {isAnonymous ? 'Đã gửi (Ẩn danh)' : 'Đã gửi'}
-                    {record.user_id === currentUserId || isTrainer
+                    {record.user_id === currentUserId || canViewEvaluationSummary
                       ? ` (⭐ ${existing.average_score.toFixed(1)})`
                       : ''}
                   </Tag>
@@ -153,6 +165,19 @@ export const TraineeListTable: React.FC<Props> = ({
       ]
       : []),
     {
+      title: 'Phương thức',
+      dataIndex: 'check_in_method',
+      key: 'check_in_method',
+      render: (method: ParticipantResponse['check_in_method']) =>
+        method ? (
+          <CheckInMethodBadge method={method} />
+        ) : (
+          <Text type="secondary" className="text-xs">
+            —
+          </Text>
+        ),
+    },
+    {
       title: 'Ảnh quẹt thẻ',
       dataIndex: 'link_image',
       key: 'link_image',
@@ -174,18 +199,22 @@ export const TraineeListTable: React.FC<Props> = ({
           </Text>
         ),
     },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: unknown, record: ParticipantResponse) => (
-        <ParticipantActionButtons
-          meetingId={meeting.id}
-          record={record}
-          isTrainer={isTrainer}
-          onEditStatus={onEditStatus}
-        />
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            title: 'Thao tác',
+            key: 'actions',
+            render: (_: unknown, record: ParticipantResponse) => (
+              <ParticipantActionButtons
+                meetingId={meeting.id}
+                record={record}
+                canManage={canManage}
+                onEditStatus={onEditStatus}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -198,7 +227,7 @@ export const TraineeListTable: React.FC<Props> = ({
           </h4>
         </div>
 
-        {meeting.enable_evaluation && isTrainer && onOpenOverallEvaluation && (
+        {meeting.enable_evaluation && isAssignedTrainer && onOpenOverallEvaluation && (
           <Button
             type="primary"
             icon={<StarFilled />}

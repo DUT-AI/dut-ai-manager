@@ -9,6 +9,7 @@ import {
     TeamOutlined,
     ExportOutlined,
     CalendarOutlined,
+    MinusCircleOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useUnsubmittedReport, useUnsubmittedByUser } from '@/features/homework/hooks/useHomeworks';
@@ -18,24 +19,29 @@ import type { ColumnsType } from 'antd/es/table';
 const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
+type ReportFilterType = 'all' | 'unsubmitted' | 'completed' | 'unassigned';
+
 export const HomeworkReportTab: React.FC = () => {
     const screens = useBreakpoint();
     const { data: reportData, isLoading: reportLoading } = useUnsubmittedReport();
     const [selectedUser, setSelectedUser] = useState<HomeworkReportResponse | null>(null);
     const [searchText, setSearchText] = useState('');
-    const [filterType, setFilterType] = useState<'all' | 'unsubmitted' | 'completed'>('all');
+    const [filterType, setFilterType] = useState<ReportFilterType>('all');
 
     const { data: userHomeworks, isLoading: userHomeworksLoading } = useUnsubmittedByUser(selectedUser?.user_id || null);
 
-    // Summary Statistics
+    // Summary Statistics (explicitly separating unassigned users from completed users)
     const stats = useMemo(() => {
-        const totalUsers = reportData?.length || 0;
-        const usersWithPending = reportData?.filter(u => u.unsubmitted_count > 0).length || 0;
-        const fullyCompletedUsers = totalUsers - usersWithPending;
-        const totalPendingAssignments = reportData?.reduce((acc, u) => acc + (u.unsubmitted_count || 0), 0) || 0;
+        const rows = reportData ?? [];
+        const totalUsers = rows.length;
+        const unassignedUsers = rows.filter(u => (u.assigned_count ?? 0) === 0).length;
+        const usersWithPending = rows.filter(u => (u.assigned_count ?? 0) > 0 && u.unsubmitted_count > 0).length;
+        const fullyCompletedUsers = rows.filter(u => (u.assigned_count ?? 0) > 0 && u.unsubmitted_count === 0).length;
+        const totalPendingAssignments = rows.reduce((acc, u) => acc + (u.unsubmitted_count || 0), 0);
 
         return {
             totalUsers,
+            unassignedUsers,
             usersWithPending,
             fullyCompletedUsers,
             totalPendingAssignments,
@@ -51,14 +57,17 @@ export const HomeworkReportTab: React.FC = () => {
             const searchLower = searchText.toLowerCase().trim();
 
             const matchSearch = !searchLower || name.includes(searchLower) || email.includes(searchLower);
-
             if (!matchSearch) return false;
 
+            const assignedCount = item.assigned_count ?? 0;
+            if (filterType === 'unassigned') {
+                return assignedCount === 0;
+            }
             if (filterType === 'unsubmitted') {
-                return item.unsubmitted_count > 0;
+                return assignedCount > 0 && item.unsubmitted_count > 0;
             }
             if (filterType === 'completed') {
-                return item.unsubmitted_count === 0;
+                return assignedCount > 0 && item.unsubmitted_count === 0;
             }
             return true;
         });
@@ -68,7 +77,7 @@ export const HomeworkReportTab: React.FC = () => {
         {
             title: 'Thành viên',
             key: 'user',
-            render: (_: any, record: HomeworkReportResponse) => (
+            render: (_: unknown, record: HomeworkReportResponse) => (
                 <Space size="middle">
                     <Avatar
                         src={record.owner?.avatar_url || undefined}
@@ -90,11 +99,31 @@ export const HomeworkReportTab: React.FC = () => {
             )
         },
         {
+            title: 'Đã giao',
+            dataIndex: 'assigned_count',
+            key: 'assigned_count',
+            align: 'center',
+            width: 110,
+            sorter: (a, b) => (a.assigned_count ?? 0) - (b.assigned_count ?? 0),
+            render: (count?: number) => (
+                <span className="font-medium text-sm text-gray-700">
+                    {count ?? 0} bài
+                </span>
+            )
+        },
+        {
             title: 'Trạng thái',
             key: 'status',
             align: 'center',
-            width: 180,
-            render: (_: any, record: HomeworkReportResponse) => {
+            width: 190,
+            render: (_: unknown, record: HomeworkReportResponse) => {
+                if ((record.assigned_count ?? 0) === 0) {
+                    return (
+                        <Tag color="default" icon={<MinusCircleOutlined />} className="px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                            Chưa được giao bài
+                        </Tag>
+                    );
+                }
                 if (record.unsubmitted_count === 0) {
                     return (
                         <Tag color="success" icon={<CheckCircleOutlined />} className="px-2.5 py-0.5 rounded-full text-xs font-semibold">
@@ -114,25 +143,30 @@ export const HomeworkReportTab: React.FC = () => {
             dataIndex: 'unsubmitted_count',
             key: 'unsubmitted_count',
             align: 'center',
-            width: 160,
+            width: 150,
             sorter: (a, b) => a.unsubmitted_count - b.unsubmitted_count,
-            render: (count: number) => (
-                <span className={`font-bold text-sm ${count > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {count} bài
-                </span>
-            )
+            render: (count: number, record: HomeworkReportResponse) => {
+                if ((record.assigned_count ?? 0) === 0) {
+                    return <Text type="secondary" className="text-xs">—</Text>;
+                }
+                return (
+                    <span className={`font-bold text-sm ${count > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        {count} bài
+                    </span>
+                );
+            }
         },
         {
             title: 'Thao tác',
             key: 'action',
             align: 'center',
             width: 140,
-            render: (_: any, record: HomeworkReportResponse) => (
+            render: (_: unknown, record: HomeworkReportResponse) => (
                 <Button
                     type="link"
                     size="small"
                     icon={<EyeOutlined />}
-                    disabled={record.unsubmitted_count === 0}
+                    disabled={(record.assigned_count ?? 0) === 0 || record.unsubmitted_count === 0}
                     onClick={() => setSelectedUser(record)}
                     className="font-medium text-indigo-600 hover:text-indigo-800"
                 >
@@ -142,43 +176,50 @@ export const HomeworkReportTab: React.FC = () => {
         }
     ];
 
-    const mobileRenderItem = (item: HomeworkReportResponse) => (
-        <List.Item
-            className="!px-0 !py-2 !border-0 cursor-pointer"
-            onClick={() => item.unsubmitted_count > 0 && setSelectedUser(item)}
-        >
-            <Card className="w-full shadow-2xs hover:shadow-md transition-shadow rounded-xl border border-gray-100">
-                <div className="flex justify-between items-center gap-3">
-                    <Space size="middle" className="flex-1 min-w-0">
-                        <Avatar
-                            src={item.owner?.avatar_url || undefined}
-                            icon={<UserOutlined />}
-                            size={40}
-                        />
-                        <div className="min-w-0">
-                            <div className="font-semibold text-gray-900 text-sm truncate">
-                                {item.owner?.name || `User #${item.user_id}`}
+    const mobileRenderItem = (item: HomeworkReportResponse) => {
+        const isUnassigned = (item.assigned_count ?? 0) === 0;
+        return (
+            <List.Item
+                className="!px-0 !py-2 !border-0 cursor-pointer"
+                onClick={() => !isUnassigned && item.unsubmitted_count > 0 && setSelectedUser(item)}
+            >
+                <Card className="w-full shadow-2xs hover:shadow-md transition-shadow rounded-xl border border-gray-100">
+                    <div className="flex justify-between items-center gap-3">
+                        <Space size="middle" className="flex-1 min-w-0">
+                            <Avatar
+                                src={item.owner?.avatar_url || undefined}
+                                icon={<UserOutlined />}
+                                size={40}
+                            />
+                            <div className="min-w-0">
+                                <div className="font-semibold text-gray-900 text-sm truncate">
+                                    {item.owner?.name || `User #${item.user_id}`}
+                                </div>
+                                <div className="text-xs text-gray-400 truncate">
+                                    {item.owner?.email || ''}
+                                </div>
                             </div>
-                            <div className="text-xs text-gray-400 truncate">
-                                {item.owner?.email || ''}
-                            </div>
+                        </Space>
+                        <div className="shrink-0 text-right">
+                            {isUnassigned ? (
+                                <Tag color="default" className="rounded-full font-semibold text-xs m-0">
+                                    Chưa giao bài
+                                </Tag>
+                            ) : item.unsubmitted_count === 0 ? (
+                                <Tag color="success" className="rounded-full font-semibold text-xs m-0">
+                                    Hoàn thành tất cả
+                                </Tag>
+                            ) : (
+                                <Tag color="error" className="rounded-full font-semibold text-xs m-0">
+                                    {item.unsubmitted_count} chưa nộp
+                                </Tag>
+                            )}
                         </div>
-                    </Space>
-                    <div className="shrink-0 text-right">
-                        {item.unsubmitted_count === 0 ? (
-                            <Tag color="success" className="rounded-full font-semibold text-xs m-0">
-                                0 bài nợ
-                            </Tag>
-                        ) : (
-                            <Tag color="error" className="rounded-full font-semibold text-xs m-0">
-                                {item.unsubmitted_count} chưa nộp
-                            </Tag>
-                        )}
                     </div>
-                </div>
-            </Card>
-        </List.Item>
-    );
+                </Card>
+            </List.Item>
+        );
+    };
 
     return (
         <div className="px-3 md:px-0 space-y-5">
@@ -207,7 +248,7 @@ export const HomeworkReportTab: React.FC = () => {
                 <Col xs={12} sm={6}>
                     <Card size="small" className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-white shadow-2xs">
                         <Statistic
-                            title={<span className="text-xs font-semibold text-gray-500 uppercase">Đã hoàn thành</span>}
+                            title={<span className="text-xs font-semibold text-gray-500 uppercase">Hoàn thành tất cả</span>}
                             value={stats.fullyCompletedUsers}
                             prefix={<CheckCircleOutlined className="text-emerald-500 text-lg mr-1.5" />}
                             valueStyle={{ color: '#059669', fontWeight: 700 }}
@@ -215,11 +256,12 @@ export const HomeworkReportTab: React.FC = () => {
                     </Card>
                 </Col>
                 <Col xs={12} sm={6}>
-                    <Card size="small" className="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/50 to-white shadow-2xs">
+                    <Card size="small" className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50/70 to-white shadow-2xs">
                         <Statistic
-                            title={<span className="text-xs font-semibold text-gray-500 uppercase">Tổng số bài nợ</span>}
-                            value={stats.totalPendingAssignments}
-                            valueStyle={{ color: '#d97706', fontWeight: 700 }}
+                            title={<span className="text-xs font-semibold text-gray-500 uppercase">Chưa được giao bài</span>}
+                            value={stats.unassignedUsers}
+                            prefix={<MinusCircleOutlined className="text-slate-500 text-lg mr-1.5" />}
+                            valueStyle={{ color: '#475569', fontWeight: 700 }}
                         />
                     </Card>
                 </Col>
@@ -238,11 +280,12 @@ export const HomeworkReportTab: React.FC = () => {
 
                 <Segmented
                     value={filterType}
-                    onChange={(val) => setFilterType(val as 'all' | 'unsubmitted' | 'completed')}
+                    onChange={(val) => setFilterType(val as ReportFilterType)}
                     options={[
                         { label: `Tất cả (${reportData?.length || 0})`, value: 'all' },
-                        { label: `Còn nợ bài (${stats.usersWithPending})`, value: 'unsubmitted' },
+                        { label: `Còn nợ (${stats.usersWithPending})`, value: 'unsubmitted' },
                         { label: `Đã xong (${stats.fullyCompletedUsers})`, value: 'completed' },
+                        { label: `Chưa giao (${stats.unassignedUsers})`, value: 'unassigned' },
                     ]}
                     size="middle"
                     className="shrink-0 font-medium self-start sm:self-auto overflow-x-auto"
@@ -296,7 +339,7 @@ export const HomeworkReportTab: React.FC = () => {
                 <List
                     loading={userHomeworksLoading}
                     dataSource={userHomeworks || []}
-                    locale={{ emptyText: <Empty description="Học viên đã nộp tất cả bài tập 🎉" /> }}
+                    locale={{ emptyText: <Empty description="Học viên đã nộp tất cả bài tập" /> }}
                     renderItem={(hw: Homework) => {
                         const isOverdue = dayjs().isAfter(dayjs(hw.deadline));
                         return (

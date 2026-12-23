@@ -57,8 +57,8 @@ class TTSService:
         api_url: str | None = None,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ):
-        configured_url = getattr(settings, "TTS_API_URL", DEFAULT_TTS_API_URL)
-        self.api_url = api_url or configured_url or DEFAULT_TTS_API_URL
+        configured_url = settings.TTS_API_URL or DEFAULT_TTS_API_URL
+        self.api_url = api_url or configured_url
         self.timeout_seconds = timeout_seconds
         self.headers = {
             "Content-Type": "application/json",
@@ -259,12 +259,15 @@ class TTSService:
 
         # 3. Save to MinIO cache asynchronously
         try:
+            from app.shared.infrastructure.minio_service import StorageTier
+
             response_format = kwargs.get("response_format", DEFAULT_RESPONSE_FORMAT)
             content_type = self.get_mime_type(response_format)
             await minio_service.upload_file(
                 file_data=audio_bytes,
                 filename=cache_key,
                 content_type=content_type,
+                tier=StorageTier.SSD,
             )
             logger.info(f"Saved TTS audio to MinIO cache: {cache_key}")
         except Exception as exc:

@@ -33,7 +33,7 @@ export const TeamTable = ({ teams, isLoading, onEdit, onDelete }: TeamTableProps
             render: (_: unknown, record: TeamResponse) => (
                 <Space direction="vertical" size={4} className="max-w-[300px]">
                     <Avatar.Group max={{ count: 5, style: { color: '#f56a00', backgroundColor: '#fde3cf' } }} size="small">
-                        {record.members.map(m => (
+                        {(record.members ?? []).map(m => (
                             <Tooltip title={m.user_name} key={m.user_id}>
                                 <Avatar src={m.user_avatar_url} icon={<UserOutlined />} />
                             </Tooltip>

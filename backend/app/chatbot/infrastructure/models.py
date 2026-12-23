@@ -1,7 +1,9 @@
-"""SQLAlchemy ORM Models for Chatbot."""
+"""Isolated chatbot ORM models with typed JSON metadata."""
+
+from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import cast
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -20,7 +22,7 @@ from app.shared.infrastructure.base_model import (
 
 
 class ChatMessageMetadataJSON(TypeDecorator[ChatMessageMetadata]):
-    """SQLAlchemy TypeDecorator for strongly-typed ChatMessageMetadata (Constitution XVII)."""
+    """Typed JSON column mapping ``ChatMessageMetadata``."""
 
     impl = JSON
     cache_ok = True
@@ -28,14 +30,18 @@ class ChatMessageMetadataJSON(TypeDecorator[ChatMessageMetadata]):
 
     def process_bind_param(
         self, value: object, dialect: object
-    ) -> dict[str, Any] | None:
+    ) -> dict[str, object] | None:
         if value is None:
             return None
         if isinstance(value, ChatMessageMetadata):
-            return value.model_dump(mode="json")
+            return cast(
+                dict[str, object], value.model_dump(mode="json")
+            )
         if isinstance(value, dict):
             parsed = self._adapter.validate_python(value)
-            return self._adapter.dump_python(parsed, mode="json")
+            return cast(
+                dict[str, object], self._adapter.dump_python(parsed, mode="json")
+            )
         return None
 
     def process_result_value(
@@ -62,8 +68,7 @@ class ChatSessionModel(
         String(255), default="Cuộc trò chuyện mới", nullable=False
     )
 
-    # Relationships
-    messages: Mapped[list["ChatMessageModel"]] = relationship(
+    messages: Mapped[list[ChatMessageModel]] = relationship(
         "ChatMessageModel",
         back_populates="session",
         cascade="all, delete-orphan",
@@ -77,19 +82,20 @@ class ChatSessionModel(
             title=self.title,
             created_at=self.created_at or datetime.now(UTC),
             updated_at=self.updated_at or datetime.now(UTC),
-            messages=[m.to_entity() for m in self.messages] if include_messages else [],
+            messages=[m.to_entity() for m in self.messages]
+            if include_messages
+            else [],
         )
 
     @classmethod
-    def from_entity(cls, entity: ChatSession) -> "ChatSessionModel":
+    def from_entity(cls, entity: ChatSession) -> ChatSessionModel:
         model = cls(
             user_id=entity.user_id,
             title=entity.title,
             created_at=entity.created_at,
             updated_at=entity.updated_at,
         )
-        if entity.id is not None:
-            model.id = entity.id
+        model.id = entity.id
         return model
 
 
@@ -104,16 +110,13 @@ class ChatMessageModel(
         index=True,
         nullable=False,
     )
-    role: Mapped[str] = mapped_column(
-        String(32), nullable=False
-    )  # "user" | "assistant" | "system"
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     metadata_json: Mapped[ChatMessageMetadata] = mapped_column(
         ChatMessageMetadataJSON, default=ChatMessageMetadata, nullable=False
     )
 
-    # Relationships
-    session: Mapped["ChatSessionModel"] = relationship(
+    session: Mapped[ChatSessionModel] = relationship(
         "ChatSessionModel", back_populates="messages"
     )
 
@@ -129,7 +132,7 @@ class ChatMessageModel(
         )
 
     @classmethod
-    def from_entity(cls, entity: ChatMessage) -> "ChatMessageModel":
+    def from_entity(cls, entity: ChatMessage) -> ChatMessageModel:
         model = cls(
             session_id=entity.session_id,
             role=entity.role.value,
@@ -138,6 +141,12 @@ class ChatMessageModel(
             created_at=entity.created_at,
             updated_at=entity.updated_at,
         )
-        if entity.id is not None:
-            model.id = entity.id
+        model.id = entity.id
         return model
+
+
+__all__ = [
+    "ChatMessageMetadataJSON",
+    "ChatMessageModel",
+    "ChatSessionModel",
+]

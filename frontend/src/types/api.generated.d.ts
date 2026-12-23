@@ -4,6 +4,324 @@
  */
 
 export interface paths {
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_users_get"];
+        put?: never;
+        /** Create User */
+        post: operations["create_user_api_v1_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Options */
+        get: operations["get_user_options_api_v1_users_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download User Import Template */
+        get: operations["download_user_import_template_api_v1_users_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Me */
+        put: operations["update_me_api_v1_users_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update Avatar */
+        post: operations["update_avatar_api_v1_users_me_avatar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User By Id */
+        get: operations["get_user_by_id_api_v1_users__user_id__get"];
+        /** Update User */
+        put: operations["update_user_api_v1_users__user_id__put"];
+        post?: never;
+        /** Delete User */
+        delete: operations["delete_user_api_v1_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Users */
+        post: operations["import_users_api_v1_users_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Roles */
+        get: operations["list_roles_api_v1_rbac_roles_get"];
+        put?: never;
+        /** Create Role */
+        post: operations["create_role_api_v1_rbac_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Role By Id */
+        get: operations["get_role_by_id_api_v1_rbac_roles__role_id__get"];
+        /** Update Role */
+        put: operations["update_role_api_v1_rbac_roles__role_id__put"];
+        post?: never;
+        /** Delete Role */
+        delete: operations["delete_role_api_v1_rbac_roles__role_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Permissions */
+        get: operations["list_permissions_api_v1_rbac_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/roles/{role_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Role Permissions */
+        put: operations["set_role_permissions_api_v1_rbac_roles__role_id__permissions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/roles/{role_id}/permissions/{permission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Permission To Role */
+        post: operations["assign_permission_to_role_api_v1_rbac_roles__role_id__permissions__permission_id__post"];
+        /** Remove Permission From Role */
+        delete: operations["remove_permission_from_role_api_v1_rbac_roles__role_id__permissions__permission_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/users/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Roles */
+        get: operations["get_user_roles_api_v1_rbac_users__user_id__roles_get"];
+        /** Set User Roles */
+        put: operations["set_user_roles_api_v1_rbac_users__user_id__roles_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/roles/{role_id}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Role Api Keys */
+        get: operations["list_role_api_keys_api_v1_rbac_roles__role_id__api_keys_get"];
+        put?: never;
+        /** Create Api Key */
+        post: operations["create_api_key_api_v1_rbac_roles__role_id__api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rbac/api-keys/{api_key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Api Key */
+        delete: operations["revoke_api_key_api_v1_rbac_api_keys__api_key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Teams */
+        get: operations["list_teams_api_v1_teams_get"];
+        put?: never;
+        /** Create Team */
+        post: operations["create_team_api_v1_teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Team Options */
+        get: operations["list_team_options_api_v1_teams_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team By Id */
+        get: operations["get_team_by_id_api_v1_teams__team_id__get"];
+        /** Update Team */
+        put: operations["update_team_api_v1_teams__team_id__put"];
+        post?: never;
+        /** Delete Team */
+        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -115,7 +433,7 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Logout by clearing cookies.
+         * @description Logout by clearing cookies across parent domain.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -144,31 +462,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bonus-points": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Bonus Points
-         * @description Retrieve bonus points based on filters.
-         */
-        get: operations["get_bonus_points_api_v1_bonus_points_get"];
-        put?: never;
-        /**
-         * Create Bonus Point
-         * @description Create new bonus point items.
-         */
-        post: operations["create_bonus_point_api_v1_bonus_points_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bonus-points/{item_id}": {
+    "/api/v1/meetings/check-in-card": {
         parameters: {
             query?: never;
             header?: never;
@@ -176,23 +470,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Update Bonus Point
-         * @description Update a bonus point item.
-         */
-        put: operations["update_bonus_point_api_v1_bonus_points__item_id__put"];
-        post?: never;
-        /**
-         * Delete Bonus Point
-         * @description Delete a bonus point item.
-         */
-        delete: operations["delete_bonus_point_api_v1_bonus_points__item_id__delete"];
+        put?: never;
+        /** Check In With Card */
+        post: operations["check_in_with_card_api_v1_meetings_check_in_card_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bonus-points/{item_id}/restore": {
+    "/api/v1/meetings/check-in-with-card": {
         parameters: {
             query?: never;
             header?: never;
@@ -200,71 +487,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Restore Bonus Point
-         * @description Restore a deleted bonus point item.
-         */
-        put: operations["restore_bonus_point_api_v1_bonus_points__item_id__restore_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Permission Requests
-         * @description Lấy danh sách các yêu cầu xin phép
-         */
-        get: operations["get_permission_requests_api_v1_permissions_get"];
         put?: never;
-        /**
-         * Create Permission Request
-         * @description Tạo yêu cầu xin phép mới (bao gồm vắng, trễ, hoãn, đổi ca sinh hoạt)
-         */
-        post: operations["create_permission_request_api_v1_permissions_post"];
+        /** Check In With Card */
+        post: operations["check_in_with_card_api_v1_meetings_check_in_with_card_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/permissions/{request_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Permission Request Detail
-         * @description Lấy chi tiết yêu cầu xin phép (kèm quan hệ đầy đủ)
-         */
-        get: operations["get_permission_request_detail_api_v1_permissions__request_id__get"];
-        /**
-         * Update Permission Request
-         * @description Cập nhật thông tin yêu cầu xin phép
-         */
-        put: operations["update_permission_request_api_v1_permissions__request_id__put"];
-        post?: never;
-        /**
-         * Delete Permission Request
-         * @description Xóa yêu cầu (Soft-delete)
-         */
-        delete: operations["delete_permission_request_api_v1_permissions__request_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/permissions/{request_id}/restore": {
+    "/api/v1/meetings/{meeting_id}/check-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -272,296 +504,16 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Restore Permission Request
-         * @description Khôi phục yêu cầu đã xóa
-         */
-        put: operations["restore_permission_request_api_v1_permissions__request_id__restore_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/daily-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Daily Summary
-         * @description Lấy tổng hợp hoạt động (yêu cầu, điểm, vi phạm) trong một ngày cụ thể
-         */
-        get: operations["get_daily_summary_api_v1_reports_daily_summary_get"];
         put?: never;
-        post?: never;
+        /** Check In */
+        post: operations["check_in_api_v1_meetings__meeting_id__check_in_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reports/monthly-stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Monthly Activity Dates
-         * @description Trả về danh sách các ngày có BẤT KỲ hoạt động nào trong tháng
-         */
-        get: operations["get_monthly_activity_dates_api_v1_reports_monthly_stats_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/dashboard-overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Dashboard Overview
-         * @description Lấy thông tin tổng quan Dashboard cho người dùng trong một tháng cụ thể.
-         *     Bao gồm: Yêu cầu xin phép, Điểm cộng, Vi phạm, Bài tập chưa nộp, Buổi sinh hoạt tham gia.
-         */
-        get: operations["get_dashboard_overview_api_v1_reports_dashboard_overview_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/bonus-points": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Bonus Point Report
-         * @description Lấy báo cáo tổng hợp điểm cộng (xếp hạng)
-         */
-        get: operations["get_bonus_point_report_api_v1_reports_bonus_points_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/violations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Violation Report
-         * @description Lấy báo cáo tổng hợp vi phạm (xếp hạng)
-         */
-        get: operations["get_violation_report_api_v1_reports_violations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Monthly Titles Report
-         * @description Lấy bảng danh hiệu tháng
-         */
-        get: operations["get_monthly_titles_report_api_v1_reports_titles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/users/{user_id}/current-title": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get User Current Title
-         * @description Lấy danh hiệu hiện tại của user
-         */
-        get: operations["get_user_current_title_api_v1_reports_users__user_id__current_title_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/users/{user_id}/participation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Participation Analysis
-         * @description Phân tích mức độ tham gia: số lần, giờ, tần suất, streak, tỉ lệ đúng giờ
-         */
-        get: operations["get_participation_analysis_api_v1_reports_users__user_id__participation_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/participation/leaderboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Participation Leaderboard
-         * @description Bảng xếp hạng mức độ tham gia trong tháng.
-         */
-        get: operations["get_participation_leaderboard_api_v1_reports_participation_leaderboard_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reports/activity-trend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Activity Trend
-         * @description Lấy dữ liệu xu hướng hoạt động (điểm cộng + vi phạm) theo tuần hoặc tháng.
-         */
-        get: operations["get_activity_trend_api_v1_reports_activity_trend_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/rbac/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Roles
-         * @description Retrieve all roles (accessible by all authenticated users)
-         */
-        get: operations["get_roles_api_v1_rbac_roles_get"];
-        put?: never;
-        /**
-         * Create Role
-         * @description Create a new role (Admin only)
-         */
-        post: operations["create_role_api_v1_rbac_roles_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/rbac/roles/{role_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Role By Id
-         * @description Retrieve a specific role with permissions.
-         */
-        get: operations["get_role_by_id_api_v1_rbac_roles__role_id__get"];
-        /**
-         * Update Role
-         * @description Update a role (Admin only)
-         */
-        put: operations["update_role_api_v1_rbac_roles__role_id__put"];
-        post?: never;
-        /**
-         * Delete Role
-         * @description Delete a role (Admin only)
-         */
-        delete: operations["delete_role_api_v1_rbac_roles__role_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/rbac/permissions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Permissions
-         * @description Retrieve all permissions (accessible by all authenticated users)
-         */
-        get: operations["get_permissions_api_v1_rbac_permissions_get"];
-        put?: never;
-        /**
-         * Create Permission
-         * @description Create a new permission (Admin only)
-         */
-        post: operations["create_permission_api_v1_rbac_permissions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/rbac/permissions/{perm_id}": {
+    "/api/v1/meetings/check-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -569,23 +521,137 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Update Permission
-         * @description Update a permission (Admin only)
-         */
-        put: operations["update_permission_api_v1_rbac_permissions__perm_id__put"];
-        post?: never;
-        /**
-         * Delete Permission
-         * @description Delete a permission (Admin only)
-         */
-        delete: operations["delete_permission_api_v1_rbac_permissions__perm_id__delete"];
+        put?: never;
+        /** Check In */
+        post: operations["check_in_api_v1_meetings_check_in_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rbac/roles/{role_id}/permissions/{perm_id}": {
+    "/api/v1/meetings/{meeting_id}/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Out */
+        post: operations["check_out_api_v1_meetings__meeting_id__check_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/check-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Out */
+        post: operations["check_out_api_v1_meetings_check_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/participants/{user_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Participant Status */
+        put: operations["update_participant_status_api_v1_meetings__meeting_id__participants__user_id__status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/batch-check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch Check In Participants */
+        post: operations["batch_check_in_participants_api_v1_meetings__meeting_id__batch_check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/participants/batch-check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch Check In Participants */
+        post: operations["batch_check_in_participants_api_v1_meetings__meeting_id__participants_batch_check_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/overall-evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meeting Overall Evaluation */
+        get: operations["get_meeting_overall_evaluation_api_v1_meetings__meeting_id__overall_evaluation_get"];
+        put?: never;
+        /** Submit Meeting Overall Evaluation */
+        post: operations["submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__overall_evaluation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/evaluations/overall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meeting Overall Evaluation */
+        get: operations["get_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_get"];
+        put?: never;
+        /** Submit Meeting Overall Evaluation */
+        post: operations["submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}/evaluations/trainer": {
         parameters: {
             query?: never;
             header?: never;
@@ -595,21 +661,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add Permission To Role
-         * @description Assign a permission to a role (Admin only)
+         * Submit Trainer Evaluation
+         * @deprecated
          */
-        post: operations["add_permission_to_role_api_v1_rbac_roles__role_id__permissions__perm_id__post"];
-        /**
-         * Remove Permission From Role
-         * @description Remove a permission from a role (Admin only)
-         */
-        delete: operations["remove_permission_from_role_api_v1_rbac_roles__role_id__permissions__perm_id__delete"];
+        post: operations["submit_trainer_evaluation_api_v1_meetings__meeting_id__evaluations_trainer_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rbac/api-keys": {
+    "/api/v1/meetings/{meeting_id}/evaluations": {
         parameters: {
             query?: never;
             header?: never;
@@ -618,38 +680,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create Api Key
-         * @description Create a new API Key for a Role (Admin only)
-         */
-        post: operations["create_api_key_api_v1_rbac_api_keys_post"];
+        /** Submit Trainee Evaluation */
+        post: operations["submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rbac/api-keys/role/{role_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Role Api Keys
-         * @description Get all API Keys for a specific Role (Admin only)
-         */
-        get: operations["get_role_api_keys_api_v1_rbac_api_keys_role__role_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/rbac/api-keys/{key_id}": {
+    "/api/v1/meetings/{meeting_id}/evaluations/trainee": {
         parameters: {
             query?: never;
             header?: never;
@@ -658,53 +697,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        /**
-         * Revoke Api Key
-         * @description Revoke (delete) an API Key
-         */
-        delete: operations["revoke_api_key_api_v1_rbac_api_keys__key_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Users
-         * @description List users with server-side pagination, search, role and status filtering.
-         */
-        get: operations["list_users_api_v1_users_get"];
-        put?: never;
-        /**
-         * Create User
-         * @description Create a new user (and auth account).
-         */
-        post: operations["create_user_api_v1_users_post"];
+        /** Submit Trainee Evaluation */
+        post: operations["submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_trainee_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/options": {
+    "/api/v1/meetings/{meeting_id}/evaluations/summary": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get User Options
-         * @description Get lightweight list of active users for dropdowns.
-         */
-        get: operations["get_user_options_api_v1_users_options_get"];
+        /** Get Meeting Evaluation Summary */
+        get: operations["get_meeting_evaluation_summary_api_v1_meetings__meeting_id__evaluations_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -713,18 +722,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/template": {
+    "/api/v1/meetings/{meeting_id}/evaluations/me": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Download User Import Template
-         * @description Download template Excel file for bulk importing users.
-         */
-        get: operations["download_user_import_template_api_v1_users_template_get"];
+        /** Get My Evaluation Result */
+        get: operations["get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -733,197 +739,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{user_id}": {
+    "/api/v1/meetings/{meeting_id}/evaluations/my-result": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get User By Id
-         * @description Retrieve a specific user by ID.
-         */
-        get: operations["get_user_by_id_api_v1_users__user_id__get"];
-        /**
-         * Update User
-         * @description Update user information.
-         */
-        put: operations["update_user_api_v1_users__user_id__put"];
-        post?: never;
-        /**
-         * Delete User
-         * @description Delete a user account.
-         */
-        delete: operations["delete_user_api_v1_users__user_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Users
-         * @description Bulk import users from file.
-         */
-        post: operations["import_users_api_v1_users_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/avatar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Update Avatar
-         * @description Upload and set user avatar.
-         */
-        post: operations["update_avatar_api_v1_users_me_avatar_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update Me
-         * @description Cập nhật cài đặt cá nhân (avatar_url, discord_id, check_in_card_code).
-         */
-        put: operations["update_me_api_v1_users_me_settings_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/violations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Violations */
-        get: operations["get_violations_api_v1_violations_get"];
-        put?: never;
-        /** Create Violation */
-        post: operations["create_violation_api_v1_violations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/violations/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Violation */
-        put: operations["update_violation_api_v1_violations__item_id__put"];
-        post?: never;
-        /** Delete Violation */
-        delete: operations["delete_violation_api_v1_violations__item_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/violations/bulk-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bulk Delete Violations
-         * @description Xóa hàng loạt các vi phạm theo danh sách IDs.
-         */
-        post: operations["bulk_delete_violations_api_v1_violations_bulk_delete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/violations/{item_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Restore Violation */
-        put: operations["restore_violation_api_v1_violations__item_id__restore_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Teams */
-        get: operations["get_teams_api_v1_teams_get"];
-        put?: never;
-        /** Create Team */
-        post: operations["create_team_api_v1_teams_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teams/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Team Options
-         * @description Get lightweight list of teams for select dropdowns.
-         */
-        get: operations["get_team_options_api_v1_teams_options_get"];
+        /** Get My Evaluation Result */
+        get: operations["get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_my_result_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -932,20 +756,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/teams/{team_id}": {
+    "/api/v1/meetings/available-seats": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Team */
-        get: operations["get_team_api_v1_teams__team_id__get"];
-        /** Update Team */
-        put: operations["update_team_api_v1_teams__team_id__put"];
+        /** Get Upcoming Meetings With Seats */
+        get: operations["get_upcoming_meetings_with_seats_api_v1_meetings_available_seats_get"];
+        put?: never;
         post?: never;
-        /** Delete Team */
-        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meetings */
+        get: operations["get_meetings_api_v1_meetings_get"];
+        put?: never;
+        /** Create Meeting */
+        post: operations["create_meeting_api_v1_meetings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/capacity/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capacity Status */
+        get: operations["get_capacity_status_api_v1_meetings_capacity_forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/capacity/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capacity Status */
+        get: operations["get_capacity_status_api_v1_meetings_capacity_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Capacity Status */
+        get: operations["get_capacity_status_api_v1_meetings_capacity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/events/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Meeting Events */
+        get: operations["stream_meeting_events_api_v1_meetings_events_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/sse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Meeting Events */
+        get: operations["stream_meeting_events_api_v1_meetings_sse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meeting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meeting */
+        get: operations["get_meeting_api_v1_meetings__meeting_id__get"];
+        /** Update Meeting */
+        put: operations["update_meeting_api_v1_meetings__meeting_id__put"];
+        post?: never;
+        /** Delete Meeting */
+        delete: operations["delete_meeting_api_v1_meetings__meeting_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/quiz/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Quiz Lessons */
+        get: operations["search_quiz_lessons_api_v1_homeworks_quiz_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/quiz/lessons/{slug}/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quiz Lesson Catalog */
+        get: operations["get_quiz_lesson_catalog_api_v1_homeworks_quiz_lessons__slug__catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -969,6 +947,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homeworks/rescan-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rescan All Homeworks */
+        post: operations["rescan_all_homeworks_api_v1_homeworks_rescan_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/homeworks/admin/rescan-all": {
         parameters: {
             query?: never;
@@ -978,11 +973,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Rescan All Homeworks
-         * @description Admin API: Quét lại toàn bộ bài tập (cũ & mới) và tạo lại vi phạm chuẩn
-         */
+        /** Rescan All Homeworks */
         post: operations["rescan_all_homeworks_api_v1_homeworks_admin_rescan_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/backfill-exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Backfill Homework Exercises */
+        post: operations["backfill_homework_exercises_api_v1_homeworks_backfill_exercises_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -998,10 +1007,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Backfill Homework Exercises
-         * @description Admin API: Chuẩn hóa danh mục bài tập con chính thức cho toàn bộ bài tập hiện có.
-         */
+        /** Backfill Homework Exercises */
         post: operations["backfill_homework_exercises_api_v1_homeworks_admin_backfill_exercises_post"];
         delete?: never;
         options?: never;
@@ -1016,13 +1022,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get My Homeworks
-         * @description Lấy danh sách bài tập được giao cho học viên hiện tại (Server-driven filter, search, stats & pagination).
-         */
+        /** Get My Homeworks */
         get: operations["get_my_homeworks_api_v1_homeworks_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/me/unsubmitted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Unsubmitted Homeworks */
+        get: operations["get_my_unsubmitted_homeworks_api_v1_homeworks_me_unsubmitted_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/me/sync-unsubmitted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync My Unsubmitted Homeworks */
+        post: operations["sync_my_unsubmitted_homeworks_api_v1_homeworks_me_sync_unsubmitted_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1038,10 +1075,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Sync My Unsubmitted Homeworks
-         * @description Học viên chủ động đồng bộ nhanh các bài tập chưa hoàn thành của mình từ hệ thống Quiz.
-         */
+        /** Sync My Unsubmitted Homeworks */
         post: operations["sync_my_unsubmitted_homeworks_api_v1_homeworks_me_sync_post"];
         delete?: never;
         options?: never;
@@ -1056,11 +1090,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get My Homework Detail
-         * @description Lấy chi tiết bài tập cá nhân của học viên kèm hạn nộp cá nhân, tiến độ bài con và lịch sử nộp.
-         */
+        /** Get My Homework Detail */
         get: operations["get_my_homework_detail_api_v1_homeworks_me__homework_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homeworks/reports/unsubmitted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Unsubmitted Report */
+        get: operations["get_unsubmitted_report_api_v1_homeworks_reports_unsubmitted_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1076,10 +1124,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Unsubmitted Report
-         * @description Lấy danh sách thống kê số bài tập chưa nộp của toàn bộ user
-         */
+        /** Get Unsubmitted Report */
         get: operations["get_unsubmitted_report_api_v1_homeworks_report_unsubmitted_get"];
         put?: never;
         post?: never;
@@ -1096,10 +1141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Unsubmitted By User
-         * @description Lấy danh sách bài tập chưa nộp của một user cụ thể
-         */
+        /** Get Unsubmitted By User */
         get: operations["get_unsubmitted_by_user_api_v1_homeworks_report_unsubmitted__user_id__get"];
         put?: never;
         post?: never;
@@ -1116,10 +1158,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Homework Submission Status
-         * @description Lấy danh sách người đã nộp / chưa nộp của một bài tập cụ thể
-         */
+        /** Get Homework Submission Status */
         get: operations["get_homework_submission_status_api_v1_homeworks__homework_id__submission_status_get"];
         put?: never;
         post?: never;
@@ -1157,11 +1196,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Receive Submission Webhook
-         * @description Webhook endpoint nhận sự kiện nộp bài (Coding / Game) từ hệ thống Quiz.
-         *     Yêu cầu bảo mật: Header 'X-Webhook-Secret'.
-         */
+        /** Receive Submission Webhook */
         post: operations["receive_submission_webhook_api_v1_homeworks_webhook_submission_post"];
         delete?: never;
         options?: never;
@@ -1176,10 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get User Homework Submissions
-         * @description Lấy danh sách lịch sử tất cả các lần nộp bài (Audit log) của 1 học viên.
-         */
+        /** Get User Homework Submissions */
         get: operations["get_user_homework_submissions_api_v1_homeworks__homework_id__users__user_id__submissions_get"];
         put?: never;
         post?: never;
@@ -1198,348 +1230,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Sync Homework From Quiz
-         * @description Đồng bộ thủ công từ Quiz API về bảng homework_exercises & homework_submissions cho 1 bài tập.
-         */
+        /** Sync Homework From Quiz */
         post: operations["sync_homework_from_quiz_api_v1_homeworks__homework_id__sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/check-in-with-card": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check-in bằng mã thẻ và trả về audio giọng nói
-         * @description Check-in bằng mã thẻ: không yêu cầu JWT (thiết bị quầy).
-         *     Tìm user theo `check_in_card_code`, meeting giao khung ±30 phút quanh hiện tại.
-         *     Trả về dữ liệu âm thanh (WAV) thông báo kết quả điểm danh để thiết bị phát ra loa.
-         */
-        post: operations["check_in_with_card_api_v1_meetings_check_in_with_card_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/check-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check In
-         * @description Thực hiện điểm danh (Check-in)
-         */
-        post: operations["check_in_api_v1_meetings_check_in_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/check-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check Out
-         * @description Thực hiện check-out khỏi buổi họp
-         */
-        post: operations["check_out_api_v1_meetings_check_out_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/participants/{user_id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update Participant Status
-         * @description Cập nhật trạng thái thành viên trong buổi họp (Creator/Admin).
-         */
-        put: operations["update_participant_status_api_v1_meetings__meeting_id__participants__user_id__status_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/evaluations/overall": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Meeting Overall Evaluation
-         * @description Lấy đánh giá tổng thể của buổi học (Công khai cho toàn bộ thành viên).
-         */
-        get: operations["get_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_get"];
-        put?: never;
-        /** Submit Meeting Overall Evaluation */
-        post: operations["submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/evaluations/trainer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit Trainer Evaluation
-         * @deprecated
-         * @description [DEPRECATED] Trainer gửi đánh giá cho 1 Trainee cụ thể trong buổi học.
-         */
-        post: operations["submit_trainer_evaluation_api_v1_meetings__meeting_id__evaluations_trainer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/evaluations/trainee": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit Trainee Evaluation
-         * @description Trainee gửi đánh giá cho Trainer của buổi học (hỗ trợ ẩn danh).
-         */
-        post: operations["submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_trainee_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/evaluations/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Meeting Evaluation Summary
-         * @description Lấy báo cáo tổng hợp kết quả đánh giá của buổi học.
-         */
-        get: operations["get_meeting_evaluation_summary_api_v1_meetings__meeting_id__evaluations_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}/evaluations/my-result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get My Evaluation Result
-         * @description Trainee xem đánh giá nhận được (cần đánh giá Trainer trước).
-         */
-        get: operations["get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_my_result_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/available-seats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Upcoming Meetings With Seats
-         * @description Lấy danh sách các buổi họp sắp tới kèm số lượng ghế khả dụng
-         */
-        get: operations["get_upcoming_meetings_with_seats_api_v1_meetings_available_seats_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Meetings
-         * @description Lấy danh sách các buổi họp (metadata rút gọn, hỗ trợ phân trang)
-         */
-        get: operations["get_meetings_api_v1_meetings_get"];
-        put?: never;
-        /**
-         * Create Meeting
-         * @description Tạo mới buổi họp (Admin/Leader)
-         */
-        post: operations["create_meeting_api_v1_meetings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/capacity/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Capacity Status
-         * @description Lấy trạng thái capacity hiện tại
-         */
-        get: operations["get_capacity_status_api_v1_meetings_capacity_status_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/capacity/forecast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Capacity Forecast
-         * @description Lấy dự báo 30 phút tới
-         */
-        get: operations["get_capacity_forecast_api_v1_meetings_capacity_forecast_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/events/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stream Meeting Events
-         * @description Stream các sự kiện check-in/out theo thời gian thực (SSE)
-         */
-        get: operations["stream_meeting_events_api_v1_meetings_events_stream_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/meetings/{meeting_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Meeting
-         * @description Lấy thông tin chi tiết buổi họp kèm danh sách người tham gia
-         */
-        get: operations["get_meeting_api_v1_meetings__meeting_id__get"];
-        /**
-         * Update Meeting
-         * @description Cập nhật thông tin buổi họp
-         */
-        put: operations["update_meeting_api_v1_meetings__meeting_id__put"];
-        post?: never;
-        /**
-         * Delete Meeting
-         * @description Xóa buổi họp
-         */
-        delete: operations["delete_meeting_api_v1_meetings__meeting_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/duties/weekly": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Weekly Schedule
-         * @description Lấy lịch trực nhật 4 ngày trong tuần của 4 lớp Gen 2 (Thứ 3, 4, 5, 7).
-         *     Tất cả thành viên đều có quyền xem.
-         */
-        get: operations["get_weekly_schedule_api_v1_duties_weekly_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1553,12 +1245,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Duties
-         * @description Lấy danh sách các ca trực nhật có hỗ trợ lọc và phân trang.
-         *     Tất cả thành viên đều có quyền xem.
-         */
-        get: operations["get_duties_api_v1_duties_get"];
+        /** List Duties */
+        get: operations["list_duties_api_v1_duties_get"];
+        put?: never;
+        /** Create Duty */
+        post: operations["create_duty_api_v1_duties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duties/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Duties */
+        get: operations["get_my_duties_api_v1_duties_my_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1567,31 +1273,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/duties/{duty_id}": {
+    "/api/v1/duties/active-by-meeting/{meeting_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Duty By Id
-         * @description Lấy chi tiết một ca trực nhật.
-         */
-        get: operations["get_duty_by_id_api_v1_duties__duty_id__get"];
-        /**
-         * Update Duty
-         * @description Cập nhật checklist nội dung hoặc ghi chú phân công ca trực nhật.
-         *     Dành cho người có quyền duty:update (Admin / HR).
-         */
-        put: operations["update_duty_api_v1_duties__duty_id__put"];
+        /** Get Active Duties By Meeting */
+        get: operations["get_active_duties_by_meeting_api_v1_duties_active_by_meeting__meeting_id__get"];
+        put?: never;
         post?: never;
-        /**
-         * Delete Duty
-         * @description Xóa ca trực nhật (soft delete).
-         *     Dành cho người có quyền duty:delete (Admin / HR).
-         */
-        delete: operations["delete_duty_api_v1_duties__duty_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1606,11 +1299,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Toggle Duty Schedule
-         * @description Bật hoặc tắt lịch trực nhật cho một ngày và nhóm Gen 2 cụ thể.
-         *     Dành cho người có quyền duty:create (Admin / HR).
-         */
+        /** Toggle Duty Schedule */
         post: operations["toggle_duty_schedule_api_v1_duties_toggle_schedule_post"];
         delete?: never;
         options?: never;
@@ -1618,7 +1307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/duties/batch-schedule": {
+    "/api/v1/duties/check-overdue": {
         parameters: {
             query?: never;
             header?: never;
@@ -1627,13 +1316,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Batch Create Duties
-         * @description Tạo lịch trực nhật tự do cho một hoặc nhiều nhóm phụ trách cùng lúc.
-         *     Dành cho người có quyền duty:create (Admin / HR).
-         */
-        post: operations["batch_create_duties_api_v1_duties_batch_schedule_post"];
+        /** Check Overdue Duties */
+        post: operations["check_overdue_duties_api_v1_duties_check_overdue_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duties/{duty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Duty By Id */
+        get: operations["get_duty_by_id_api_v1_duties__duty_id__get"];
+        /** Update Duty */
+        put: operations["update_duty_api_v1_duties__duty_id__put"];
+        post?: never;
+        /** Delete Duty */
+        delete: operations["delete_duty_api_v1_duties__duty_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1648,12 +1352,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Submit Duty Evidence
-         * @description Nộp ảnh thành phẩm thực tế, checklist và ghi chú trực nhật.
-         *     Chỉ cần 1 người đại diện trong nhóm nộp và tối thiểu 1 ảnh trước 22:00.
-         */
+        /** Submit Duty Evidence */
         post: operations["submit_duty_evidence_api_v1_duties__duty_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duties/{duty_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Duty Evidence */
+        post: operations["submit_duty_evidence_api_v1_duties__duty_id__evidence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1669,11 +1386,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Approve Duty
-         * @description Duyệt minh chứng trực nhật -> chuyển thành COMPLETED.
-         *     Chỉ người có quyền duty:update (Admin / HR) mới được duyệt. Teammate KHÔNG có quyền này.
-         */
+        /** Approve Duty */
         post: operations["approve_duty_api_v1_duties__duty_id__approve_post"];
         delete?: never;
         options?: never;
@@ -1690,11 +1403,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Reject Duty
-         * @description Từ chối minh chứng trực nhật kèm lý do để học viên làm lại.
-         *     Chỉ người có quyền duty:update (Admin / HR) mới được từ chối. Teammate KHÔNG có quyền này.
-         */
+        /** Reject Duty */
         post: operations["reject_duty_api_v1_duties__duty_id__reject_post"];
         delete?: never;
         options?: never;
@@ -1711,12 +1420,300 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Restore Duty
-         * @description Hồi phục ca trực nhật đã bị hủy (CANCELLED) về lại trạng thái PENDING.
-         *     Dành cho người có quyền duty:update (Admin / HR).
-         */
+        /** Restore Duty */
         post: operations["restore_duty_api_v1_duties__duty_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Permission Requests
+         * @description Lấy danh sách đơn xin phép phân trang.
+         */
+        get: operations["list_permission_requests_api_v1_permissions_get"];
+        put?: never;
+        /**
+         * Submit Permission Request
+         * @description Gửi đơn xin phép mới.
+         */
+        post: operations["submit_permission_request_api_v1_permissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Permission Request Detail
+         * @description Lấy chi tiết một đơn xin phép.
+         */
+        get: operations["get_permission_request_detail_api_v1_permissions__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Permission Request
+         * @description Quản trị viên duyệt đơn SUBMITTED -> APPROVED.
+         */
+        post: operations["approve_permission_request_api_v1_permissions__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Permission Request
+         * @description Quản trị viên từ chối đơn SUBMITTED -> REJECTED.
+         */
+        post: operations["reject_permission_request_api_v1_permissions__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Permission Request
+         * @description Hủy đơn SUBMITTED/APPROVED -> CANCELLED và hoàn tác facade.
+         */
+        post: operations["cancel_permission_request_api_v1_permissions__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Violations
+         * @description Lấy danh sách vi phạm phân trang.
+         */
+        get: operations["list_violations_api_v1_violations_get"];
+        put?: never;
+        /**
+         * Create Violation Charge
+         * @description Tạo bút toán CHARGE (+1) thủ công cho danh sách người dùng.
+         */
+        post: operations["create_violation_charge_api_v1_violations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Violation Summary
+         * @description Lấy thống kê tổng hợp vi phạm theo bộ lọc hiện tại.
+         */
+        get: operations["get_violation_summary_api_v1_violations_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations/balance/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Violation Balance
+         * @description Lấy số dư vi phạm hiệu lực của một người dùng.
+         */
+        get: operations["get_user_violation_balance_api_v1_violations_balance__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations/bulk-waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Waive Violations
+         * @description Gỡ phạt hàng loạt bằng bút toán WAIVER (-1).
+         */
+        post: operations["bulk_waive_violations_api_v1_violations_bulk_waive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/violations/{entry_id}/waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Waive Violation
+         * @description Ghi bút toán đối ứng WAIVER (-1) cho một CHARGE.
+         */
+        post: operations["waive_violation_api_v1_violations__entry_id__waive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bonus-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bonus Points
+         * @description Lấy danh sách bút toán sổ cái điểm thưởng phân trang.
+         */
+        get: operations["list_bonus_points_api_v1_bonus_points_get"];
+        put?: never;
+        /**
+         * Award Bonus Points
+         * @description Ghi bút toán AWARD (+points) cho danh sách người dùng.
+         */
+        post: operations["award_bonus_points_api_v1_bonus_points_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bonus-points/balance/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Bonus Balance
+         * @description Lấy tổng điểm thưởng ròng của một người dùng.
+         */
+        get: operations["get_user_bonus_balance_api_v1_bonus_points_balance__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bonus-points/calculate-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculate Activity Points
+         * @description Tính và cộng điểm hoạt động định kỳ bằng bút toán AWARD.
+         */
+        post: operations["calculate_activity_points_api_v1_bonus_points_calculate_activity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bonus-points/{entry_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse Bonus Point
+         * @description Ghi bút toán đối ứng REVERSAL (-points) cho một AWARD.
+         */
+        post: operations["reverse_bonus_point_api_v1_bonus_points__entry_id__reverse_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1730,11 +1727,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Zalo Login Url
-         * @description Tạo Zalo Login URL sử dụng PKCE.
-         *     Trả về URL và code_verifier để frontend lưu trữ.
-         */
+        /** Get Zalo Login Url */
         get: operations["get_zalo_login_url_api_v1_zalo_login_url_get"];
         put?: never;
         post?: never;
@@ -1753,10 +1746,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Bind Zalo
-         * @description Liên kết tài khoản Zalo bằng oauth_code.
-         */
+        /** Bind Zalo */
         post: operations["bind_zalo_api_v1_zalo_bind_post"];
         delete?: never;
         options?: never;
@@ -1771,10 +1761,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Generate Zalo Bot Bind Code
-         * @description Tạo mã 6 ký tự để người dùng chat với bot để liên kết.
-         */
+        /** Generate Zalo Bot Bind Code */
         get: operations["generate_zalo_bot_bind_code_api_v1_zalo_bot_generate_bind_code_get"];
         put?: never;
         post?: never;
@@ -1793,10 +1780,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Zalo Bot Webhook
-         * @description Xử lý webhook từ Zalo Bot Platform.
-         */
+        /** Zalo Bot Webhook */
         post: operations["zalo_bot_webhook_api_v1_zalo_bot_webhook_post"];
         delete?: never;
         options?: never;
@@ -1811,19 +1795,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Zalo Miniapp Webhook Health
-         * @description Endpoint xác thực webhook URL từ Zalo Platform (GET check).
-         */
+        /** Zalo Miniapp Webhook Health */
         get: operations["zalo_miniapp_webhook_health_api_v1_zalo_miniapp_webhook_get"];
         put?: never;
-        /**
-         * Zalo Miniapp Webhook
-         * @description Xử lý Webhook từ Zalo Mini App Open APIs Platform.
-         *     Tự động xác thực chữ ký X-ZEvent-Signature và xử lý các sự kiện:
-         *     - versions.review.done: Xét duyệt phiên bản hoàn tất
-         *     - user_follow_oa, user_unfollow_oa, user_submit_info, v.v.
-         */
+        /** Zalo Miniapp Webhook */
         post: operations["zalo_miniapp_webhook_api_v1_zalo_miniapp_webhook_post"];
         delete?: never;
         options?: never;
@@ -1838,19 +1813,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Zalo Miniapp Webhook Health
-         * @description Endpoint xác thực webhook URL từ Zalo Platform (GET check).
-         */
+        /** Zalo Miniapp Webhook Health */
         get: operations["zalo_miniapp_webhook_health_api_v1_zalo_webhook_get"];
         put?: never;
-        /**
-         * Zalo Miniapp Webhook
-         * @description Xử lý Webhook từ Zalo Mini App Open APIs Platform.
-         *     Tự động xác thực chữ ký X-ZEvent-Signature và xử lý các sự kiện:
-         *     - versions.review.done: Xét duyệt phiên bản hoàn tất
-         *     - user_follow_oa, user_unfollow_oa, user_submit_info, v.v.
-         */
+        /** Zalo Miniapp Webhook */
         post: operations["zalo_miniapp_webhook_api_v1_zalo_webhook_post"];
         delete?: never;
         options?: never;
@@ -1858,64 +1824,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/zalo-bot/generate-bind-code": {
+    "/api/v1/billing": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Generate Zalo Bot Bind Code
-         * @description Tạo mã 6 ký tự để người dùng chat với bot để liên kết.
-         */
-        get: operations["generate_zalo_bot_bind_code_api_v1_zalo_bot_generate_bind_code_get"];
+        /** List Invoices */
+        get: operations["list_invoices_api_v1_billing_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/zalo-bot/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Zalo Bot Webhook
-         * @description Xử lý webhook từ Zalo Bot Platform.
-         */
-        post: operations["zalo_bot_webhook_api_v1_zalo_bot_webhook_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/billing/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get All Invoices
-         * @description Get all invoices with server-side pagination (Admin only).
-         */
-        get: operations["get_all_invoices_api_v1_billing__get"];
-        put?: never;
-        /**
-         * Create Invoice
-         * @description Admin creates an invoice for one or multiple users.
-         */
-        post: operations["create_invoice_api_v1_billing__post"];
+        /** Create Invoice */
+        post: operations["create_invoice_api_v1_billing_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1929,22 +1849,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Invoice Details
-         * @description Get detailed information for a specific invoice.
-         */
+        /** Get Invoice Details */
         get: operations["get_invoice_details_api_v1_billing__invoice_id__get"];
-        /**
-         * Update Invoice
-         * @description Admin edits an invoice.
-         */
+        /** Update Invoice */
         put: operations["update_invoice_api_v1_billing__invoice_id__put"];
         post?: never;
-        /**
-         * Delete Invoice
-         * @description Admin deletes an invoice.
-         *     Only possible if invoice is NOT PAID.
-         */
+        /** Delete Invoice */
         delete: operations["delete_invoice_api_v1_billing__invoice_id__delete"];
         options?: never;
         head?: never;
@@ -1964,14 +1874,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Update Invoice Status
-         * @description Admin updates invoice payment status (e.g. PAID, PENDING, CANCELLED).
-         */
+        /** Update Invoice Status */
         patch: operations["update_invoice_status_api_v1_billing__invoice_id__status_patch"];
         trace?: never;
     };
-    "/api/v1/billing/monthly": {
+    "/api/v1/billing/generate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1980,12 +1887,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Create Monthly Invoices
-         * @description Admin creates monthly invoices in bulk.
-         *     Can be used for Preview (execute=False) or Execution (execute=True).
-         */
-        post: operations["create_monthly_invoices_api_v1_billing_monthly_post"];
+        /** Generate Monthly Invoices */
+        post: operations["generate_monthly_invoices_api_v1_billing_generate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1999,10 +1902,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get My Invoices
-         * @description Get invoices for the current logged-in user.
-         */
+        /** Get My Invoices */
         get: operations["get_my_invoices_api_v1_billing_me_get"];
         put?: never;
         post?: never;
@@ -2019,10 +1919,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Matrix Report
-         * @description Get invoices for the matrix report (Admin only).
-         */
+        /** Get Matrix Report */
         get: operations["get_matrix_report_api_v1_billing_report_matrix_get"];
         put?: never;
         post?: never;
@@ -2039,11 +1936,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Billing Summary
-         * @description Get billing summary statistics (total, paid, unpaid) across all invoices.
-         *     Admin only.
-         */
+        /** Get Billing Summary */
         get: operations["get_billing_summary_api_v1_billing_summary_get"];
         put?: never;
         post?: never;
@@ -2062,11 +1955,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Sepay Webhook
-         * @description SePay Webhook endpoint.
-         *     Handles payment notifications from SePay.
-         */
+        /** Sepay Webhook */
         post: operations["sepay_webhook_api_v1_billing_webhook_sepay_post"];
         delete?: never;
         options?: never;
@@ -2081,10 +1970,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Expense Summary
-         * @description Get expense summary statistics for a given month/year, spender_id, and team_id.
-         */
+        /** Get Expense Summary */
         get: operations["get_expense_summary_api_v1_expenses_summary_get"];
         put?: never;
         post?: never;
@@ -2094,24 +1980,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/expenses/": {
+    "/api/v1/expenses": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Expenses
-         * @description Get list of expense invoices filtered by month/year, status, spender_id, and team_id.
-         */
-        get: operations["get_expenses_api_v1_expenses__get"];
+        /** List Expenses */
+        get: operations["list_expenses_api_v1_expenses_get"];
         put?: never;
-        /**
-         * Create Expense
-         * @description Create a new outgoing expense invoice.
-         */
-        post: operations["create_expense_api_v1_expenses__post"];
+        /** Create Expense */
+        post: operations["create_expense_api_v1_expenses_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2125,21 +2005,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Expense By Id
-         * @description Get detail of an expense invoice by UUID.
-         */
+        /** Get Expense By Id */
         get: operations["get_expense_by_id_api_v1_expenses__expense_id__get"];
-        /**
-         * Update Expense
-         * @description Update an expense invoice.
-         */
+        /** Update Expense */
         put: operations["update_expense_api_v1_expenses__expense_id__put"];
         post?: never;
-        /**
-         * Delete Expense
-         * @description Delete an expense invoice (soft delete).
-         */
+        /** Delete Expense */
         delete: operations["delete_expense_api_v1_expenses__expense_id__delete"];
         options?: never;
         head?: never;
@@ -2159,10 +2030,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Update Expense Status
-         * @description Update expense status (UNPAID / PAID).
-         */
+        /** Update Expense Status */
         patch: operations["update_expense_status_api_v1_expenses__expense_id__status_patch"];
         trace?: never;
     };
@@ -2175,10 +2043,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Trigger Reminder Scan
-         * @description Kích hoạt quét và gửi nhắc việc thủ công (Admin).
-         */
+        /** Trigger Reminder Scan */
         post: operations["trigger_reminder_scan_api_v1_notifications_trigger_post"];
         delete?: never;
         options?: never;
@@ -2193,10 +2058,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get My Notifications
-         * @description Lấy danh sách thông báo của tôi (hỗ trợ phân trang và lọc).
-         */
+        /** Get My Notifications */
         get: operations["get_my_notifications_api_v1_notifications_my_get"];
         put?: never;
         post?: never;
@@ -2213,10 +2075,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Unread Count
-         * @description Đếm số lượng thông báo chưa đọc của tôi.
-         */
+        /** Get Unread Count */
         get: operations["get_unread_count_api_v1_notifications_unread_count_get"];
         put?: never;
         post?: never;
@@ -2239,10 +2098,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /**
-         * Mark As Read
-         * @description Đánh dấu một thông báo là đã đọc.
-         */
+        /** Mark As Read */
         patch: operations["mark_as_read_api_v1_notifications__id__read_patch"];
         trace?: never;
     };
@@ -2255,15 +2111,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Mark All As Read
-         * @description Đánh dấu tất cả thông báo của tôi là đã đọc.
-         */
+        /** Mark All As Read */
         post: operations["mark_all_as_read_api_v1_notifications_read_all_post"];
-        /**
-         * Delete All Read Notifications
-         * @description Xóa tất cả các thông báo đã đọc của tôi.
-         */
+        /** Delete All Read Notifications */
         delete: operations["delete_all_read_notifications_api_v1_notifications_read_all_delete"];
         options?: never;
         head?: never;
@@ -2280,10 +2130,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Delete Notification
-         * @description Xóa 1 thông báo của chính mình.
-         */
+        /** Delete Notification */
         delete: operations["delete_notification_api_v1_notifications__id__delete"];
         options?: never;
         head?: never;
@@ -2299,10 +2146,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Trigger Notifications Housekeeping
-         * @description Dọn dẹp các thông báo đã đọc quá hạn (TTL Housekeeping).
-         */
+        /** Trigger Notifications Housekeeping */
         post: operations["trigger_notifications_housekeeping_api_v1_notifications_housekeeping_post"];
         delete?: never;
         options?: never;
@@ -2317,10 +2161,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Push Public Key
-         * @description Lấy khóa công khai VAPID của máy chủ để client đăng ký Web Push.
-         */
+        /** Get Push Public Key */
         get: operations["get_push_public_key_api_v1_notifications_push_public_key_get"];
         put?: never;
         post?: never;
@@ -2339,15 +2180,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Register Push Subscription
-         * @description Đăng ký thông tin thiết bị nhận Web Push cho người dùng hiện tại.
-         */
+        /** Register Push Subscription */
         post: operations["register_push_subscription_api_v1_notifications_push_subscriptions_post"];
-        /**
-         * Unregister Push Subscription
-         * @description Hủy đăng ký nhận thông báo đẩy trên thiết bị hiện tại (khi đăng xuất).
-         */
+        /** Unregister Push Subscription */
         delete: operations["unregister_push_subscription_api_v1_notifications_push_subscriptions_delete"];
         options?: never;
         head?: never;
@@ -2363,11 +2198,195 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Test Push Notification
-         * @description Gửi thông báo đẩy thử nghiệm tới các thiết bị đang hoạt động của tôi.
-         */
+        /** Test Push Notification */
         post: operations["test_push_notification_api_v1_notifications_test_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/dashboard-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard Overview */
+        get: operations["get_dashboard_overview_api_v1_reports_dashboard_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Daily Summary */
+        get: operations["get_daily_summary_api_v1_reports_daily_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/monthly-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monthly Stats */
+        get: operations["get_monthly_stats_api_v1_reports_monthly_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/participation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Participation Report */
+        get: operations["get_participation_report_api_v1_reports_participation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/bonus-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bonus Point Report */
+        get: operations["get_bonus_point_report_api_v1_reports_bonus_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Violation Report */
+        get: operations["get_violation_report_api_v1_reports_violations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/permission-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Permission Requests Report */
+        get: operations["get_permission_requests_report_api_v1_reports_permission_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monthly Titles Report */
+        get: operations["get_monthly_titles_report_api_v1_reports_titles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/users/{user_id}/current-title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Current Title */
+        get: operations["get_user_current_title_api_v1_reports_users__user_id__current_title_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leaderboard */
+        get: operations["get_leaderboard_api_v1_reports_leaderboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/activity-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Activity Trend */
+        get: operations["get_activity_trend_api_v1_reports_activity_trend_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2383,10 +2402,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Chat Stream
-         * @description Send a message to the chatbot and receive Server-Sent Events (SSE) streaming.
-         */
+        /** Chat Stream */
         post: operations["chat_stream_api_v1_chatbot_chat_post"];
         delete?: never;
         options?: never;
@@ -2401,10 +2417,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Sessions
-         * @description Get active sessions of current user (max 5).
-         */
+        /** Get Sessions */
         get: operations["get_sessions_api_v1_chatbot_sessions_get"];
         put?: never;
         post?: never;
@@ -2421,10 +2434,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Session Messages
-         * @description Get all messages of a session owned by current user.
-         */
+        /** Get Session Messages */
         get: operations["get_session_messages_api_v1_chatbot_sessions__session_id__messages_get"];
         put?: never;
         post?: never;
@@ -2444,10 +2454,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Delete Session
-         * @description Delete a session owned by current user.
-         */
+        /** Delete Session */
         delete: operations["delete_session_api_v1_chatbot_sessions__session_id__delete"];
         options?: never;
         head?: never;
@@ -2461,10 +2468,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Quick Prompts
-         * @description Get role-adaptive quick prompts based on user permissions.
-         */
+        /** Get Quick Prompts */
         get: operations["get_quick_prompts_api_v1_chatbot_quick_prompts_get"];
         put?: never;
         post?: never;
@@ -2495,29 +2499,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** ActivityTrendItem */
-        ActivityTrendItem: {
+        /** AbsencePayload */
+        AbsencePayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "ABSENCE";
+            /** Meeting Id */
+            meeting_id: number;
+        };
+        /** ActivityTrendItemDto */
+        ActivityTrendItemDto: {
             /** Label */
             label: string;
             /** Total Bonus Points */
             total_bonus_points: number;
             /** Violation Count */
             violation_count: number;
-        };
-        /**
-         * ApiResponse
-         * @description Standard API response format
-         */
-        ApiResponse: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            /** Data */
-            data?: unknown | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
         };
         /** ApiResponse[BackfillHomeworkExercisesResult] */
         ApiResponse_BackfillHomeworkExercisesResult_: {
@@ -2530,24 +2529,24 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[BillingSummaryResponse] */
-        ApiResponse_BillingSummaryResponse_: {
+        /** ApiResponse[BillingSummaryDto] */
+        ApiResponse_BillingSummaryDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["BillingSummaryResponse"] | null;
+            data?: components["schemas"]["BillingSummaryDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[BonusPointResponse] */
-        ApiResponse_BonusPointResponse_: {
+        /** ApiResponse[BonusLedgerEntryDto] */
+        ApiResponse_BonusLedgerEntryDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["BonusPointResponse"] | null;
+            data?: components["schemas"]["BonusLedgerEntryDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2563,24 +2562,24 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[DailySummaryResponse] */
-        ApiResponse_DailySummaryResponse_: {
+        /** ApiResponse[DailySummaryDto] */
+        ApiResponse_DailySummaryDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["DailySummaryResponse"] | null;
+            data?: components["schemas"]["DailySummaryDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[DashboardOverviewResponse] */
-        ApiResponse_DashboardOverviewResponse_: {
+        /** ApiResponse[DashboardOverviewDto] */
+        ApiResponse_DashboardOverviewDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["DashboardOverviewResponse"] | null;
+            data?: components["schemas"]["DashboardOverviewDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2607,24 +2606,24 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[ExpenseInvoiceResponse] */
-        ApiResponse_ExpenseInvoiceResponse_: {
+        /** ApiResponse[ExpenseResponseDto] */
+        ApiResponse_ExpenseResponseDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["ExpenseInvoiceResponse"] | null;
+            data?: components["schemas"]["ExpenseResponseDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[ExpenseSummaryResponse] */
-        ApiResponse_ExpenseSummaryResponse_: {
+        /** ApiResponse[ExpenseSummaryResponseDto] */
+        ApiResponse_ExpenseSummaryResponseDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["ExpenseSummaryResponse"] | null;
+            data?: components["schemas"]["ExpenseSummaryResponseDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2673,13 +2672,13 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[InvoiceResponse] */
-        ApiResponse_InvoiceResponse_: {
+        /** ApiResponse[InvoiceResponseDto] */
+        ApiResponse_InvoiceResponseDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["InvoiceResponse"] | null;
+            data?: components["schemas"]["InvoiceResponseDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2724,6 +2723,17 @@ export interface components {
             /** Status Code */
             status_code: number;
             data?: components["schemas"]["MeetingResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[MonthlyStatsDto] */
+        ApiResponse_MonthlyStatsDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["MonthlyStatsDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2773,46 +2783,13 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[ParticipationStats] */
-        ApiResponse_ParticipationStats_: {
+        /** ApiResponse[PermissionRequestDetailDto] */
+        ApiResponse_PermissionRequestDetailDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["ParticipationStats"] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[PermissionRequestDetailResponse] */
-        ApiResponse_PermissionRequestDetailResponse_: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            data?: components["schemas"]["PermissionRequestDetailResponse"] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[PermissionRequestResponse] */
-        ApiResponse_PermissionRequestResponse_: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            data?: components["schemas"]["PermissionRequestResponse"] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[PermissionResponse] */
-        ApiResponse_PermissionResponse_: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            data?: components["schemas"]["PermissionResponse"] | null;
+            data?: components["schemas"]["PermissionRequestDetailDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2839,13 +2816,35 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[ReportResponse] */
-        ApiResponse_ReportResponse_: {
+        /** ApiResponse[QuizLessonCatalogDto] */
+        ApiResponse_QuizLessonCatalogDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["ReportResponse"] | null;
+            data?: components["schemas"]["QuizLessonCatalogDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[QuizLessonListResponse] */
+        ApiResponse_QuizLessonListResponse_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["QuizLessonListResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[ReportResponseDto] */
+        ApiResponse_ReportResponseDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["ReportResponseDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -2971,14 +2970,14 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[Union[MonthlyInvoicePreviewResponse, list[InvoiceResponse]]] */
-        ApiResponse_Union_MonthlyInvoicePreviewResponse__list_InvoiceResponse___: {
+        /** ApiResponse[Union[MonthlyInvoicePreviewDto, list[InvoiceResponseDto]]] */
+        ApiResponse_Union_MonthlyInvoicePreviewDto__list_InvoiceResponseDto___: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["MonthlyInvoicePreviewResponse"] | components["schemas"]["InvoiceResponse"][] | null;
+            data?: components["schemas"]["MonthlyInvoicePreviewDto"] | components["schemas"]["InvoiceResponseDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3017,6 +3016,17 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** ApiResponse[UserBonusBalanceDto] */
+        ApiResponse_UserBonusBalanceDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["UserBonusBalanceDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** ApiResponse[UserImportResult] */
         ApiResponse_UserImportResult_: {
             /** Is Success */
@@ -3039,24 +3049,57 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[UserResponse] */
-        ApiResponse_UserResponse_: {
+        /** ApiResponse[UserResponseDto] */
+        ApiResponse_UserResponseDto_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["UserResponse"] | null;
+            data?: components["schemas"]["UserResponseDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[ViolationResponse] */
-        ApiResponse_ViolationResponse_: {
+        /** ApiResponse[UserRolesResponse] */
+        ApiResponse_UserRolesResponse_: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
-            data?: components["schemas"]["app__violation__schemas__ViolationResponse"] | null;
+            data?: components["schemas"]["UserRolesResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[UserViolationBalanceDto] */
+        ApiResponse_UserViolationBalanceDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["UserViolationBalanceDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[ViolationLedgerEntryDto] */
+        ApiResponse_ViolationLedgerEntryDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["ViolationLedgerEntryDto"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[ViolationSummaryDto] */
+        ApiResponse_ViolationSummaryDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["ViolationSummaryDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3079,6 +3122,17 @@ export interface components {
             /** Status Code */
             status_code: number;
             data?: components["schemas"]["ZaloLoginUrlResponse"] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[ZaloProfileDto] */
+        ApiResponse_ZaloProfileDto_: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            data?: components["schemas"]["ZaloProfileDto"] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3109,6 +3163,20 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** ApiResponse[dict[str, int]] */
+        ApiResponse_dict_str__int__: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            /** Data */
+            data?: {
+                [key: string]: number;
+            } | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** ApiResponse[int] */
         ApiResponse_int_: {
             /** Is Success */
@@ -3121,26 +3189,26 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[ActivityTrendItem]] */
-        ApiResponse_list_ActivityTrendItem__: {
+        /** ApiResponse[list[ActivityTrendItemDto]] */
+        ApiResponse_list_ActivityTrendItemDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["ActivityTrendItem"][] | null;
+            data?: components["schemas"]["ActivityTrendItemDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[BonusPointResponse]] */
-        ApiResponse_list_BonusPointResponse__: {
+        /** ApiResponse[list[BonusLedgerEntryDto]] */
+        ApiResponse_list_BonusLedgerEntryDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["BonusPointResponse"][] | null;
+            data?: components["schemas"]["BonusLedgerEntryDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3157,14 +3225,14 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[ChatSessionDto]] */
-        ApiResponse_list_ChatSessionDto__: {
+        /** ApiResponse[list[ChatSessionSummaryDto]] */
+        ApiResponse_list_ChatSessionSummaryDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["ChatSessionDto"][] | null;
+            data?: components["schemas"]["ChatSessionSummaryDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3181,14 +3249,26 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[ExpenseInvoiceResponse]] */
-        ApiResponse_list_ExpenseInvoiceResponse__: {
+        /** ApiResponse[list[DutyScheduleSummaryDto]] */
+        ApiResponse_list_DutyScheduleSummaryDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["ExpenseInvoiceResponse"][] | null;
+            data?: components["schemas"]["DutyScheduleSummaryDto"][] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** ApiResponse[list[ExpenseResponseDto]] */
+        ApiResponse_list_ExpenseResponseDto__: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            /** Data */
+            data?: components["schemas"]["ExpenseResponseDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3229,14 +3309,14 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[InvoiceResponse]] */
-        ApiResponse_list_InvoiceResponse__: {
+        /** ApiResponse[list[InvoiceResponseDto]] */
+        ApiResponse_list_InvoiceResponseDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["InvoiceResponse"][] | null;
+            data?: components["schemas"]["InvoiceResponseDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3265,6 +3345,18 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** ApiResponse[list[MemberMonthlySummaryDto]] */
+        ApiResponse_list_MemberMonthlySummaryDto__: {
+            /** Is Success */
+            is_success: boolean;
+            /** Status Code */
+            status_code: number;
+            /** Data */
+            data?: components["schemas"]["MemberMonthlySummaryDto"][] | null;
+            /** Message */
+            message: string;
+            pagination?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** ApiResponse[list[NotificationDto]] */
         ApiResponse_list_NotificationDto__: {
             /** Is Success */
@@ -3289,26 +3381,26 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[ParticipationStats]] */
-        ApiResponse_list_ParticipationStats__: {
+        /** ApiResponse[list[ParticipationReportDto]] */
+        ApiResponse_list_ParticipationReportDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["ParticipationStats"][] | null;
+            data?: components["schemas"]["ParticipationReportDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[PermissionRequestResponse]] */
-        ApiResponse_list_PermissionRequestResponse__: {
+        /** ApiResponse[list[PermissionRequestSummaryDto]] */
+        ApiResponse_list_PermissionRequestSummaryDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["PermissionRequestResponse"][] | null;
+            data?: components["schemas"]["PermissionRequestSummaryDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3385,14 +3477,14 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[TitleReportItem]] */
-        ApiResponse_list_TitleReportItem__: {
+        /** ApiResponse[list[TitleReportItemDto]] */
+        ApiResponse_list_TitleReportItemDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["TitleReportItem"][] | null;
+            data?: components["schemas"]["TitleReportItemDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
@@ -3409,58 +3501,37 @@ export interface components {
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[UserResponse]] */
-        ApiResponse_list_UserResponse__: {
+        /** ApiResponse[list[UserResponseDto]] */
+        ApiResponse_list_UserResponseDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["UserResponse"][] | null;
+            data?: components["schemas"]["UserResponseDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** ApiResponse[list[ViolationResponse]] */
-        ApiResponse_list_ViolationResponse__: {
+        /** ApiResponse[list[ViolationLedgerEntryDto]] */
+        ApiResponse_list_ViolationLedgerEntryDto__: {
             /** Is Success */
             is_success: boolean;
             /** Status Code */
             status_code: number;
             /** Data */
-            data?: components["schemas"]["app__violation__schemas__ViolationResponse"][] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[list[WeeklyDutyClassDto]] */
-        ApiResponse_list_WeeklyDutyClassDto__: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            /** Data */
-            data?: components["schemas"]["WeeklyDutyClassDto"][] | null;
-            /** Message */
-            message: string;
-            pagination?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /** ApiResponse[list[date]] */
-        ApiResponse_list_date__: {
-            /** Is Success */
-            is_success: boolean;
-            /** Status Code */
-            status_code: number;
-            /** Data */
-            data?: string[] | null;
+            data?: components["schemas"]["ViolationLedgerEntryDto"][] | null;
             /** Message */
             message: string;
             pagination?: components["schemas"]["PaginationMeta"] | null;
         };
         /**
-         * BackfillFailedItem
-         * @description Thông tin một bài tập thất bại trong quá trình backfill danh mục bài con.
+         * AttendanceStatus
+         * @description Trạng thái hiện diện thực tế của thành viên trong buổi họp.
+         * @enum {string}
          */
+        AttendanceStatus: "NOT_CHECKED_IN" | "CHECKED_IN" | "CHECKED_OUT" | "ABSENT";
+        /** BackfillFailedItem */
         BackfillFailedItem: {
             /** Homework Id */
             homework_id: number;
@@ -3469,10 +3540,7 @@ export interface components {
             /** Error */
             error: string;
         };
-        /**
-         * BackfillHomeworkExercisesResult
-         * @description Kết quả chuẩn hóa dữ liệu danh mục bài con cho toàn bộ bài tập hiện có.
-         */
+        /** BackfillHomeworkExercisesResult */
         BackfillHomeworkExercisesResult: {
             /**
              * Total Homeworks
@@ -3497,28 +3565,13 @@ export interface components {
             /** Failed Details */
             failed_details?: components["schemas"]["BackfillFailedItem"][];
         };
-        /** BatchCreateDutyRequest */
-        BatchCreateDutyRequest: {
-            /** Team Ids */
-            team_ids: number[];
-            /**
-             * Duty Date
-             * Format: date
-             */
-            duty_date: string;
-            /** Start Time */
-            start_time?: string | null;
-            /** End Time */
-            end_time?: string | null;
-            /** Checklist */
-            checklist?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Note */
-            note?: string | null;
+        /** BatchCheckInParticipantsRequest */
+        BatchCheckInParticipantsRequest: {
+            /** User Ids */
+            user_ids?: number[] | null;
         };
-        /** BillingSummaryResponse */
-        BillingSummaryResponse: {
+        /** BillingSummaryDto */
+        BillingSummaryDto: {
             /**
              * Total Amount
              * @default 0
@@ -3535,14 +3588,38 @@ export interface components {
              */
             unpaid_amount: number;
         };
+        /** Body_check_in_api_v1_meetings__meeting_id__check_in_post */
+        Body_check_in_api_v1_meetings__meeting_id__check_in_post: {
+            /** User Ids */
+            user_ids: number[];
+            /** Image */
+            image: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Check In At */
+            check_in_at?: string | null;
+            /** Checkin At */
+            checkin_at?: string | null;
+            /** Check In Time */
+            check_in_time?: string | null;
+            /** Checkin Time */
+            checkin_time?: string | null;
+            /** Timestamp */
+            timestamp?: string | null;
+            /** Client Time */
+            client_time?: string | null;
+            /** Client Event Id */
+            client_event_id?: string | null;
+            /** Event Id */
+            event_id?: string | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+        };
         /** Body_check_in_api_v1_meetings_check_in_post */
         Body_check_in_api_v1_meetings_check_in_post: {
             /** User Ids */
             user_ids: number[];
-            /**
-             * Image
-             * Format: binary
-             */
+            /** Image */
             image: string;
             /** Occurred At */
             occurred_at?: string | null;
@@ -3567,11 +3644,19 @@ export interface components {
         };
         /** Body_import_users_api_v1_users_import_post */
         Body_import_users_api_v1_users_import_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
+        };
+        /** Body_submit_duty_evidence_api_v1_duties__duty_id__evidence_post */
+        Body_submit_duty_evidence_api_v1_duties__duty_id__evidence_post: {
+            /** Files */
+            files: string[];
+            /** Checklist */
+            checklist?: string | null;
+            /** Custom Checklist */
+            custom_checklist?: string | null;
+            /** Note */
+            note?: string | null;
         };
         /** Body_submit_duty_evidence_api_v1_duties__duty_id__submit_post */
         Body_submit_duty_evidence_api_v1_duties__duty_id__submit_post: {
@@ -3586,81 +3671,82 @@ export interface components {
         };
         /** Body_update_avatar_api_v1_users_me_avatar_post */
         Body_update_avatar_api_v1_users_me_avatar_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
-        /** BonusPointCreate */
-        BonusPointCreate: {
-            /** Points */
-            points: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Date
-             * Format: date-time
-             */
-            date: string;
-            type?: components["schemas"]["BonusPointType"] | null;
+        /** BonusAwardCreate */
+        BonusAwardCreate: {
             /** User Ids */
             user_ids: number[];
-        };
-        /** BonusPointResponse */
-        BonusPointResponse: {
             /** Points */
             points: number;
+            /** Activity Type */
+            activity_type: string;
             /** Reason */
             reason: string;
             /**
-             * Date
+             * Occurred At
              * Format: date-time
              */
-            date: string;
-            /** @default OTHER */
-            type: components["schemas"]["BonusPointType"];
+            occurred_at: string;
+        };
+        /**
+         * BonusEntryType
+         * @description Immutable ledger entry kinds.
+         * @enum {string}
+         */
+        BonusEntryType: "AWARD" | "REVERSAL";
+        /** BonusLedgerEntryDto */
+        BonusLedgerEntryDto: {
             /** Id */
             id: number;
             /** User Id */
             user_id: number;
-            owner?: components["schemas"]["UserRef"] | null;
-            creator?: components["schemas"]["UserRef"] | null;
-            updater?: components["schemas"]["UserRef"] | null;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             /**
-             * Created At
-             * Format: date-time
+             * Entry Type
+             * @enum {string}
              */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * BonusPointType
-         * @description Phân loại điểm cộng trong hệ thống (2 loại: CLUB_ACTIVITY và OTHER).
-         * @enum {string}
-         */
-        BonusPointType: "CLUB_ACTIVITY" | "OTHER";
-        /** BonusPointUpdate */
-        BonusPointUpdate: {
+            entry_type: "AWARD" | "REVERSAL";
             /** Points */
-            points?: number | null;
+            points: number;
+            /** Activity Type */
+            activity_type: string;
+            /** Reference Entry Id */
+            reference_entry_id: number | null;
             /** Reason */
-            reason?: string | null;
-            /** Date */
-            date?: string | null;
-            type?: components["schemas"]["BonusPointType"] | null;
+            reason: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Is Reversed
+             * @default false
+             */
+            is_reversed: boolean;
+            /** Reversal Reason */
+            reversal_reason?: string | null;
+            /** Reversed At */
+            reversed_at?: string | null;
         };
-        /**
-         * BulkDeleteViolationsIn
-         * @description Request body for bulk deleting violations.
-         */
-        BulkDeleteViolationsIn: {
-            /** Ids */
-            ids: number[];
+        /** BonusReverseRequest */
+        BonusReverseRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** BulkWaiveSchema */
+        BulkWaiveSchema: {
+            /** Entry Ids */
+            entry_ids: number[];
+            /** Reason */
+            reason: string;
+        };
+        /** CalculateActivityRequest */
+        CalculateActivityRequest: {
+            /** Since */
+            since?: string | null;
         };
         /**
          * CapacityMonitor
@@ -3712,20 +3798,26 @@ export interface components {
         CapacityStatus: "SAFE" | "WARNING" | "OVERLOAD";
         /** CategorySubmissionStatus */
         CategorySubmissionStatus: {
+            /** Submitted */
+            submitted?: components["schemas"]["UserSubmissionInfo"][];
+            /** Not Submitted */
+            not_submitted?: components["schemas"]["UserSubmissionInfo"][];
+        };
+        /** ChangeMeetingPayload */
+        ChangeMeetingPayload: {
             /**
-             * Submitted
-             * @default []
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
-            submitted: components["schemas"]["UserSubmissionInfo"][];
-            /**
-             * Not Submitted
-             * @default []
-             */
-            not_submitted: components["schemas"]["UserSubmissionInfo"][];
+            category: "CHANGE_MEETING";
+            /** Meeting Id */
+            meeting_id: number;
+            /** Old Meeting Id */
+            old_meeting_id: number;
         };
         /**
          * ChangePasswordRequest
-         * @description Change password request schema
+         * @description Change password request schema.
          */
         ChangePasswordRequest: {
             /** Old Password */
@@ -3735,10 +3827,7 @@ export interface components {
             /** Confirm Password */
             confirm_password: string;
         };
-        /**
-         * ChatMessageDto
-         * @description Response DTO representing an individual chat message.
-         */
+        /** ChatMessageDto */
         ChatMessageDto: {
             /**
              * Id
@@ -3760,10 +3849,7 @@ export interface components {
              */
             created_at: string;
         };
-        /**
-         * ChatMessageMetadata
-         * @description Strongly-typed metadata for chat messages (Constitution XVII).
-         */
+        /** ChatMessageMetadata */
         ChatMessageMetadata: {
             /**
              * Model Name
@@ -3785,16 +3871,15 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        /**
-         * ChatSessionDto
-         * @description Response DTO representing a chat session.
-         */
-        ChatSessionDto: {
+        /** ChatSessionSummaryDto */
+        ChatSessionSummaryDto: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** User Id */
+            user_id: number;
             /** Title */
             title: string;
             /**
@@ -3808,6 +3893,12 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * CheckInMethod
+         * @description Phương thức điểm danh của thành viên.
+         * @enum {string}
+         */
+        CheckInMethod: "ADMIN" | "CARD" | "FACE";
         /**
          * CheckInWithCardRequest
          * @description Body check-in quẹt thẻ tại quầy (không cần đăng nhập).
@@ -3860,6 +3951,8 @@ export interface components {
             score?: number | null;
             /** Message */
             message?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         /** CodingSubmissionDetails */
         CodingSubmissionDetails: {
@@ -3867,12 +3960,12 @@ export interface components {
             submission_id?: string | null;
             /** Original Filename */
             original_filename?: string | null;
+            /** Grading Status */
+            grading_status?: string | null;
             /** Status */
             status?: string | null;
             /** Score Details */
-            score_details?: {
-                [key: string]: unknown;
-            }[] | components["schemas"]["CodingScoreDetail"][] | null;
+            score_details?: components["schemas"]["CodingScoreDetail"][] | string | null;
             /**
              * Source
              * @default webhook
@@ -3900,46 +3993,87 @@ export interface components {
             /** Evaluation Type */
             evaluation_type?: string | null;
         };
-        /** DailySummaryResponse */
-        DailySummaryResponse: {
+        /** DailySummaryDto */
+        DailySummaryDto: {
             /**
              * Date
              * Format: date
              */
             date: string;
-            /**
-             * Permission Requests
-             * @default []
-             */
-            permission_requests: components["schemas"]["PermissionRequestResponse"][];
-            /**
-             * Bonus Points
-             * @default []
-             */
-            bonus_points: components["schemas"]["app__report__schemas__BonusPointResponse"][];
-            /**
-             * Violations
-             * @default []
-             */
-            violations: components["schemas"]["ViolationResponse"][];
-            /**
-             * Meetings
-             * @default []
-             */
-            meetings: components["schemas"]["MeetingResponse"][];
-        };
-        /** DashboardOverviewResponse */
-        DashboardOverviewResponse: {
             /** Permission Requests */
-            permission_requests: components["schemas"]["PermissionRequestResponse"][];
+            permission_requests?: components["schemas"]["PermissionRequestSummaryDto"][];
             /** Bonus Points */
-            bonus_points: components["schemas"]["app__report__schemas__BonusPointResponse"][];
+            bonus_points?: components["schemas"]["BonusLedgerEntryDto"][];
             /** Violations */
-            violations: components["schemas"]["ViolationResponse"][];
-            /** Unsubmitted Homeworks */
-            unsubmitted_homeworks: components["schemas"]["HomeworkResponse"][];
+            violations?: components["schemas"]["ViolationLedgerEntryDto"][];
             /** Meetings */
-            meetings: components["schemas"]["MeetingResponse"][];
+            meetings?: components["schemas"]["MeetingSummaryDto"][];
+        };
+        /** DashboardOverviewDto */
+        DashboardOverviewDto: {
+            /** Permission Requests */
+            permission_requests?: components["schemas"]["PermissionRequestSummaryDto"][];
+            /** Bonus Points */
+            bonus_points?: components["schemas"]["BonusLedgerEntryDto"][];
+            /** Violations */
+            violations?: components["schemas"]["ViolationLedgerEntryDto"][];
+            /** Unsubmitted Homeworks */
+            unsubmitted_homeworks?: components["schemas"]["HomeworkSummaryDto"][];
+            /** Meetings */
+            meetings?: components["schemas"]["MeetingSummaryDto"][];
+        };
+        /**
+         * DutyChecklistItem
+         * @description Immutable checklist item Value Object.
+         */
+        DutyChecklistItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Checked
+             * @default false
+             */
+            checked: boolean;
+            /**
+             * Completed
+             * @default false
+             */
+            completed: boolean;
+            /** Assignee Id */
+            assignee_id?: number | null;
+            /** Status */
+            status?: string | null;
+        };
+        /** DutyCreate */
+        DutyCreate: {
+            /**
+             * Duty Date
+             * Format: date
+             */
+            duty_date: string;
+            /** Team Ids */
+            team_ids?: number[];
+            /** Team Id */
+            team_id?: number | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Meeting Id */
+            meeting_id?: number | null;
+            /** Checklist */
+            checklist?: components["schemas"]["DutyChecklistItem"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Responsible Ids */
+            responsible_ids?: number[];
+            /**
+             * Random Round
+             * @default 1
+             */
+            random_round: number;
         };
         /** DutyResponse */
         DutyResponse: {
@@ -3954,40 +4088,35 @@ export interface components {
             start_time?: string | null;
             /** End Time */
             end_time?: string | null;
-            /**
-             * Team Id
-             * @default []
-             */
-            team_id: number[];
+            /** Team Ids */
+            team_ids?: number[];
             /** Team Name */
             team_name?: string | null;
-            /**
-             * Team Names
-             * @default []
-             */
-            team_names: string[];
+            /** Team Names */
+            team_names?: string[];
             /** Meeting Id */
             meeting_id?: number | null;
             /** Meeting Title */
             meeting_title?: string | null;
             /** Status */
             status: string;
+            /** Responsible Ids */
+            responsible_ids?: number[];
             /**
-             * Checklist
-             * @default []
+             * Random Round
+             * @default 1
              */
-            checklist: {
-                [key: string]: unknown;
-            }[];
+            random_round: number;
+            /** Checklist */
+            checklist?: components["schemas"]["DutyChecklistItem"][];
             /** Note */
             note?: string | null;
-            /**
-             * Evidence Image Urls
-             * @default []
-             */
-            evidence_image_urls: string[];
+            /** Evidence Image Urls */
+            evidence_image_urls?: string[];
             /** Submitted By */
             submitted_by?: number | null;
+            /** Submitter Name */
+            submitter_name?: string | null;
             /** Submitted By Name */
             submitted_by_name?: string | null;
             /** Submitted At */
@@ -4002,6 +4131,49 @@ export interface components {
             rejected_by?: number | null;
             /** Rejected At */
             rejected_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** DutyScheduleSummaryDto */
+        DutyScheduleSummaryDto: {
+            /** Id */
+            id: number;
+            /** Meeting Id */
+            meeting_id: number | null;
+            /** Team Names */
+            team_names: string[];
+            /** Responsible User Ids */
+            responsible_user_ids: number[];
+            /** Status */
+            status: string;
+            /**
+             * Duty Date
+             * Format: date-time
+             */
+            duty_date: string;
+        };
+        /** DutyUpdate */
+        DutyUpdate: {
+            /** Checklist */
+            checklist?: components["schemas"]["DutyChecklistItem"][] | null;
+            /** Note */
+            note?: string | null;
+            /** Duty Date */
+            duty_date?: string | null;
+            /** Start Time */
+            start_time?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            /** Team Ids */
+            team_ids?: number[] | null;
+            /** Meeting Id */
+            meeting_id?: number | null;
+            /** Responsible Ids */
+            responsible_ids?: number[] | null;
+            /** Random Round */
+            random_round?: number | null;
         };
         /** EvaluationResponse */
         EvaluationResponse: {
@@ -4036,41 +4208,20 @@ export interface components {
         };
         /** EvaluationScoreItemDto */
         EvaluationScoreItemDto: {
-            /**
-             * Criteria Code
-             * @description Mã tiêu chí đánh giá
-             */
+            /** Criteria Code */
             criteria_code: string;
-            /**
-             * Criteria Name
-             * @description Tên hiển thị của tiêu chí (Bắt buộc, không được null)
-             */
+            /** Criteria Name */
             criteria_name: string;
-            /**
-             * Criteria Description
-             * @description Mô tả chi tiết của tiêu chí (Bắt buộc, không được null)
-             */
+            /** Criteria Description */
             criteria_description: string;
-            /**
-             * Score
-             * @description Điểm đánh giá từ 1 đến 5 sao
-             */
+            /** Score */
             score: number;
         };
-        /**
-         * EvaluationScoreItemSubmitDto
-         * @description DTO cho request submit đánh giá từ client (chỉ cần mã tiêu chí và điểm)
-         */
+        /** EvaluationScoreItemSubmitDto */
         EvaluationScoreItemSubmitDto: {
-            /**
-             * Criteria Code
-             * @description Mã tiêu chí đánh giá
-             */
+            /** Criteria Code */
             criteria_code: string;
-            /**
-             * Score
-             * @description Điểm đánh giá từ 1 đến 5 sao
-             */
+            /** Score */
             score: number;
         };
         /**
@@ -4116,49 +4267,19 @@ export interface components {
             description: string;
             /** Spender Id */
             spender_id: number;
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             /** @default UNPAID */
             status: components["schemas"]["ExpenseStatus"];
             /** Payment Date */
             payment_date?: string | null;
             /** Note */
             note?: string | null;
-        };
-        /** ExpenseInvoiceResponse */
-        ExpenseInvoiceResponse: {
-            /** Id */
-            id: string;
-            /**
-             * Expense Date
-             * Format: date
-             */
-            expense_date: string;
-            /** Amount */
-            amount: number;
-            /** Description */
-            description: string;
-            /** Spender Id */
-            spender_id: number;
-            /** Team Id */
-            team_id: number;
-            status: components["schemas"]["ExpenseStatus"];
-            /** Payment Date */
-            payment_date?: string | null;
-            /** Note */
-            note?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            spender?: components["schemas"]["ExpenseSpenderInfo"] | null;
-            team?: components["schemas"]["ExpenseTeamInfo"] | null;
         };
         /** ExpenseInvoiceStatusUpdate */
         ExpenseInvoiceStatusUpdate: {
@@ -4176,6 +4297,8 @@ export interface components {
             description?: string | null;
             /** Spender Id */
             spender_id?: number | null;
+            /** Fund Code */
+            fund_code?: string | null;
             /** Team Id */
             team_id?: number | null;
             status?: components["schemas"]["ExpenseStatus"] | null;
@@ -4184,8 +4307,48 @@ export interface components {
             /** Note */
             note?: string | null;
         };
-        /** ExpenseSpenderInfo */
-        ExpenseSpenderInfo: {
+        /** ExpenseResponseDto */
+        ExpenseResponseDto: {
+            /** Id */
+            id: string;
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /** Amount */
+            amount: number;
+            /** Description */
+            description: string;
+            /** Spender Id */
+            spender_id: number;
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
+            /** Team Id */
+            team_id?: number | null;
+            status: components["schemas"]["ExpenseStatus"];
+            /** Payment Date */
+            payment_date?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            spender?: components["schemas"]["ExpenseSpenderDto"] | null;
+            team?: components["schemas"]["ExpenseTeamDto"] | null;
+        };
+        /** ExpenseSpenderDto */
+        ExpenseSpenderDto: {
             /** Id */
             id: number;
             /** Name */
@@ -4198,8 +4361,8 @@ export interface components {
          * @enum {string}
          */
         ExpenseStatus: "UNPAID" | "PAID";
-        /** ExpenseSummaryResponse */
-        ExpenseSummaryResponse: {
+        /** ExpenseSummaryResponseDto */
+        ExpenseSummaryResponseDto: {
             /** Total Paid */
             total_paid: number;
             /** Total Unpaid */
@@ -4207,8 +4370,8 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** ExpenseTeamInfo */
-        ExpenseTeamInfo: {
+        /** ExpenseTeamDto */
+        ExpenseTeamDto: {
             /** Id */
             id: number;
             /** Team Name */
@@ -4216,7 +4379,7 @@ export interface components {
         };
         /**
          * ForgotPasswordRequest
-         * @description Forgot password request schema
+         * @description Forgot password request schema.
          */
         ForgotPasswordRequest: {
             /**
@@ -4237,6 +4400,16 @@ export interface components {
              */
             gold: number;
             /**
+             * Is Completed
+             * @default false
+             */
+            is_completed: boolean;
+            /**
+             * Answered Count
+             * @default 0
+             */
+            answered_count: number;
+            /**
              * Total Questions
              * @default 0
              */
@@ -4246,6 +4419,13 @@ export interface components {
              * @default 0
              */
             correct_count: number;
+            /**
+             * Is Game Over
+             * @default false
+             */
+            is_game_over: boolean;
+            /** Remaining Lives */
+            remaining_lives?: number | null;
             /**
              * Attempt Count
              * @default 1
@@ -4285,6 +4465,14 @@ export interface components {
              * Format: date-time
              */
             deadline: string;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             * @enum {string}
+             */
+            selection_mode: "SELECTED" | "ALL";
+            /** Selected Exercise Ids */
+            selected_exercise_ids?: string[] | null;
             /** Assignee Ids */
             assignee_ids?: number[];
         };
@@ -4293,6 +4481,11 @@ export interface components {
             /** User Id */
             user_id: number;
             owner?: components["schemas"]["UserRef"] | null;
+            /**
+             * Assigned Count
+             * @default 0
+             */
+            assigned_count: number;
             /**
              * Unsubmitted Count
              * @default 0
@@ -4321,6 +4514,11 @@ export interface components {
             id: number;
             /** Deadline */
             deadline?: string | null;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             */
+            selection_mode: string;
             /** Last Synced At */
             last_synced_at?: string | null;
             /**
@@ -4403,10 +4601,7 @@ export interface components {
             /** Uncompleted Items */
             uncompleted_items?: string[];
         };
-        /**
-         * HomeworkResponseDetail
-         * @description DTO chi tiết bài tập phục vụ màn hình quản trị chỉnh sửa/chi tiết.
-         */
+        /** HomeworkResponseDetail */
         HomeworkResponseDetail: {
             /** Title */
             title: string;
@@ -4428,6 +4623,11 @@ export interface components {
             id: number;
             /** Deadline */
             deadline?: string | null;
+            /**
+             * Selection Mode
+             * @default SELECTED
+             */
+            selection_mode: string;
             /** Last Synced At */
             last_synced_at?: string | null;
             /**
@@ -4538,7 +4738,7 @@ export interface components {
             submitted_at?: string | null;
             /**
              * Is Passed
-             * @default true
+             * @default false
              */
             is_passed: boolean;
             /** Details */
@@ -4548,20 +4748,10 @@ export interface components {
         };
         /** HomeworkSubmissionStatusResponse */
         HomeworkSubmissionStatusResponse: {
-            /**
-             * @default {
-             *       "submitted": [],
-             *       "not_submitted": []
-             *     }
-             */
-            coding: components["schemas"]["CategorySubmissionStatus"];
-            /**
-             * @default {
-             *       "submitted": [],
-             *       "not_submitted": []
-             *     }
-             */
-            game: components["schemas"]["CategorySubmissionStatus"];
+            /** Homework Deadline */
+            homework_deadline?: string | null;
+            coding?: components["schemas"]["CategorySubmissionStatus"];
+            game?: components["schemas"]["CategorySubmissionStatus"];
             /**
              * Total Completed Count
              * @default 0
@@ -4572,12 +4762,12 @@ export interface components {
             /** Students */
             students?: components["schemas"]["StudentHomeworkDetailDTO"][];
         };
-        /**
-         * HomeworkSubmissionWebhookIn
-         * @description Payload schema nhận từ Quiz Webhook khi có sự kiện nộp bài hoặc hoàn thành game.
-         */
+        /** HomeworkSubmissionWebhookIn */
         HomeworkSubmissionWebhookIn: {
-            /** Lesson Slug */
+            /**
+             * Lesson Slug
+             * @default
+             */
             lesson_slug: string;
             /** User Id */
             user_id: number;
@@ -4587,11 +4777,6 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
-            /**
-             * Is Passed
-             * @default true
-             */
-            is_passed: boolean;
             /** Exercise Id */
             exercise_id?: string | null;
             /** Exercise Title */
@@ -4603,12 +4788,25 @@ export interface components {
              * @default 1
              */
             attempt_number: number;
+            /** Grading Status */
+            grading_status?: string | null;
             /** Score */
             score?: number | null;
+            /** Score Details */
+            score_details?: components["schemas"]["CodingScoreDetail"][] | string | null;
             /** Original Filename */
             original_filename?: string | null;
             /** Details */
             details?: components["schemas"]["CodingSubmissionDetails"] | components["schemas"]["GameSubmissionDetails"] | null;
+        };
+        /** HomeworkSummaryDto */
+        HomeworkSummaryDto: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Assignee Deadline */
+            assignee_deadline: string | null;
         };
         /** HomeworkUpdate */
         HomeworkUpdate: {
@@ -4624,6 +4822,10 @@ export interface components {
             requires_coding?: boolean | null;
             /** Requires Game */
             requires_game?: boolean | null;
+            /** Selection Mode */
+            selection_mode?: ("SELECTED" | "ALL") | null;
+            /** Selected Exercise Ids */
+            selected_exercise_ids?: string[] | null;
             /** Assignee Ids */
             assignee_ids?: number[] | null;
             /**
@@ -4632,10 +4834,7 @@ export interface components {
              */
             force_override_deadlines: boolean;
         };
-        /**
-         * HomeworkWebhookResponse
-         * @description Phản hồi chuẩn từ Webhook nộp bài tập.
-         */
+        /** HomeworkWebhookResponse */
         HomeworkWebhookResponse: {
             /** Status */
             status: string;
@@ -4658,8 +4857,13 @@ export interface components {
             user_id?: number | null;
             /** User Ids */
             user_ids?: number[];
+            /**
+             * Fund Code
+             * @default DUT_AI
+             */
+            fund_code: string;
             /** Team Id */
-            team_id: number;
+            team_id?: number | null;
             /** Items */
             items: components["schemas"]["InvoiceItemCreate"][];
             /**
@@ -4683,8 +4887,10 @@ export interface components {
             /** Note */
             note?: string | null;
         };
-        /** InvoiceItemResponse */
-        InvoiceItemResponse: {
+        /** InvoiceItemDto */
+        InvoiceItemDto: {
+            /** Id */
+            id: number;
             item_type: components["schemas"]["InvoiceItemType"];
             /** Reference Id */
             reference_id?: number | null;
@@ -4695,25 +4901,29 @@ export interface components {
             amount: number;
             /** Note */
             note?: string | null;
-            /** Id */
-            id: number;
         };
         /**
          * InvoiceItemType
          * @enum {string}
          */
         InvoiceItemType: "VIOLATION" | "FUND" | "DINING" | "OTHER";
-        /** InvoiceResponse */
-        InvoiceResponse: {
+        /** InvoiceResponseDto */
+        InvoiceResponseDto: {
             /** Id */
             id: number;
             /** User Id */
             user_id: number;
+            /** User Name */
+            user_name?: string | null;
             /**
-             * Team Id
-             * @default 6
+             * Fund Code
+             * @default DUT_AI
              */
-            team_id: number;
+            fund_code: string;
+            /** Team Id */
+            team_id?: number | null;
+            /** Team Name */
+            team_name?: string | null;
             /** Amount */
             amount: number;
             status: components["schemas"]["InvoiceStatus"];
@@ -4740,12 +4950,9 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            /**
-             * Items
-             * @default []
-             */
-            items: components["schemas"]["InvoiceItemResponse"][];
-            team?: components["schemas"]["InvoiceTeamInfo"] | null;
+            /** Items */
+            items?: components["schemas"]["InvoiceItemDto"][];
+            team?: components["schemas"]["InvoiceTeamInfoDto"] | null;
             /**
              * Qr Url
              * @default
@@ -4761,8 +4968,8 @@ export interface components {
         InvoiceStatusUpdate: {
             status: components["schemas"]["InvoiceStatus"];
         };
-        /** InvoiceTeamInfo */
-        InvoiceTeamInfo: {
+        /** InvoiceTeamInfoDto */
+        InvoiceTeamInfoDto: {
             /** Id */
             id: number;
             /** Team Name */
@@ -4770,6 +4977,8 @@ export interface components {
         };
         /** InvoiceUpdate */
         InvoiceUpdate: {
+            /** Fund Code */
+            fund_code?: string | null;
             /** Team Id */
             team_id?: number | null;
             /** Items */
@@ -4778,9 +4987,34 @@ export interface components {
             description?: string | null;
             status?: components["schemas"]["InvoiceStatus"] | null;
         };
+        /** JoinMeetingPayload */
+        JoinMeetingPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "JOIN_MEETING";
+            /** Meeting Id */
+            meeting_id: number;
+        };
+        /** LatePayload */
+        LatePayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "LATE";
+            /** Meeting Id */
+            meeting_id: number;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+        };
         /**
          * LoginRequest
-         * @description Login request schema
+         * @description Login request schema.
          */
         LoginRequest: {
             /**
@@ -4817,20 +5051,14 @@ export interface components {
              * @default false
              */
             enable_evaluation: boolean;
-            /**
-             * Trainer Ids
-             * @description Danh sách ID Trainer
-             */
+            /** Trainer Ids */
             trainer_ids?: number[];
-            /**
-             * Trainee Ids
-             * @description Danh sách ID Trainee
-             */
+            /** Trainee Ids */
             trainee_ids?: number[];
         };
         /**
          * MeetingDetailResponse
-         * @description Schema chi tiết của Meeting phân tách thành 2 danh sách trainers và trainees.
+         * @description Meeting detail split into trainers and trainees.
          */
         MeetingDetailResponse: {
             /** Id */
@@ -4904,10 +5132,7 @@ export interface components {
             my_evaluation?: components["schemas"]["EvaluationResponse"] | null;
             overall_evaluation?: components["schemas"]["MeetingOverallEvaluationResponse"] | null;
         };
-        /**
-         * MeetingOverallEvaluationResponse
-         * @description Response DTO cho đánh giá tổng thể buổi học của Trainer
-         */
+        /** MeetingOverallEvaluationResponse */
         MeetingOverallEvaluationResponse: {
             /** Id */
             id: number;
@@ -4994,6 +5219,34 @@ export interface components {
             available_seats: number;
             /** Is Full */
             is_full: boolean;
+            /**
+             * Is Participating
+             * @default false
+             */
+            is_participating: boolean;
+        };
+        /** MeetingSummaryDto */
+        MeetingSummaryDto: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: date-time
+             */
+            end_time: string;
+            /** Max Seats */
+            max_seats: number;
+            /** Available Seats */
+            available_seats: number;
+            /** Require Check In */
+            require_check_in: boolean;
         };
         /** MeetingUpdate */
         MeetingUpdate: {
@@ -5014,24 +5267,43 @@ export interface components {
             /** Trainee Ids */
             trainee_ids?: number[] | null;
         };
+        /** MemberMonthlySummaryDto */
+        MemberMonthlySummaryDto: {
+            /** User Id */
+            user_id: number;
+            /** User Name */
+            user_name: string;
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+            /** Net Bonus Points */
+            net_bonus_points: number;
+            /** Active Violations */
+            active_violations: number;
+            /** Attended Meetings */
+            attended_meetings: number;
+        };
         /**
          * MessageRole
          * @enum {string}
          */
-        MessageRole: "user" | "assistant" | "system";
+        MessageRole: "user" | "assistant" | "system" | "tool";
         /** MonthlyInvoiceCreate */
         MonthlyInvoiceCreate: {
             /** Month */
             month: number;
             /** Year */
             year: number;
-            /** Team Id */
-            team_id: number;
             /**
-             * User Ids
-             * @default []
+             * Fund Code
+             * @default DUT_AI
              */
-            user_ids: number[];
+            fund_code: string;
+            /** Team Id */
+            team_id?: number | null;
+            /** User Ids */
+            user_ids?: number[];
             /**
              * Violation Price
              * @default 20000
@@ -5042,19 +5314,16 @@ export interface components {
              * @default 50000
              */
             fund_amount: number;
-            /**
-             * Extra Items
-             * @default []
-             */
-            extra_items: components["schemas"]["InvoiceItemCreate"][];
+            /** Extra Items */
+            extra_items?: components["schemas"]["InvoiceItemCreate"][];
             /**
              * Execute
              * @default false
              */
             execute: boolean;
         };
-        /** MonthlyInvoiceItemPreview */
-        MonthlyInvoiceItemPreview: {
+        /** MonthlyInvoiceItemPreviewDto */
+        MonthlyInvoiceItemPreviewDto: {
             /** User Id */
             user_id: number;
             /** User Name */
@@ -5070,19 +5339,25 @@ export interface components {
             /** Description */
             description: string;
         };
-        /** MonthlyInvoicePreviewResponse */
-        MonthlyInvoicePreviewResponse: {
+        /** MonthlyInvoicePreviewDto */
+        MonthlyInvoicePreviewDto: {
             /** Month */
             month: number;
             /** Year */
             year: number;
             /** Items */
-            items: components["schemas"]["MonthlyInvoiceItemPreview"][];
+            items: components["schemas"]["MonthlyInvoiceItemPreviewDto"][];
         };
-        /**
-         * MyHomeworkDetailResponse
-         * @description Phản hồi chi tiết bài tập cá nhân của học viên kèm hạn nộp cá nhân và tiến độ từng bài con.
-         */
+        /** MonthlyStatsDto */
+        MonthlyStatsDto: {
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+            /** Activity Dates */
+            activity_dates?: string[];
+        };
+        /** MyHomeworkDetailResponse */
         MyHomeworkDetailResponse: {
             homework: components["schemas"]["HomeworkResponse"];
             /** Coding Exercises */
@@ -5090,10 +5365,7 @@ export interface components {
             /** Submissions */
             submissions?: components["schemas"]["HomeworkSubmissionDetailResponse"][];
         };
-        /**
-         * MyHomeworkExerciseStatusDTO
-         * @description Trạng thái chi tiết của 1 bài tập coding con bắt buộc cho màn hình học viên.
-         */
+        /** MyHomeworkExerciseStatusDTO */
         MyHomeworkExerciseStatusDTO: {
             /** Exercise Id */
             exercise_id: string;
@@ -5131,19 +5403,13 @@ export interface components {
              */
             is_late: boolean;
         };
-        /**
-         * MyHomeworksPageResponse
-         * @description Phản hồi chuẩn cho trang Bài tập của tôi (Server-driven filter/search/pagination + tổng stats).
-         */
+        /** MyHomeworksPageResponse */
         MyHomeworksPageResponse: {
             /** Items */
             items?: components["schemas"]["HomeworkResponse"][];
             stats?: components["schemas"]["MyHomeworksStats"];
         };
-        /**
-         * MyHomeworksStats
-         * @description Thống kê tổng quan trên 100% bài tập được giao của học viên.
-         */
+        /** MyHomeworksStats */
         MyHomeworksStats: {
             /**
              * Total
@@ -5202,12 +5468,10 @@ export interface components {
             is_read: boolean;
             /** Read At */
             read_at?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-            /** Metadata Json */
-            metadata_json?: {
-                [key: string]: unknown;
-            } | null;
+            task_type?: components["schemas"]["TaskType"] | null;
+            /** Task Id */
+            task_id?: number | null;
+            reminder_stage?: components["schemas"]["ReminderStage"] | null;
             /**
              * Created At
              * Format: date-time
@@ -5219,6 +5483,14 @@ export interface components {
          * @enum {string}
          */
         NotificationLevel: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL";
+        /** OtherPayload */
+        OtherPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "OTHER";
+        };
         /**
          * PaginationMeta
          * @description Metadata for paginated responses
@@ -5258,17 +5530,34 @@ export interface components {
             user_id: number;
             /** @default TRAINEE */
             role: components["schemas"]["ParticipantRole"];
-            /** User Name */
+            /**
+             * User Name
+             * @default
+             */
             user_name: string;
             /** User Avatar Url */
             user_avatar_url?: string | null;
+            attendance_status: components["schemas"]["AttendanceStatus"];
+            punctuality_status: components["schemas"]["PunctualityStatus"];
+            check_in_method?: components["schemas"]["CheckInMethod"] | null;
+            /**
+             * Is Manual Override
+             * @default false
+             */
+            is_manual_override: boolean;
             /** Check In At */
             check_in_at?: string | null;
             /** Check Out At */
             check_out_at?: string | null;
-            status: components["schemas"]["ParticipantStatus"];
             /** Link Image */
             link_image?: string | null;
+            /**
+             * Has Excused Absence
+             * @default false
+             */
+            has_excused_absence: boolean;
+            /** Excused Late Until */
+            excused_late_until?: string | null;
         };
         /**
          * ParticipantRole
@@ -5276,17 +5565,11 @@ export interface components {
          * @enum {string}
          */
         ParticipantRole: "TRAINER" | "TRAINEE";
-        /**
-         * ParticipantStatus
-         * @description Trạng thái tham dự buổi họp (7 trạng thái)
-         * @enum {string}
-         */
-        ParticipantStatus: "NOT_JOINED" | "JOINED" | "LATE_EXCUSED" | "LATE_UNEXCUSED" | "ABSENT_EXCUSED" | "ABSENT_UNEXCUSED" | "COMPLETED";
-        /** ParticipationStats */
-        ParticipationStats: {
+        /** ParticipationReportDto */
+        ParticipationReportDto: {
             /** User Id */
             user_id: number;
-            user?: components["schemas"]["UserInfoResponse"] | null;
+            user?: components["schemas"]["UserSummaryDto"] | null;
             /**
              * Total Points
              * @default 0
@@ -5323,49 +5606,60 @@ export interface components {
             /** Absent Count */
             absent_count: number;
         };
-        /** PermissionCreate */
-        PermissionCreate: {
-            /** Name */
-            name: string;
-            /** Description */
-            description?: string | null;
-            /** Resource */
-            resource: string;
-            /** Action */
-            action: string;
-        };
-        /** PermissionRequestCreate */
-        PermissionRequestCreate: {
-            category: components["schemas"]["RequestCategory"];
-            /** Note */
-            note: string;
-            /** Homework Id */
-            homework_id?: number | null;
-            /** Meeting Id */
-            meeting_id?: number | null;
-            /** Old Meeting Id */
-            old_meeting_id?: number | null;
-            /** Start Time */
-            start_time?: string | null;
-        };
         /**
-         * PermissionRequestDetailResponse
-         * @description Detailed view with eagerly fetched related resources.
+         * PermissionCategory
+         * @description Phân loại đơn xin phép.
+         * @enum {string}
          */
-        PermissionRequestDetailResponse: {
-            category: components["schemas"]["RequestCategory"];
-            /** Note */
-            note: string;
-            /** Homework Id */
-            homework_id?: number | null;
-            /** Meeting Id */
-            meeting_id?: number | null;
-            /** Old Meeting Id */
-            old_meeting_id?: number | null;
-            /** Start Time */
-            start_time?: string | null;
+        PermissionCategory: "ABSENCE" | "LATE" | "POSTPONE" | "CHANGE_MEETING" | "JOIN_MEETING" | "OTHER";
+        /** PermissionRequestApproveRequest */
+        PermissionRequestApproveRequest: {
+            /** Decision Note */
+            decision_note?: string | null;
+        };
+        /** PermissionRequestCancelRequest */
+        PermissionRequestCancelRequest: {
+            /** Cancel Reason */
+            cancel_reason: string;
+        };
+        /** PermissionRequestDetailDto */
+        PermissionRequestDetailDto: {
             /** Id */
             id: number;
+            /** User Id */
+            user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
+            category: components["schemas"]["PermissionCategory"];
+            status: components["schemas"]["PermissionStatus"];
+            /** Payload */
+            payload: components["schemas"]["AbsencePayload"] | components["schemas"]["LatePayload"] | components["schemas"]["PostponePayload"] | components["schemas"]["ChangeMeetingPayload"] | components["schemas"]["JoinMeetingPayload"] | components["schemas"]["OtherPayload"];
+            /** Note */
+            note: string;
+            /** Meeting Id */
+            meeting_id: number | null;
+            meeting?: components["schemas"]["MeetingSummaryDto"] | null;
+            /** Old Meeting Id */
+            old_meeting_id: number | null;
+            old_meeting?: components["schemas"]["MeetingSummaryDto"] | null;
+            /** Homework Id */
+            homework_id: number | null;
+            homework?: components["schemas"]["HomeworkSummaryDto"] | null;
+            /** Start Time */
+            start_time: string | null;
+            /** Decided By */
+            decided_by: number | null;
+            decided_by_user?: components["schemas"]["UserSummaryDto"] | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Cancelled By */
+            cancelled_by: number | null;
+            cancelled_by_user?: components["schemas"]["UserSummaryDto"] | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
             /**
              * Created At
              * Format: date-time
@@ -5376,15 +5670,15 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            creator?: components["schemas"]["UserRef"] | null;
-            updater?: components["schemas"]["UserRef"] | null;
-            homework?: components["schemas"]["HomeworkResponse"] | null;
-            meeting?: components["schemas"]["MeetingResponse"] | null;
-            old_meeting?: components["schemas"]["MeetingResponse"] | null;
         };
-        /** PermissionRequestResponse */
-        PermissionRequestResponse: {
-            category: components["schemas"]["RequestCategory"];
+        /** PermissionRequestRejectRequest */
+        PermissionRequestRejectRequest: {
+            /** Decision Note */
+            decision_note: string;
+        };
+        /** PermissionRequestSubmitRequest */
+        PermissionRequestSubmitRequest: {
+            category: components["schemas"]["PermissionCategory"];
             /** Note */
             note: string;
             /** Homework Id */
@@ -5395,34 +5689,39 @@ export interface components {
             old_meeting_id?: number | null;
             /** Start Time */
             start_time?: string | null;
+        };
+        /** PermissionRequestSummaryDto */
+        PermissionRequestSummaryDto: {
             /** Id */
             id: number;
+            /** User Id */
+            user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "ABSENCE" | "LATE" | "POSTPONE" | "CHANGE_MEETING" | "JOIN_MEETING" | "OTHER";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /** Meeting Id */
+            meeting_id: number | null;
+            /** Old Meeting Id */
+            old_meeting_id: number | null;
+            /** Homework Id */
+            homework_id: number | null;
+            /** Start Time */
+            start_time: string | null;
+            /** Note */
+            note: string;
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            creator?: components["schemas"]["UserRef"] | null;
-            updater?: components["schemas"]["UserRef"] | null;
-        };
-        /** PermissionRequestUpdate */
-        PermissionRequestUpdate: {
-            category?: components["schemas"]["RequestCategory"] | null;
-            /** Note */
-            note?: string | null;
-            /** Homework Id */
-            homework_id?: number | null;
-            /** Meeting Id */
-            meeting_id?: number | null;
-            /** Old Meeting Id */
-            old_meeting_id?: number | null;
-            /** Start Time */
-            start_time?: string | null;
         };
         /** PermissionResponse */
         PermissionResponse: {
@@ -5436,18 +5735,40 @@ export interface components {
             action: string;
             /** Id */
             id: number;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
-        /** PermissionUpdate */
-        PermissionUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Description */
-            description?: string | null;
-            /** Resource */
-            resource?: string | null;
-            /** Action */
-            action?: string | null;
+        /**
+         * PermissionStatus
+         * @description Trạng thái của đơn xin phép trong State Machine.
+         * @enum {string}
+         */
+        PermissionStatus: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+        /** PostponePayload */
+        PostponePayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "POSTPONE";
+            /** Homework Id */
+            homework_id: number;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+            /** Old Deadline */
+            old_deadline?: string | null;
         };
+        /**
+         * PunctualityStatus
+         * @description Đánh giá chuyên cần của thành viên (NOT NULL, mặc định PENDING).
+         * @enum {string}
+         */
+        PunctualityStatus: "PENDING" | "ON_TIME" | "LATE_EXCUSED" | "LATE_UNEXCUSED" | "ABSENT_EXCUSED" | "ABSENT_UNEXCUSED";
         /** PushPublicKeyDto */
         PushPublicKeyDto: {
             /** Public Key */
@@ -5478,10 +5799,7 @@ export interface components {
              */
             is_active: boolean;
         };
-        /**
-         * QuickPromptItem
-         * @description Response DTO for role-adaptive quick question suggestions.
-         */
+        /** QuickPromptItem */
         QuickPromptItem: {
             /** Label */
             label: string;
@@ -5493,9 +5811,96 @@ export interface components {
              */
             category: string;
         };
+        /** QuizExerciseItemDto */
+        QuizExerciseItemDto: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Order Index
+             * @default 0
+             */
+            order_index: number;
+        };
+        /** QuizLessonCatalogDto */
+        QuizLessonCatalogDto: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Has Coding
+             * @default false
+             */
+            has_coding: boolean;
+            /**
+             * Coding Count
+             * @default 0
+             */
+            coding_count: number;
+            /**
+             * Has Game
+             * @default false
+             */
+            has_game: boolean;
+            /**
+             * Game Question Count
+             * @default 0
+             */
+            game_question_count: number;
+            /**
+             * Is Ready
+             * @default true
+             */
+            is_ready: boolean;
+            /** Exercises */
+            exercises?: components["schemas"]["QuizExerciseItemDto"][];
+        };
+        /** QuizLessonDto */
+        QuizLessonDto: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+            /**
+             * Has Coding
+             * @default false
+             */
+            has_coding: boolean;
+            /**
+             * Coding Count
+             * @default 0
+             */
+            coding_count: number;
+            /**
+             * Has Game
+             * @default false
+             */
+            has_game: boolean;
+            /**
+             * Game Question Count
+             * @default 0
+             */
+            game_question_count: number;
+        };
+        /** QuizLessonListResponse */
+        QuizLessonListResponse: {
+            /** Data */
+            data?: components["schemas"]["QuizLessonDto"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
         /**
          * RefreshTokenRequest
-         * @description Refresh token request schema
+         * @description Refresh token request schema.
          */
         RefreshTokenRequest: {
             /** Refresh Token */
@@ -5526,45 +5931,48 @@ export interface components {
          * @enum {string}
          */
         ReminderStatus: "SENT" | "FAILED" | "DM_BLOCKED" | "NO_DISCORD_ID" | "NO_ZALO_ID" | "NO_SUBSCRIPTION";
-        /** ReportItem */
-        ReportItem: {
+        /** ReportItemDto */
+        ReportItemDto: {
             /** Rank */
             rank: number;
-            user: components["schemas"]["UserResponse"];
+            user: components["schemas"]["UserSummaryDto"];
             /**
              * Total Points
              * @default 0
              */
-            total_points: number | null;
+            total_points: number;
             /**
              * Total Violations
              * @default 0
              */
-            total_violations: number | null;
+            total_violations: number;
             /** Details Count */
             details_count: number;
+            /**
+             * Total Requests
+             * @default 0
+             */
+            total_requests: number;
+            /** Status Breakdown */
+            status_breakdown?: {
+                [key: string]: number;
+            };
         };
-        /** ReportResponse */
-        ReportResponse: {
+        /** ReportResponseDto */
+        ReportResponseDto: {
             /** Items */
-            items: components["schemas"]["ReportItem"][];
+            items?: components["schemas"]["ReportItemDto"][];
             /** Month */
-            month: number | null;
+            month?: number | null;
             /** Year */
-            year: number | null;
+            year?: number | null;
         };
-        /**
-         * RequestCategory
-         * @description Phân loại yêu cầu xin phép (Domain Value Object)
-         * @enum {string}
-         */
-        RequestCategory: "ABSENCE" | "POSTPONE" | "LATE" | "OTHER" | "CHANGE_MEETING";
         /** RoleApiKeyCreate */
         RoleApiKeyCreate: {
             /** Name */
             name: string;
             /** Role Id */
-            role_id: number;
+            role_id?: number | null;
         };
         /** RoleApiKeyResponse */
         RoleApiKeyResponse: {
@@ -5611,6 +6019,11 @@ export interface components {
             /** Description */
             description?: string | null;
         };
+        /** RolePermissionsUpdate */
+        RolePermissionsUpdate: {
+            /** Permission Ids */
+            permission_ids?: number[];
+        };
         /** RoleResponse */
         RoleResponse: {
             /** Name */
@@ -5620,10 +6033,21 @@ export interface components {
             /** Id */
             id: number;
             /**
-             * Permissions
-             * @default []
+             * Is System
+             * @default false
              */
-            permissions: components["schemas"]["PermissionResponse"][];
+            is_system: boolean;
+            /**
+             * Is Superuser
+             * @default false
+             */
+            is_superuser: boolean;
+            /** Permissions */
+            permissions?: components["schemas"]["PermissionResponse"][];
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** RoleUpdate */
         RoleUpdate: {
@@ -5632,11 +6056,7 @@ export interface components {
             /** Description */
             description?: string | null;
         };
-        /**
-         * SePayWebhookPayload
-         * @description SePay Webhook Payload structure.
-         *     Based on SePay documentation.
-         */
+        /** SePayWebhookPayload */
         SePayWebhookPayload: {
             /** Id */
             id: number;
@@ -5666,10 +6086,7 @@ export interface components {
             /** Description */
             description?: string | null;
         };
-        /**
-         * SendChatRequest
-         * @description Payload to send a message to the chatbot.
-         */
+        /** SendChatRequest */
         SendChatRequest: {
             /**
              * Message
@@ -5682,10 +6099,7 @@ export interface components {
              */
             session_id?: string | null;
         };
-        /**
-         * StudentExerciseStatusDTO
-         * @description Trạng thái nộp bài của 1 học viên đối với 1 bài tập coding con.
-         */
+        /** StudentExerciseStatusDTO */
         StudentExerciseStatusDTO: {
             /** Exercise Id */
             exercise_id: string;
@@ -5716,10 +6130,7 @@ export interface components {
              */
             is_late: boolean;
         };
-        /**
-         * StudentHomeworkDetailDTO
-         * @description Tiến độ nộp bài tổng thể của 1 học viên được phân công.
-         */
+        /** StudentHomeworkDetailDTO */
         StudentHomeworkDetailDTO: {
             /** User Id */
             user_id: number;
@@ -5727,6 +6138,19 @@ export interface components {
             name?: string | null;
             /** Avatar Url */
             avatar_url?: string | null;
+            /** @default NOT_STARTED */
+            completion_status: components["schemas"]["CompletionStatus"];
+            /** @default UPCOMING */
+            timeliness_status: components["schemas"]["TimelinessStatus"];
+            /** Completed At */
+            completed_at?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /**
+             * Is Deadline Extended
+             * @default false
+             */
+            is_deadline_extended: boolean;
             /**
              * Total Coding Required
              * @default 0
@@ -5747,6 +6171,8 @@ export interface components {
              * @default false
              */
             coding_is_late: boolean;
+            /** Coding Submitted At */
+            coding_submitted_at?: string | null;
             /** Coding Exercises */
             coding_exercises?: components["schemas"]["StudentExerciseStatusDTO"][];
             /**
@@ -5769,26 +6195,14 @@ export interface components {
          * @enum {string}
          */
         SubmissionType: "CODING" | "GAME";
-        /**
-         * SubmitMeetingOverallEvaluationRequest
-         * @description Request DTO để Trainer gửi đánh giá tổng thể buổi học (quan hệ 1 - 1)
-         */
+        /** SubmitMeetingOverallEvaluationRequest */
         SubmitMeetingOverallEvaluationRequest: {
-            /**
-             * Scores
-             * @description Danh sách điểm 4 tiêu chí chuẩn hóa của buổi học
-             */
+            /** Scores */
             scores: components["schemas"]["EvaluationScoreItemSubmitDto"][];
-            /**
-             * General Feedback
-             * @description Nhận xét tổng thể về buổi học
-             */
+            /** General Feedback */
             general_feedback?: string | null;
         };
-        /**
-         * SyncHomeworkResult
-         * @description Kết quả phản hồi chi tiết sau khi đồng bộ bài tập từ Quiz API.
-         */
+        /** SyncHomeworkResult */
         SyncHomeworkResult: {
             /** Homework Id */
             homework_id: number;
@@ -5833,10 +6247,7 @@ export interface components {
             /** Message */
             message: string;
         };
-        /**
-         * SyncMyHomeworksResult
-         * @description Kết quả đồng bộ nhanh các bài chưa hoàn thành của học viên hiện tại.
-         */
+        /** SyncMyHomeworksResult */
         SyncMyHomeworksResult: {
             /**
              * Total Checked
@@ -5867,11 +6278,8 @@ export interface components {
         TeamCreate: {
             /** Team Name */
             team_name: string;
-            /**
-             * Member Ids
-             * @default []
-             */
-            member_ids: number[] | null;
+            /** Member Ids */
+            member_ids?: number[];
         };
         /** TeamMemberResponse */
         TeamMemberResponse: {
@@ -5898,19 +6306,16 @@ export interface components {
             /** Id */
             id: number;
             /** Created At */
-            created_at: string | null;
+            created_at?: string | null;
             /** Updated At */
-            updated_at: string | null;
+            updated_at?: string | null;
             /**
              * Member Count
              * @default 0
              */
             member_count: number;
-            /**
-             * Members
-             * @default []
-             */
-            members: components["schemas"]["TeamMemberResponse"][];
+            /** Members */
+            members?: components["schemas"]["TeamMemberResponse"][];
         };
         /** TeamUpdate */
         TeamUpdate: {
@@ -5932,9 +6337,9 @@ export interface components {
          * @enum {string}
          */
         TimelinessStatus: "ON_TIME" | "LATE" | "UPCOMING" | "OVERDUE";
-        /** TitleReportItem */
-        TitleReportItem: {
-            user: components["schemas"]["UserInfoResponse"];
+        /** TitleReportItemDto */
+        TitleReportItemDto: {
+            user: components["schemas"]["UserSummaryDto"];
             /** Title */
             title: string | null;
             /** Total Points */
@@ -5951,8 +6356,10 @@ export interface components {
              * Format: date
              */
             duty_date: string;
+            /** Team Ids */
+            team_ids?: number[];
             /** Team Id */
-            team_id: number | number[];
+            team_id?: number | number[] | null;
             /** Enabled */
             enabled: boolean;
             /** Start Time */
@@ -5962,15 +6369,17 @@ export interface components {
             /** Meeting Id */
             meeting_id?: number | null;
             /** Checklist */
-            checklist?: {
-                [key: string]: unknown;
-            }[] | null;
+            checklist?: components["schemas"]["DutyChecklistItem"][] | null;
             /** Note */
             note?: string | null;
+            /** Responsible Ids */
+            responsible_ids?: number[] | null;
+            /** Random Round */
+            random_round?: number | null;
         };
         /**
          * TokenResponse
-         * @description Token response schema
+         * @description Token response schema.
          */
         TokenResponse: {
             /** Access Token */
@@ -5983,10 +6392,7 @@ export interface components {
              */
             token_type: string;
         };
-        /**
-         * ToolCallRecord
-         * @description Record of a tool call invoked by the assistant.
-         */
+        /** ToolCallRecord */
         ToolCallRecord: {
             /** Tool Name */
             tool_name: string;
@@ -6007,26 +6413,16 @@ export interface components {
         };
         /** TraineeSubmitEvaluationRequest */
         TraineeSubmitEvaluationRequest: {
-            /**
-             * Target User Id
-             * @description ID Trainer nhận đánh giá (mặc định người tạo buổi học)
-             */
+            /** Target User Id */
             target_user_id?: number | null;
             /**
              * Is Anonymous
-             * @description Tùy chọn gửi ẩn danh (không hiện tên với Trainer)
              * @default false
              */
             is_anonymous: boolean;
-            /**
-             * Scores
-             * @description Danh sách điểm tiêu chí
-             */
+            /** Scores */
             scores: components["schemas"]["EvaluationScoreItemSubmitDto"][];
-            /**
-             * Feedback Text
-             * @description Góp ý cho Trainer
-             */
+            /** Feedback Text */
             feedback_text?: string | null;
         };
         /** TriggerReminderScanResponseDto */
@@ -6044,11 +6440,8 @@ export interface components {
             total_skipped_already_sent: number;
             /** Total Failed */
             total_failed: number;
-            /**
-             * Details
-             * @default []
-             */
-            details: components["schemas"]["ReminderScanDetailDto"][];
+            /** Details */
+            details?: components["schemas"]["ReminderScanDetailDto"][];
         };
         /** UnreadCountDto */
         UnreadCountDto: {
@@ -6060,30 +6453,21 @@ export interface components {
             /** Endpoint */
             endpoint: string;
         };
-        /** UpdateDutyRequest */
-        UpdateDutyRequest: {
-            /** Checklist */
-            checklist?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Note */
-            note?: string | null;
-            /** Duty Date */
-            duty_date?: string | null;
-            /** Start Time */
-            start_time?: string | null;
-            /** End Time */
-            end_time?: string | null;
-            /** Team Id */
-            team_id?: number | number[] | null;
-        };
         /** UpdateParticipantStatusRequest */
         UpdateParticipantStatusRequest: {
-            status: components["schemas"]["ParticipantStatus"];
+            attendance_status: components["schemas"]["AttendanceStatus"];
+            punctuality_status: components["schemas"]["PunctualityStatus"];
             /** Check In At */
             check_in_at?: string | null;
             /** Check Out At */
             check_out_at?: string | null;
+        };
+        /** UserBonusBalanceDto */
+        UserBonusBalanceDto: {
+            /** User Id */
+            user_id: number;
+            /** Net Points */
+            net_points: number;
         };
         /** UserCreate */
         UserCreate: {
@@ -6098,13 +6482,15 @@ export interface components {
             phone_number?: string | null;
             /** @default ACTIVE */
             status: components["schemas"]["UserStatus"];
-            /**
-             * Role Ids
-             * @default []
-             */
-            role_ids: number[];
+            /** Role Ids */
+            role_ids?: number[];
             /** Discord Id */
             discord_id?: string | null;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
         };
         /** UserImportResult */
         UserImportResult: {
@@ -6114,25 +6500,8 @@ export interface components {
             success_count: number;
             /** Error Count */
             error_count: number;
-            /**
-             * Errors
-             * @default []
-             */
-            errors: string[];
-        };
-        /**
-         * UserInfoResponse
-         * @description Response model for user information
-         */
-        UserInfoResponse: {
-            /** Id */
-            id: number;
-            /** Name */
-            name: string;
-            /** Email */
-            email?: string | null;
-            /** Avatar Url */
-            avatar_url?: string | null;
+            /** Errors */
+            errors?: string[];
         };
         /** UserOptionDto */
         UserOptionDto: {
@@ -6182,83 +6551,122 @@ export interface components {
             /** Avatar Url */
             avatar_url?: string | null;
         };
-        /** UserReponseMe */
+        /**
+         * UserReponseMe
+         * @description Current user profile response (legacy-compatible name).
+         */
         UserReponseMe: {
             /** Id */
             id: number;
-            /** Is Deleted */
+            /**
+             * Is Deleted
+             * @default false
+             */
             is_deleted: boolean;
             /** Name */
             name: string;
             /** Email */
             email: string;
-            /** Status */
+            /**
+             * Status
+             * @default ACTIVE
+             */
             status: string;
             /** Avatar Url */
             avatar_url?: string | null;
-            /** Zalo Bot Id */
-            zalo_bot_id?: string | null;
-            /**
-             * Role Names
-             * @default []
-             */
-            role_names: string[];
-            /** Permissions */
-            permissions: string[];
-        };
-        /**
-         * UserResponse
-         * @description API: không trả về giá trị thật của check_in_card_code, chỉ cờ đã cấu hình.
-         */
-        UserResponse: {
-            /** Name */
-            name: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /** Phone Number */
-            phone_number?: string | null;
-            /** @default ACTIVE */
-            status: components["schemas"]["UserStatus"];
-            /**
-             * Role Ids
-             * @default []
-             */
-            role_ids: number[];
             /** Discord Id */
             discord_id?: string | null;
-            /** Id */
-            id: number;
-            /** Avatar Url */
-            avatar_url?: string | null;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
             /** Zalo Bot Id */
             zalo_bot_id?: string | null;
-            /**
-             * Role Names
-             * @default []
-             */
-            role_names: string[];
-            /**
-             * Permissions
-             * @default []
-             */
-            permissions: string[];
             /**
              * Check In Card Code Configured
              * @default false
              */
             check_in_card_code_configured: boolean;
+            /** Role Names */
+            role_names?: string[];
+            /** Permissions */
+            permissions?: string[];
+            /**
+             * Is Superuser
+             * @default false
+             */
+            is_superuser: boolean;
+        };
+        /** UserResponseDto */
+        UserResponseDto: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Phone Number */
+            phone_number?: string | null;
+            /** @default ACTIVE */
+            status: components["schemas"]["UserStatus"];
+            /** Discord Id */
+            discord_id?: string | null;
+            /**
+             * Timezone
+             * @default Asia/Ho_Chi_Minh
+             */
+            timezone: string;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Zalo Bot Id */
+            zalo_bot_id?: string | null;
+            /** Role Ids */
+            role_ids?: number[];
+            /** Role Names */
+            role_names?: string[];
+            /** Permissions */
+            permissions?: string[];
+            /**
+             * Check In Card Code Configured
+             * @default false
+             */
+            check_in_card_code_configured: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** UserRolesResponse */
+        UserRolesResponse: {
+            /** User Id */
+            user_id: number;
+            /** Role Ids */
+            role_ids?: number[];
+            /** Role Names */
+            role_names?: string[];
+            /** Permissions */
+            permissions?: string[];
+        };
+        /** UserRolesUpdate */
+        UserRolesUpdate: {
+            /** Role Ids */
+            role_ids?: number[];
         };
         /** UserSettingsUpdate */
         UserSettingsUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Phone Number */
+            phone_number?: string | null;
             /** Avatar Url */
             avatar_url?: string | null;
             /** Discord Id */
             discord_id?: string | null;
             /** Check In Card Code */
             check_in_card_code?: string | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /**
          * UserStatus
@@ -6298,6 +6706,21 @@ export interface components {
             /** Coding Exercises */
             coding_exercises?: components["schemas"]["StudentExerciseStatusDTO"][];
         };
+        /** UserSummaryDto */
+        UserSummaryDto: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Is Active */
+            is_active: boolean;
+        };
         /** UserUpdate */
         UserUpdate: {
             /** Name */
@@ -6313,6 +6736,19 @@ export interface components {
             discord_id?: string | null;
             /** Check In Card Code */
             check_in_card_code?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /** UserViolationBalanceDto */
+        UserViolationBalanceDto: {
+            /** User Id */
+            user_id: number;
+            /** Active Violation Count */
+            active_violation_count: number;
+            /** Total Charges */
+            total_charges: number;
+            /** Total Waivers */
+            total_waivers: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -6322,129 +6758,81 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
-        /**
-         * ViolationCreate
-         * @description Request body for creating violations.
-         */
-        ViolationCreate: {
+        /** ViolationChargeCreateSchema */
+        ViolationChargeCreateSchema: {
+            /** User Ids */
+            user_ids: number[];
             /** Reason */
             reason: string;
             /**
-             * Date
+             * Occurred At
              * Format: date-time
              */
-            date: string;
-            /** User Ids */
-            user_ids: number[];
+            occurred_at: string;
         };
-        /** ViolationResponse */
-        ViolationResponse: {
+        /**
+         * ViolationEntryType
+         * @description Immutable ledger entry kinds.
+         * @enum {string}
+         */
+        ViolationEntryType: "CHARGE" | "WAIVER";
+        /** ViolationLedgerEntryDto */
+        ViolationLedgerEntryDto: {
             /** Id */
             id: number;
             /** User Id */
             user_id: number;
+            user?: components["schemas"]["UserSummaryDto"] | null;
+            /**
+             * Entry Type
+             * @enum {string}
+             */
+            entry_type: "CHARGE" | "WAIVER";
+            /** Weight Delta */
+            weight_delta: number;
+            /** Reference Entry Id */
+            reference_entry_id: number | null;
+            /** Source Type */
+            source_type: string;
+            /** Source Id */
+            source_id: string | null;
             /** Reason */
             reason: string;
             /**
-             * Date
+             * Occurred At
              * Format: date-time
              */
-            date: string;
-            /** User Name */
-            user_name?: string | null;
-            /** User Avatar Url */
-            user_avatar_url?: string | null;
+            occurred_at: string;
             /**
-             * Created At
-             * Format: date-time
+             * Is Waived
+             * @default false
              */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
+            is_waived: boolean;
+            /** Waiver Reason */
+            waiver_reason?: string | null;
+            /** Waived At */
+            waived_at?: string | null;
         };
-        /**
-         * ViolationUpdate
-         * @description Request body for updating a violation.
-         */
-        ViolationUpdate: {
+        /** ViolationSummaryDto */
+        ViolationSummaryDto: {
+            /** Active Violation Count */
+            active_violation_count: number;
+            /** Total Charges */
+            total_charges: number;
+            /** Total Waivers */
+            total_waivers: number;
+            /** Affected Users Count */
+            affected_users_count: number;
+        };
+        /** ViolationWaiveSchema */
+        ViolationWaiveSchema: {
             /** Reason */
-            reason?: string | null;
-            /** Date */
-            date?: string | null;
-        };
-        /** WeeklyDutyClassDto */
-        WeeklyDutyClassDto: {
-            /**
-             * Team Id
-             * @default []
-             */
-            team_id: number[];
-            /** Team Name */
-            team_name: string;
-            /**
-             * Team Names
-             * @default []
-             */
-            team_names: string[];
-            /** Day Of Week */
-            day_of_week: number;
-            /** Day Name */
-            day_name: string;
-            /**
-             * Duty Date
-             * Format: date
-             */
-            duty_date: string;
-            /** Start Time */
-            start_time?: string | null;
-            /** End Time */
-            end_time?: string | null;
-            /**
-             * Is Time Conflict
-             * @default false
-             */
-            is_time_conflict: boolean;
-            /** Conflict Message */
-            conflict_message?: string | null;
-            /** Is Scheduled */
-            is_scheduled: boolean;
-            /** Duty Id */
-            duty_id?: number | null;
-            /** Status */
-            status?: string | null;
-            /**
-             * Has Meeting
-             * @default false
-             */
-            has_meeting: boolean;
-            /** Meeting Id */
-            meeting_id?: number | null;
-            /** Meeting Title */
-            meeting_title?: string | null;
-            /** Meeting Time */
-            meeting_time?: string | null;
-            /**
-             * Evidence Image Urls
-             * @default []
-             */
-            evidence_image_urls: string[];
-            /** Note */
-            note?: string | null;
-            /**
-             * Checklist
-             * @default []
-             */
-            checklist: {
-                [key: string]: unknown;
-            }[];
-            /** Submitted By Name */
-            submitted_by_name?: string | null;
-            /** Rejection Reason */
-            rejection_reason?: string | null;
+            reason: string;
         };
         /** ZaloBindCodeResponse */
         ZaloBindCodeResponse: {
@@ -6458,6 +6846,35 @@ export interface components {
             /** Code Verifier */
             code_verifier: string;
         };
+        /** ZaloBotChatPayload */
+        ZaloBotChatPayload: {
+            /** Id */
+            id?: string | null;
+        };
+        /** ZaloBotMessagePayload */
+        ZaloBotMessagePayload: {
+            /** Text */
+            text?: string | null;
+            chat?: components["schemas"]["ZaloBotChatPayload"] | null;
+            from?: components["schemas"]["ZaloBotSenderPayload"] | null;
+        };
+        /** ZaloBotSenderPayload */
+        ZaloBotSenderPayload: {
+            /** Id */
+            id?: string | null;
+        };
+        /** ZaloBotWebhookPayload */
+        ZaloBotWebhookPayload: {
+            /**
+             * Event Name
+             * @default
+             */
+            event_name: string;
+            /** Text */
+            text?: string | null;
+            message?: components["schemas"]["ZaloBotMessagePayload"] | null;
+            sender?: components["schemas"]["ZaloBotSenderPayload"] | null;
+        };
         /** ZaloLoginUrlResponse */
         ZaloLoginUrlResponse: {
             /** Login Url */
@@ -6467,7 +6884,7 @@ export interface components {
         };
         /**
          * ZaloPhoneLoginRequest
-         * @description Zalo Mini App Phone Login schema
+         * @description Zalo Mini App Phone Login schema.
          */
         ZaloPhoneLoginRequest: {
             /** Phone Token */
@@ -6475,69 +6892,15 @@ export interface components {
             /** Zalo Access Token */
             zalo_access_token?: string | null;
         };
-        /** BonusPointResponse */
-        app__report__schemas__BonusPointResponse: {
+        /** ZaloProfileDto */
+        ZaloProfileDto: {
             /** Id */
-            id: number;
-            /** User Id */
-            user_id: number;
-            /** Points */
-            points: number;
-            /** Reason */
-            reason: string;
+            id: string;
             /**
-             * Date
-             * Format: date-time
+             * Name
+             * @default
              */
-            date: string;
-            /** User Name */
-            user_name?: string | null;
-            /** User Avatar Url */
-            user_avatar_url?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * ViolationResponse
-         * @description Response DTO for a violation.
-         */
-        app__violation__schemas__ViolationResponse: {
-            /** Id */
-            id: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Date
-             * Format: date-time
-             */
-            date: string;
-            /** User Id */
-            user_id: number;
-            /** Created By */
-            created_by?: number | null;
-            /** Updated By */
-            updated_by?: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            owner?: components["schemas"]["UserRef"] | null;
-            creator?: components["schemas"]["UserRef"] | null;
-            updater?: components["schemas"]["UserRef"] | null;
+            name: string;
         };
     };
     responses: never;
@@ -6548,223 +6911,15 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    login_api_v1_auth_login_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_TokenResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    zalo_phone_login_api_v1_auth_zalo_phone_login_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ZaloPhoneLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_TokenResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    refresh_token_api_v1_auth_refresh_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                refresh_token?: string | null;
-            };
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RefreshTokenRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_me_api_v1_auth_me_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserReponseMe_"];
-                };
-            };
-        };
-    };
-    change_password_api_v1_auth_change_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangePasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    logout_api_v1_auth_logout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse"];
-                };
-            };
-        };
-    };
-    forgot_password_api_v1_auth_forgot_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForgotPasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_bonus_points_api_v1_bonus_points_get: {
+    list_users_api_v1_users_get: {
         parameters: {
             query?: {
-                user_id?: number | null;
-                type?: components["schemas"]["BonusPointType"] | null;
-                month?: number | null;
-                year?: number | null;
-                start_date?: string | null;
-                end_date?: string | null;
-                deleted?: boolean;
+                /** @description Search by name or email */
+                keyword?: string | null;
+                /** @description Filter by role name */
+                role?: string | null;
+                /** @description Filter by user status */
+                status?: components["schemas"]["UserStatus"] | null;
                 page?: number;
                 page_size?: number;
             };
@@ -6780,7 +6935,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_BonusPointResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_UserResponseDto__"];
                 };
             };
             /** @description Validation Error */
@@ -6794,7 +6949,7 @@ export interface operations {
             };
         };
     };
-    create_bonus_point_api_v1_bonus_points_post: {
+    create_user_api_v1_users_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6803,7 +6958,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BonusPointCreate"];
+                "application/json": components["schemas"]["UserCreate"];
             };
         };
         responses: {
@@ -6813,7 +6968,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_BonusPointResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_UserResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -6827,18 +6982,155 @@ export interface operations {
             };
         };
     };
-    update_bonus_point_api_v1_bonus_points__item_id__put: {
+    get_user_options_api_v1_users_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_UserOptionDto__"];
+                };
+            };
+        };
+    };
+    download_user_import_template_api_v1_users_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    update_me_api_v1_users_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_avatar_api_v1_users_me_avatar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_update_avatar_api_v1_users_me_avatar_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_by_id_api_v1_users__user_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                item_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_users__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BonusPointUpdate"];
+                "application/json": components["schemas"]["UserUpdate"];
             };
         };
         responses: {
@@ -6848,7 +7140,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_BonusPointResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_UserResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -6862,12 +7154,12 @@ export interface operations {
             };
         };
     };
-    delete_bonus_point_api_v1_bonus_points__item_id__delete: {
+    delete_user_api_v1_users__user_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                item_id: number;
+                user_id: number;
             };
             cookie?: never;
         };
@@ -6893,75 +7185,7 @@ export interface operations {
             };
         };
     };
-    restore_bonus_point_api_v1_bonus_points__item_id__restore_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_BonusPointResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_permission_requests_api_v1_permissions_get: {
-        parameters: {
-            query?: {
-                user_id?: number | null;
-                month?: number | null;
-                year?: number | null;
-                category?: components["schemas"]["RequestCategory"] | null;
-                deleted?: boolean;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_PermissionRequestResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_permission_request_api_v1_permissions_post: {
+    import_users_api_v1_users_import_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6970,7 +7194,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PermissionRequestCreate"];
+                "multipart/form-data": components["schemas"]["Body_import_users_api_v1_users_import_post"];
             };
         };
         responses: {
@@ -6980,7 +7204,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionRequestResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_UserImportResult_"];
                 };
             };
             /** @description Validation Error */
@@ -6994,479 +7218,7 @@ export interface operations {
             };
         };
     };
-    get_permission_request_detail_api_v1_permissions__request_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_permission_request_api_v1_permissions__request_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PermissionRequestUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionRequestResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_permission_request_api_v1_permissions__request_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_bool_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restore_permission_request_api_v1_permissions__request_id__restore_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionRequestResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_daily_summary_api_v1_reports_daily_summary_get: {
-        parameters: {
-            query: {
-                date: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_DailySummaryResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_monthly_activity_dates_api_v1_reports_monthly_stats_get: {
-        parameters: {
-            query: {
-                month: number;
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_date__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_dashboard_overview_api_v1_reports_dashboard_overview_get: {
-        parameters: {
-            query: {
-                /** @description Month (1-12) */
-                month: number;
-                /** @description Year */
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_DashboardOverviewResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_bonus_point_report_api_v1_reports_bonus_points_get: {
-        parameters: {
-            query?: {
-                /** @description Month */
-                month?: number;
-                /** @description Year */
-                year?: number;
-                /** @description Start date (YYYY-MM-DD) */
-                start_date?: string;
-                /** @description End date (YYYY-MM-DD) */
-                end_date?: string;
-                /** @description Search keyword */
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ReportResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_violation_report_api_v1_reports_violations_get: {
-        parameters: {
-            query?: {
-                /** @description Month */
-                month?: number;
-                /** @description Year */
-                year?: number;
-                /** @description Start date (YYYY-MM-DD) */
-                start_date?: string;
-                /** @description End date (YYYY-MM-DD) */
-                end_date?: string;
-                /** @description Search keyword */
-                keyword?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ReportResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_monthly_titles_report_api_v1_reports_titles_get: {
-        parameters: {
-            query: {
-                /** @description Month (1-12) */
-                month: number;
-                /** @description Year */
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_TitleReportItem__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_current_title_api_v1_reports_users__user_id__current_title_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_Union_str__NoneType__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_participation_analysis_api_v1_reports_users__user_id__participation_get: {
-        parameters: {
-            query: {
-                month: number;
-                year: number;
-            };
-            header?: never;
-            path: {
-                user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ParticipationStats_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_participation_leaderboard_api_v1_reports_participation_leaderboard_get: {
-        parameters: {
-            query: {
-                month: number;
-                year: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ParticipationStats__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_activity_trend_api_v1_reports_activity_trend_get: {
-        parameters: {
-            query: {
-                /** @description Month (1-12) */
-                month: number;
-                /** @description Year */
-                year: number;
-                /** @description Aggregation mode: 'week' or 'month' */
-                mode?: "week" | "month";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ActivityTrendItem__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_roles_api_v1_rbac_roles_get: {
+    list_roles_api_v1_rbac_roles_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7602,7 +7354,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_NoneType_"];
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
                 };
             };
             /** @description Validation Error */
@@ -7616,7 +7368,7 @@ export interface operations {
             };
         };
     };
-    get_permissions_api_v1_rbac_permissions_get: {
+    list_permissions_api_v1_rbac_permissions_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7636,116 +7388,20 @@ export interface operations {
             };
         };
     };
-    create_permission_api_v1_rbac_permissions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PermissionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_permission_api_v1_rbac_permissions__perm_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                perm_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PermissionUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_PermissionResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_permission_api_v1_rbac_permissions__perm_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                perm_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_NoneType_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_permission_to_role_api_v1_rbac_roles__role_id__permissions__perm_id__post: {
+    set_role_permissions_api_v1_rbac_roles__role_id__permissions_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 role_id: number;
-                perm_id: number;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolePermissionsUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -7753,7 +7409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_NoneType_"];
+                    "application/json": components["schemas"]["ApiResponse_RoleResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -7767,13 +7423,13 @@ export interface operations {
             };
         };
     };
-    remove_permission_from_role_api_v1_rbac_roles__role_id__permissions__perm_id__delete: {
+    assign_permission_to_role_api_v1_rbac_roles__role_id__permissions__permission_id__post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 role_id: number;
-                perm_id: number;
+                permission_id: number;
             };
             cookie?: never;
         };
@@ -7785,7 +7441,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_NoneType_"];
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
                 };
             };
             /** @description Validation Error */
@@ -7799,16 +7455,81 @@ export interface operations {
             };
         };
     };
-    create_api_key_api_v1_rbac_api_keys_post: {
+    remove_permission_from_role_api_v1_rbac_roles__role_id__permissions__permission_id__delete: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                role_id: number;
+                permission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_roles_api_v1_rbac_users__user_id__roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserRolesResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_user_roles_api_v1_rbac_users__user_id__roles_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RoleApiKeyCreate"];
+                "application/json": components["schemas"]["UserRolesUpdate"];
             };
         };
         responses: {
@@ -7818,7 +7539,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_RoleApiKeySecret_"];
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
                 };
             };
             /** @description Validation Error */
@@ -7832,7 +7553,7 @@ export interface operations {
             };
         };
     };
-    get_role_api_keys_api_v1_rbac_api_keys_role__role_id__get: {
+    list_role_api_keys_api_v1_rbac_roles__role_id__api_keys_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7863,191 +7584,18 @@ export interface operations {
             };
         };
     };
-    revoke_api_key_api_v1_rbac_api_keys__key_id__delete: {
+    create_api_key_api_v1_rbac_roles__role_id__api_keys_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                key_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_NoneType_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_users_api_v1_users_get: {
-        parameters: {
-            query?: {
-                /** @description Search by name or email */
-                keyword?: string | null;
-                /** @description Filter by role name */
-                role?: string | null;
-                /** @description Filter by user status */
-                status?: components["schemas"]["UserStatus"] | null;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_UserResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_user_api_v1_users_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_options_api_v1_users_options_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_UserOptionDto__"];
-                };
-            };
-        };
-    };
-    download_user_import_template_api_v1_users_template_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    get_user_by_id_api_v1_users__user_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_user_api_v1_users__user_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: number;
+                role_id: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserUpdate"];
+                "application/json": components["schemas"]["RoleApiKeyCreate"];
             };
         };
         responses: {
@@ -8057,7 +7605,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_UserResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_RoleApiKeySecret_"];
                 };
             };
             /** @description Validation Error */
@@ -8071,12 +7619,12 @@ export interface operations {
             };
         };
     };
-    delete_user_api_v1_users__user_id__delete: {
+    revoke_api_key_api_v1_rbac_api_keys__api_key_id__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                user_id: number;
+                api_key_id: number;
             };
             cookie?: never;
         };
@@ -8102,307 +7650,7 @@ export interface operations {
             };
         };
     };
-    import_users_api_v1_users_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_import_users_api_v1_users_import_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserImportResult_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_avatar_api_v1_users_me_avatar_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_update_avatar_api_v1_users_me_avatar_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_me_api_v1_users_me_settings_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserSettingsUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_UserResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_violations_api_v1_violations_get: {
-        parameters: {
-            query?: {
-                user_id?: number | null;
-                month?: number | null;
-                year?: number | null;
-                start_date?: string | null;
-                end_date?: string | null;
-                deleted?: boolean;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ViolationResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_violation_api_v1_violations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ViolationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ViolationResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_violation_api_v1_violations__item_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ViolationUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ViolationResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_violation_api_v1_violations__item_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_bool_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_delete_violations_api_v1_violations_bulk_delete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkDeleteViolationsIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_dict_str__Any__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restore_violation_api_v1_violations__item_id__restore_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ViolationResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_teams_api_v1_teams_get: {
+    list_teams_api_v1_teams_get: {
         parameters: {
             query?: {
                 page?: number;
@@ -8467,7 +7715,7 @@ export interface operations {
             };
         };
     };
-    get_team_options_api_v1_teams_options_get: {
+    list_team_options_api_v1_teams_options_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8487,7 +7735,7 @@ export interface operations {
             };
         };
     };
-    get_team_api_v1_teams__team_id__get: {
+    get_team_by_id_api_v1_teams__team_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -8584,6 +7832,1217 @@ export interface operations {
             };
         };
     };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TokenResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zalo_phone_login_api_v1_auth_zalo_phone_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZaloPhoneLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TokenResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_token_api_v1_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                refresh_token?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefreshTokenRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TokenResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserReponseMe_"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_auth_change_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+        };
+    };
+    forgot_password_api_v1_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_in_with_card_api_v1_meetings_check_in_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInWithCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_in_with_card_api_v1_meetings_check_in_with_card_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInWithCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_in_api_v1_meetings__meeting_id__check_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_in_api_v1_meetings__meeting_id__check_in_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_in_api_v1_meetings_check_in_post: {
+        parameters: {
+            query?: {
+                meeting_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_in_api_v1_meetings_check_in_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_out_api_v1_meetings__meeting_id__check_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number | null;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_out_api_v1_meetings_check_out_post: {
+        parameters: {
+            query?: {
+                meeting_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckOutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_participant_status_api_v1_meetings__meeting_id__participants__user_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateParticipantStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ParticipantResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_check_in_participants_api_v1_meetings__meeting_id__batch_check_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCheckInParticipantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_check_in_participants_api_v1_meetings__meeting_id__participants_batch_check_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchCheckInParticipantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_meeting_overall_evaluation_api_v1_meetings__meeting_id__overall_evaluation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_MeetingOverallEvaluationResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__overall_evaluation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitMeetingOverallEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingOverallEvaluationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_MeetingOverallEvaluationResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitMeetingOverallEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingOverallEvaluationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_trainer_evaluation_api_v1_meetings__meeting_id__evaluations_trainer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EvaluationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraineeSubmitEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EvaluationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_trainee_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraineeSubmitEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EvaluationResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_meeting_evaluation_summary_api_v1_meetings__meeting_id__evaluations_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingEvaluationSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_EvaluationResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_my_result_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_EvaluationResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_upcoming_meetings_with_seats_api_v1_meetings_available_seats_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_MeetingSeatAvailabilityDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_meetings_api_v1_meetings_get: {
+        parameters: {
+            query?: {
+                start_date?: string | null;
+                end_date?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_MeetingResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_meeting_api_v1_meetings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_capacity_status_api_v1_meetings_capacity_forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CapacityMonitor_"];
+                };
+            };
+        };
+    };
+    get_capacity_status_api_v1_meetings_capacity_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CapacityMonitor_"];
+                };
+            };
+        };
+    };
+    get_capacity_status_api_v1_meetings_capacity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CapacityMonitor_"];
+                };
+            };
+        };
+    };
+    stream_meeting_events_api_v1_meetings_events_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    stream_meeting_events_api_v1_meetings_sse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_meeting_api_v1_meetings__meeting_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingDetailResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_meeting_api_v1_meetings__meeting_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MeetingResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_meeting_api_v1_meetings__meeting_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_bool_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_quiz_lessons_api_v1_homeworks_quiz_lessons_get: {
+        parameters: {
+            query?: {
+                /** @description Tìm kiếm bài học theo tên hoặc slug */
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_QuizLessonListResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quiz_lesson_catalog_api_v1_homeworks_quiz_lessons__slug__catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_QuizLessonCatalogDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_all_homeworks_api_v1_homeworks_get: {
         parameters: {
             query?: {
@@ -8631,12 +9090,44 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_HomeworkResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rescan_all_homeworks_api_v1_homeworks_rescan_all_post: {
+        parameters: {
+            query?: {
+                /** @description Chạy thử nghiệm không lưu DB */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_dict_str__Any__"];
                 };
             };
             /** @description Validation Error */
@@ -8669,6 +9160,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_dict_str__Any__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backfill_homework_exercises_api_v1_homeworks_backfill_exercises_post: {
+        parameters: {
+            query?: {
+                /** @description Đồng bộ kèm toàn bộ lượt nộp từ Quiz API */
+                sync_submissions?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_BackfillHomeworkExercisesResult_"];
                 };
             };
             /** @description Validation Error */
@@ -8750,6 +9273,46 @@ export interface operations {
             };
         };
     };
+    get_my_unsubmitted_homeworks_api_v1_homeworks_me_unsubmitted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_HomeworkResponse__"];
+                };
+            };
+        };
+    };
+    sync_my_unsubmitted_homeworks_api_v1_homeworks_me_sync_unsubmitted_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_SyncMyHomeworksResult_"];
+                };
+            };
+        };
+    };
     sync_my_unsubmitted_homeworks_api_v1_homeworks_me_sync_post: {
         parameters: {
             query?: never;
@@ -8797,6 +9360,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_unsubmitted_report_api_v1_homeworks_reports_unsubmitted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_HomeworkReportResponse__"];
                 };
             };
         };
@@ -8984,6 +9567,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                Authorization?: string | null;
                 "X-Webhook-Secret"?: string | null;
             };
             path?: never;
@@ -9078,630 +9662,7 @@ export interface operations {
             };
         };
     };
-    check_in_with_card_api_v1_meetings_check_in_with_card_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckInWithCardRequest"];
-            };
-        };
-        responses: {
-            /** @description Audio WAV giọng nói thông báo check-in */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                    "audio/wav": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_in_api_v1_meetings_check_in_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_check_in_api_v1_meetings_check_in_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    check_out_api_v1_meetings_check_out_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckOutRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ParticipantResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_participant_status_api_v1_meetings__meeting_id__participants__user_id__status_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-                user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateParticipantStatusRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ParticipantResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_Union_MeetingOverallEvaluationResponse__NoneType__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_meeting_overall_evaluation_api_v1_meetings__meeting_id__evaluations_overall_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubmitMeetingOverallEvaluationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_MeetingOverallEvaluationResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_trainer_evaluation_api_v1_meetings__meeting_id__evaluations_trainer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                } | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_EvaluationResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_trainee_evaluation_api_v1_meetings__meeting_id__evaluations_trainee_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TraineeSubmitEvaluationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_EvaluationResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_meeting_evaluation_summary_api_v1_meetings__meeting_id__evaluations_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_MeetingEvaluationSummaryResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_my_evaluation_result_api_v1_meetings__meeting_id__evaluations_my_result_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_Union_EvaluationResponse__NoneType__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_upcoming_meetings_with_seats_api_v1_meetings_available_seats_get: {
-        parameters: {
-            query?: {
-                from_date?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_MeetingSeatAvailabilityDto__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_meetings_api_v1_meetings_get: {
-        parameters: {
-            query?: {
-                start_date?: string | null;
-                end_date?: string | null;
-                deleted?: boolean;
-                page?: number;
-                page_size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_MeetingResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_meeting_api_v1_meetings_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MeetingCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_MeetingResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_capacity_status_api_v1_meetings_capacity_status_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_CapacityMonitor_"];
-                };
-            };
-        };
-    };
-    get_capacity_forecast_api_v1_meetings_capacity_forecast_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_CapacityMonitor_"];
-                };
-            };
-        };
-    };
-    stream_meeting_events_api_v1_meetings_events_stream_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    get_meeting_api_v1_meetings__meeting_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_MeetingDetailResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_meeting_api_v1_meetings__meeting_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MeetingUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_MeetingResponse_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_meeting_api_v1_meetings__meeting_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                meeting_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_bool_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_weekly_schedule_api_v1_duties_weekly_get: {
-        parameters: {
-            query?: {
-                target_date?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_WeeklyDutyClassDto__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_duties_api_v1_duties_get: {
+    list_duties_api_v1_duties_get: {
         parameters: {
             query?: {
                 start_date?: string | null;
@@ -9724,6 +9685,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_DutyResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_duty_api_v1_duties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DutyResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_duties_api_v1_duties_my_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_DutyScheduleSummaryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_active_duties_by_meeting_api_v1_duties_active_by_meeting__meeting_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_DutyScheduleSummaryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    toggle_duty_schedule_api_v1_duties_toggle_schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleDutyScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_DutyResponse__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_overdue_duties_api_v1_duties_check_overdue_post: {
+        parameters: {
+            query?: {
+                target_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_dict_str__int__"];
                 };
             };
             /** @description Validation Error */
@@ -9779,7 +9899,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateDutyRequest"];
+                "application/json": components["schemas"]["DutyUpdate"];
             };
         };
         responses: {
@@ -9834,72 +9954,6 @@ export interface operations {
             };
         };
     };
-    toggle_duty_schedule_api_v1_duties_toggle_schedule_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ToggleDutyScheduleRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_Union_DutyResponse__NoneType__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    batch_create_duties_api_v1_duties_batch_schedule_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchCreateDutyRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_list_DutyResponse__"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     submit_duty_evidence_api_v1_duties__duty_id__submit_post: {
         parameters: {
             query?: never;
@@ -9912,6 +9966,41 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_submit_duty_evidence_api_v1_duties__duty_id__submit_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DutyResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_duty_evidence_api_v1_duties__duty_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_submit_duty_evidence_api_v1_duties__duty_id__evidence_post"];
             };
         };
         responses: {
@@ -10032,6 +10121,589 @@ export interface operations {
             };
         };
     };
+    list_permission_requests_api_v1_permissions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PermissionStatus"] | null;
+                category?: components["schemas"]["PermissionCategory"] | null;
+                user_id?: number | null;
+                month?: number | null;
+                year?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_PermissionRequestSummaryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_permission_request_api_v1_permissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionRequestSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_permission_request_detail_api_v1_permissions__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_permission_request_api_v1_permissions__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionRequestApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_permission_request_api_v1_permissions__request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionRequestRejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_permission_request_api_v1_permissions__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionRequestCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PermissionRequestDetailDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_violations_api_v1_violations_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                entry_type?: components["schemas"]["ViolationEntryType"] | null;
+                status?: ("ACTIVE" | "WAIVED") | null;
+                month?: number | null;
+                year?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ViolationLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_violation_charge_api_v1_violations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationChargeCreateSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ViolationLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_violation_summary_api_v1_violations_summary_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                month?: number | null;
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ViolationSummaryDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_violation_balance_api_v1_violations_balance__user_id__get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserViolationBalanceDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_waive_violations_api_v1_violations_bulk_waive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkWaiveSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ViolationLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waive_violation_api_v1_violations__entry_id__waive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationWaiveSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ViolationLedgerEntryDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bonus_points_api_v1_bonus_points_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                entry_type?: components["schemas"]["BonusEntryType"] | null;
+                status?: ("ACTIVE" | "REVERSED") | null;
+                month?: number | null;
+                year?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_BonusLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    award_bonus_points_api_v1_bonus_points_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusAwardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_BonusLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_bonus_balance_api_v1_bonus_points_balance__user_id__get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_UserBonusBalanceDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_activity_points_api_v1_bonus_points_calculate_activity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculateActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_BonusLedgerEntryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_bonus_point_api_v1_bonus_points__entry_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_BonusLedgerEntryDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_zalo_login_url_api_v1_zalo_login_url_get: {
         parameters: {
             query?: never;
@@ -10071,7 +10743,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_dict_str__Any__"];
+                    "application/json": components["schemas"]["ApiResponse_ZaloProfileDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10112,7 +10784,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZaloBotWebhookPayload"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -10121,6 +10797,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10205,53 +10890,15 @@ export interface operations {
             };
         };
     };
-    generate_zalo_bot_bind_code_api_v1_zalo_bot_generate_bind_code_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponse_ZaloBindCodeResponse_"];
-                };
-            };
-        };
-    };
-    zalo_bot_webhook_api_v1_zalo_bot_webhook_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    get_all_invoices_api_v1_billing__get: {
+    list_invoices_api_v1_billing_get: {
         parameters: {
             query?: {
                 user_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
                 bill_status?: components["schemas"]["InvoiceStatus"] | null;
                 billing_period?: string | null;
+                search?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -10267,7 +10914,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponseDto__"];
                 };
             };
             /** @description Validation Error */
@@ -10281,7 +10928,7 @@ export interface operations {
             };
         };
     };
-    create_invoice_api_v1_billing__post: {
+    create_invoice_api_v1_billing_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10300,7 +10947,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponseDto__"];
                 };
             };
             /** @description Validation Error */
@@ -10331,7 +10978,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_InvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_InvoiceResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10366,7 +11013,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_InvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_InvoiceResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10432,7 +11079,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_InvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_InvoiceResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10446,7 +11093,7 @@ export interface operations {
             };
         };
     };
-    create_monthly_invoices_api_v1_billing_monthly_post: {
+    generate_monthly_invoices_api_v1_billing_generate_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10465,7 +11112,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_Union_MonthlyInvoicePreviewResponse__list_InvoiceResponse___"];
+                    "application/json": components["schemas"]["ApiResponse_Union_MonthlyInvoicePreviewDto__list_InvoiceResponseDto___"];
                 };
             };
             /** @description Validation Error */
@@ -10494,7 +11141,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponseDto__"];
                 };
             };
         };
@@ -10520,7 +11167,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_InvoiceResponseDto__"];
                 };
             };
             /** @description Validation Error */
@@ -10539,6 +11186,7 @@ export interface operations {
             query?: {
                 user_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
                 billing_period?: string | null;
             };
             header?: never;
@@ -10553,7 +11201,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_BillingSummaryResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_BillingSummaryDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10609,6 +11257,7 @@ export interface operations {
                 year?: number | null;
                 spender_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
             };
             header?: never;
             path?: never;
@@ -10622,7 +11271,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_ExpenseSummaryResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_ExpenseSummaryResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10636,7 +11285,7 @@ export interface operations {
             };
         };
     };
-    get_expenses_api_v1_expenses__get: {
+    list_expenses_api_v1_expenses_get: {
         parameters: {
             query?: {
                 month?: number | null;
@@ -10644,6 +11293,8 @@ export interface operations {
                 status?: components["schemas"]["ExpenseStatus"] | null;
                 spender_id?: number | null;
                 team_id?: number | null;
+                fund_code?: string | null;
+                search?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -10659,7 +11310,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ExpenseInvoiceResponse__"];
+                    "application/json": components["schemas"]["ApiResponse_list_ExpenseResponseDto__"];
                 };
             };
             /** @description Validation Error */
@@ -10673,7 +11324,7 @@ export interface operations {
             };
         };
     };
-    create_expense_api_v1_expenses__post: {
+    create_expense_api_v1_expenses_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -10692,7 +11343,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_ExpenseInvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_ExpenseResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10723,7 +11374,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_ExpenseInvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_ExpenseResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10758,7 +11409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_ExpenseInvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_ExpenseResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -10824,7 +11475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_ExpenseInvoiceResponse_"];
+                    "application/json": components["schemas"]["ApiResponse_ExpenseResponseDto_"];
                 };
             };
             /** @description Validation Error */
@@ -11162,6 +11813,368 @@ export interface operations {
             };
         };
     };
+    get_dashboard_overview_api_v1_reports_dashboard_overview_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DashboardOverviewDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_daily_summary_api_v1_reports_daily_summary_get: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_DailySummaryDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_stats_api_v1_reports_monthly_stats_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_MonthlyStatsDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_participation_report_api_v1_reports_participation_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+                user_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ParticipationReportDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bonus_point_report_api_v1_reports_bonus_points_get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_violation_report_api_v1_reports_violations_get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_permission_requests_report_api_v1_reports_permission_requests_get: {
+        parameters: {
+            query?: {
+                month?: number | null;
+                year?: number | null;
+                start_date?: string | null;
+                end_date?: string | null;
+                keyword?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ReportResponseDto_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_titles_report_api_v1_reports_titles_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_TitleReportItemDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_current_title_api_v1_reports_users__user_id__current_title_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_str__NoneType__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_leaderboard_api_v1_reports_leaderboard_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_MemberMonthlySummaryDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_activity_trend_api_v1_reports_activity_trend_get: {
+        parameters: {
+            query: {
+                month: number;
+                year: number;
+                /** @description Aggregation mode: 'week' or 'month' */
+                mode?: "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ActivityTrendItemDto__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chat_stream_api_v1_chatbot_chat_post: {
         parameters: {
             query?: never;
@@ -11210,7 +12223,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_list_ChatSessionDto__"];
+                    "application/json": components["schemas"]["ApiResponse_list_ChatSessionSummaryDto__"];
                 };
             };
         };

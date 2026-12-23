@@ -37,8 +37,6 @@ const BillingTable = ({
   onDelete,
   deletingId,
   pagination,
-  onUpdateStatus,
-  updatingStatusId,
 }: BillingTableProps) => {
   const { hasPermission } = useAuth();
   const canUpdate = hasPermission(BillingPermission.UPDATE);
@@ -48,7 +46,7 @@ const BillingTable = ({
     {
       title: 'Mã hóa đơn',
       key: 'reference_code',
-      render: (_: unknown, record: Invoice) => <Text strong>{record.reference_code || record.invoice_code || 'N/A'}</Text>,
+      render: (_: unknown, record: Invoice) => <Text strong>{record.reference_code || 'N/A'}</Text>,
     },
     {
       title: 'Thành viên',
@@ -58,7 +56,7 @@ const BillingTable = ({
         return (
           <Space>
             <Avatar src={user?.avatar_url || undefined} icon={<UserOutlined />} size="small" />
-            <Text>{user?.name || `User ID: ${record.user_id}`}</Text>
+            <Text>{record.user_name || user?.name || `User ID: ${record.user_id}`}</Text>
           </Space>
         );
       }
@@ -89,7 +87,7 @@ const BillingTable = ({
     {
       title: 'Số tiền',
       key: 'amount',
-      render: (_: unknown, record: Invoice) => <Text strong>{(Number(record.amount ?? record.total_amount) || 0).toLocaleString()} VNĐ</Text>,
+      render: (_: unknown, record: Invoice) => <Text strong>{(Number(record.amount) || 0).toLocaleString()} VNĐ</Text>,
     },
     {
       title: 'Trạng thái',

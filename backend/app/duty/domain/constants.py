@@ -1,8 +1,6 @@
-"""
-Domain Constants for Duty Domain.
-"""
+"""Domain constants for the ``duty`` module."""
 
-from app.violation.domain.constants import DEFAULT_VIOLATION_CHECK_DELAY_DAYS
+# Delay in days before scheduled job checks for overdue cleaning duties.
+DUTY_VIOLATION_CHECK_DELAY_DAYS: int = 2
 
-# Delay in days before scheduled job checks for overdue cleaning duties
-DUTY_VIOLATION_CHECK_DELAY_DAYS: int = DEFAULT_VIOLATION_CHECK_DELAY_DAYS
+__all__ = ["DUTY_VIOLATION_CHECK_DELAY_DAYS"]

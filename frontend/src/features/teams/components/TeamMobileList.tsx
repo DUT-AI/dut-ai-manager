@@ -57,7 +57,7 @@ export const TeamMobileList = ({ teams, isLoading, onEdit, onDelete }: TeamMobil
                         <div>
                             <Text type="secondary" className="block mb-2 text-xs uppercase font-bold tracking-wider">Thành viên</Text>
                             <Avatar.Group max={{ count: 6, style: { color: '#f56a00', backgroundColor: '#fde3cf' } }}>
-                                {record.members.map(m => (
+                                {(record.members ?? []).map(m => (
                                     <Tooltip title={m.user_name} key={m.user_id}>
                                         <Avatar src={m.user_avatar_url} icon={<UserOutlined />} />
                                     </Tooltip>

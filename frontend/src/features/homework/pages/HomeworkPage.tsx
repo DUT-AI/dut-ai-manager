@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -76,20 +76,21 @@ export const HomeworkPage: React.FC = () => {
         handleFormSuccess
     } = handlers;
 
-    const syncMutation = useSyncHomeworkFromQuiz();
+    const { mutateAsync: syncHomework } = useSyncHomeworkFromQuiz();
     const [syncingId, setSyncingId] = useState<number | null>(null);
 
-    const handleSyncSingle = async (homeworkId: number) => {
+    const handleSyncSingle = useCallback(async (homeworkId: number) => {
         try {
             setSyncingId(homeworkId);
-            const res = await syncMutation.mutateAsync(homeworkId);
+            const res = await syncHomework(homeworkId);
             message.success(res?.message || 'Đồng bộ từ Quiz thành công!');
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Đồng bộ từ Quiz thất bại');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            message.error(err?.response?.data?.message || err?.message || 'Đồng bộ từ Quiz thất bại');
         } finally {
             setSyncingId(null);
         }
-    };
+    }, [syncHomework]);
 
     // Table Columns Definitions
     const adminColumns = useMemo<ColumnsType<Homework>>(() => [
@@ -113,7 +114,7 @@ export const HomeworkPage: React.FC = () => {
             key: 'detail',
             width: 140,
             align: 'center' as const,
-            render: (_: any, record: Homework) => (
+            render: (_: unknown, record: Homework) => (
                 <Space>
                     <Button
                         icon={<EyeOutlined />}
@@ -139,7 +140,7 @@ export const HomeworkPage: React.FC = () => {
             key: 'action',
             width: 120,
             align: 'center' as const,
-            render: (_: any, record: Homework) => (
+            render: (_: unknown, record: Homework) => (
                 <Space>
                     {hasPermission(HomeworkPermission.UPDATE) && (
                         <Button icon={<EditOutlined />} onClick={() => handleOpenEdit(record)} />
@@ -159,7 +160,7 @@ export const HomeworkPage: React.FC = () => {
                 </Space>
             ),
         },
-    ], [hasPermission, handleOpenEdit, handleDelete, syncingId, navigate]);
+    ], [hasPermission, handleOpenEdit, handleDelete, handleSyncSingle, syncingId, navigate]);
 
     const renderListView = (dataSource: Homework[], loading: boolean, emptyText?: string) => {
         if (!screens.md) {
@@ -180,7 +181,7 @@ export const HomeworkPage: React.FC = () => {
                 rowKey="id"
                 loading={loading}
                 locale={{ emptyText }}
-                pagination={getPaginationProps((allHomeworks as any)?.pagination?.total)}
+                pagination={getPaginationProps('pagination' in allHomeworks ? allHomeworks.pagination?.total : undefined)}
             />
         );
     };

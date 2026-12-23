@@ -27,10 +27,10 @@ export const EvaluationFeedbackListCard: React.FC<Props> = ({ evaluations }) => 
             Ý kiến đóng góp & Nhận xét
           </span>
           <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
-            <Segmented
+            <Segmented<'ALL' | 'TRAINER_TO_TRAINEE' | 'TRAINEE_TO_TRAINER'>
               size="small"
               value={feedbackFilter}
-              onChange={(val) => setFeedbackFilter(val as any)}
+              onChange={(val) => setFeedbackFilter(val)}
               className="text-xs"
               options={[
                 { label: 'Tất cả', value: 'ALL' },

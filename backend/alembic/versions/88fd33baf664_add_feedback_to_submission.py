@@ -9,7 +9,6 @@ Create Date: 2026-04-10 17:24:20.195981
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -29,7 +28,7 @@ def upgrade() -> None:
     op.add_column("homework_submissions", sa.Column("score", sa.Float(), nullable=True))
     op.add_column(
         "homework_submissions",
-        sa.Column("feedback", sqlmodel.sql.sqltypes.AutoString(), nullable=True),
+        sa.Column("feedback", sa.String(), nullable=True),
     )
     op.add_column(
         "homework_submissions", sa.Column("score_details", sa.JSON(), nullable=True)

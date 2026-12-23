@@ -1,177 +1,273 @@
-"""
-Dishka Provider for Duty Module.
-"""
+"""Dishka provider for the ``duty`` module (Tier 5)."""
+
+from __future__ import annotations
 
 from dishka import Provider, Scope, provide
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.duty.application.check_overdue_duties_use_case import (
-    CheckOverdueDutiesUseCase,
+from app.duty.application.commands import (
+    ApproveDutyCommandHandler,
+    CheckOverdueDutiesCommandHandler,
+    CreateDutyCommandHandler,
+    DeleteDutyCommandHandler,
+    RejectDutyCommandHandler,
+    RestoreDutyCommandHandler,
+    SubmitDutyEvidenceCommandHandler,
+    ToggleDutyScheduleCommandHandler,
+    UpdateDutyCommandHandler,
 )
-from app.duty.application.get_duties_use_case import GetDutiesUseCase
-from app.duty.application.manage_duty_use_case import (
-    DeleteDutyUseCase,
-    RestoreDutyUseCase,
-    UpdateDutyUseCase,
+from app.duty.application.event_handlers import (
+    OnDutyScheduledNotificationHandler,
+    OnMeetingScheduleUpdatedDutyHandler,
+    OnTraineeEnrolledDutyHandler,
 )
-from app.duty.application.review_duty_use_case import (
-    ApproveDutyUseCase,
-    RejectDutyUseCase,
+from app.duty.application.ports import (
+    DutyReadPort,
+    DutyRepositoryPort,
+    EvidenceStoragePort,
+    NotificationDedupPort,
 )
-from app.duty.application.submit_duty_evidence_use_case import (
-    SubmitDutyEvidenceUseCase,
+from app.duty.application.queries import (
+    GetActiveDutiesByMeetingQueryHandler,
+    GetDutyByIdQueryHandler,
+    GetMyDutiesQueryHandler,
+    ListDutiesQueryHandler,
 )
-from app.duty.application.toggle_duty_schedule_use_case import (
-    BatchCreateDutyUseCase,
-    ToggleDutyScheduleUseCase,
+from app.duty.contracts import DutyQueryPort
+from app.duty.infrastructure.query_port import SqlDutyQueryPort
+from app.duty.infrastructure.repository import AsyncDutyRepository
+from app.duty.infrastructure.storage import (
+    MinioEvidenceStorageAdapter,
+    SqlNotificationDedupAdapter,
 )
-from app.duty.infrastructure.repository import DutyRepository
-from app.duty.notification_handler import DutyNotificationHandler
-from app.meeting.infrastructure.repository import MeetingRepository
-from app.permission_request.infrastructure.repository import (
-    PermissionRequestRepository,
-)
-from app.shared.domain.event_bus import EventBus
+from app.meeting.contracts import MeetingQueryPort
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.shared.infrastructure.minio_service import MinioService
-from app.shared.infrastructure.notification.dispatcher import (
-    UnifiedNotificationDispatcher,
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
 )
-from app.team.infrastructure.repository import TeamRepository
-from app.user.infrastructure.repository import UserRepository
-from app.violation.application.create_violation_use_case import (
-    CreateViolationUseCase,
-)
+from app.team.contracts import TeamQueryPort
+from app.user.contracts import UserQueryPort
 
 
-class DutyModuleProvider(Provider):
-    scope = Scope.REQUEST
+class DutyProvider(Provider):
+    """Wires duty repositories, ports, storage and CQRS/event handlers."""
 
-    @provide
-    def get_duty_repo(self, session: Session) -> DutyRepository:
-        return DutyRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def duty_repository(self, session: AsyncSession) -> AsyncDutyRepository:
+        return AsyncDutyRepository(session)
 
-    @provide
-    def get_duties_use_case(
+    @provide(scope=Scope.REQUEST)
+    def duty_repository_port(
+        self, repository: AsyncDutyRepository
+    ) -> DutyRepositoryPort:
+        return repository
+
+    @provide(scope=Scope.REQUEST)
+    def duty_read_port(self, session: AsyncSession) -> DutyReadPort:
+        return AsyncDutyRepository(session)
+
+    @provide(scope=Scope.REQUEST)
+    def sql_duty_query_port(
+        self, session: AsyncSession, team_query: TeamQueryPort
+    ) -> SqlDutyQueryPort:
+        return SqlDutyQueryPort(session, team_query)
+
+    @provide(scope=Scope.REQUEST)
+    def duty_query_port(self, port: SqlDutyQueryPort) -> DutyQueryPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def evidence_storage(self, minio: MinioService) -> EvidenceStoragePort:
+        return MinioEvidenceStorageAdapter(minio)
+
+    @provide(scope=Scope.REQUEST)
+    def notification_dedup(
+        self, session: AsyncSession
+    ) -> NotificationDedupPort:
+        return SqlNotificationDedupAdapter(session)
+
+    @provide(scope=Scope.REQUEST)
+    def create_duty_handler(
         self,
-        duty_repo: DutyRepository,
-        team_repo: TeamRepository,
-        meeting_repo: MeetingRepository,
-    ) -> GetDutiesUseCase:
-        return GetDutiesUseCase(
-            repo=duty_repo,
-            team_repo=team_repo,
-            meeting_repo=meeting_repo,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> CreateDutyCommandHandler:
+        return CreateDutyCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_toggle_duty_schedule_use_case(
+    @provide(scope=Scope.REQUEST)
+    def update_duty_handler(
         self,
-        duty_repo: DutyRepository,
-        meeting_repo: MeetingRepository,
-        team_repo: TeamRepository,
-    ) -> ToggleDutyScheduleUseCase:
-        return ToggleDutyScheduleUseCase(
-            duty_repo=duty_repo,
-            meeting_repo=meeting_repo,
-            team_repo=team_repo,
-            event_bus=EventBus,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> UpdateDutyCommandHandler:
+        return UpdateDutyCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_batch_create_duty_use_case(
+    @provide(scope=Scope.REQUEST)
+    def delete_duty_handler(
+        self, duty_repo: DutyRepositoryPort, uow: AsyncUnitOfWork
+    ) -> DeleteDutyCommandHandler:
+        return DeleteDutyCommandHandler(duty_repo, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def restore_duty_handler(
         self,
-        duty_repo: DutyRepository,
-        team_repo: TeamRepository,
-    ) -> BatchCreateDutyUseCase:
-        return BatchCreateDutyUseCase(
-            duty_repo=duty_repo,
-            team_repo=team_repo,
-            event_bus=EventBus,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> RestoreDutyCommandHandler:
+        return RestoreDutyCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_update_duty_use_case(
+    @provide(scope=Scope.REQUEST)
+    def toggle_duty_schedule_handler(
         self,
-        duty_repo: DutyRepository,
-        team_repo: TeamRepository,
-    ) -> UpdateDutyUseCase:
-        return UpdateDutyUseCase(
-            duty_repo=duty_repo,
-            team_repo=team_repo,
-            event_bus=EventBus,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> ToggleDutyScheduleCommandHandler:
+        return ToggleDutyScheduleCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_delete_duty_use_case(
+    @provide(scope=Scope.REQUEST)
+    def submit_duty_evidence_handler(
         self,
-        duty_repo: DutyRepository,
-    ) -> DeleteDutyUseCase:
-        return DeleteDutyUseCase(duty_repo=duty_repo)
-
-    @provide
-    def get_restore_duty_use_case(
-        self,
-        duty_repo: DutyRepository,
-    ) -> RestoreDutyUseCase:
-        return RestoreDutyUseCase(duty_repo=duty_repo)
-
-    @provide
-    def get_submit_duty_evidence_use_case(
-        self,
-        duty_repo: DutyRepository,
-        team_repo: TeamRepository,
-        minio_service: MinioService,
-        meeting_repo: MeetingRepository,
-    ) -> SubmitDutyEvidenceUseCase:
-        return SubmitDutyEvidenceUseCase(
-            duty_repo=duty_repo,
-            team_repo=team_repo,
-            minio_service=minio_service,
-            meeting_repo=meeting_repo,
-            event_bus=EventBus,
+        duty_repo: DutyRepositoryPort,
+        storage: EvidenceStoragePort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> SubmitDutyEvidenceCommandHandler:
+        return SubmitDutyEvidenceCommandHandler(
+            duty_repo, storage, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_check_overdue_duties_use_case(
+    @provide(scope=Scope.REQUEST)
+    def approve_duty_handler(
         self,
-        duty_repo: DutyRepository,
-        meeting_repo: MeetingRepository,
-        team_repo: TeamRepository,
-        create_violation_use_case: CreateViolationUseCase,
-    ) -> CheckOverdueDutiesUseCase:
-        return CheckOverdueDutiesUseCase(
-            duty_repo=duty_repo,
-            meeting_repo=meeting_repo,
-            team_repo=team_repo,
-            create_violation_use_case=create_violation_use_case,
-            event_bus=EventBus,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> ApproveDutyCommandHandler:
+        return ApproveDutyCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
 
-    @provide
-    def get_approve_duty_use_case(
-        self, duty_repo: DutyRepository
-    ) -> ApproveDutyUseCase:
-        return ApproveDutyUseCase(duty_repo=duty_repo, event_bus=EventBus)
-
-    @provide
-    def get_reject_duty_use_case(self, duty_repo: DutyRepository) -> RejectDutyUseCase:
-        return RejectDutyUseCase(duty_repo=duty_repo, event_bus=EventBus)
-
-    @provide
-    def get_duty_notification_handler(
+    @provide(scope=Scope.REQUEST)
+    def reject_duty_handler(
         self,
-        dispatcher: UnifiedNotificationDispatcher,
-        user_repo: UserRepository,
-        team_repo: TeamRepository,
-        meeting_repo: MeetingRepository,
-        duty_repo: DutyRepository,
-        permission_repo: PermissionRequestRepository,
-    ) -> DutyNotificationHandler:
-        return DutyNotificationHandler(
-            dispatcher=dispatcher,
-            user_repo=user_repo,
-            team_repo=team_repo,
-            meeting_repo=meeting_repo,
-            duty_repo=duty_repo,
-            permission_repo=permission_repo,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> RejectDutyCommandHandler:
+        return RejectDutyCommandHandler(
+            duty_repo, uow, team_query, user_query, meeting_query
         )
+
+    @provide(scope=Scope.REQUEST)
+    def check_overdue_duties_handler(
+        self,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        team_query: TeamQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> CheckOverdueDutiesCommandHandler:
+        return CheckOverdueDutiesCommandHandler(
+            duty_repo, uow, team_query, meeting_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def list_duties_handler(
+        self,
+        read_port: DutyReadPort,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> ListDutiesQueryHandler:
+        return ListDutiesQueryHandler(
+            read_port, team_query, user_query, meeting_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def get_duty_by_id_handler(
+        self,
+        read_port: DutyReadPort,
+        team_query: TeamQueryPort,
+        user_query: UserQueryPort,
+        meeting_query: MeetingQueryPort,
+    ) -> GetDutyByIdQueryHandler:
+        return GetDutyByIdQueryHandler(
+            read_port, team_query, user_query, meeting_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def get_my_duties_handler(
+        self, query_port: DutyQueryPort
+    ) -> GetMyDutiesQueryHandler:
+        return GetMyDutiesQueryHandler(query_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_active_duties_by_meeting_handler(
+        self, query_port: DutyQueryPort
+    ) -> GetActiveDutiesByMeetingQueryHandler:
+        return GetActiveDutiesByMeetingQueryHandler(query_port)
+
+    @provide(scope=Scope.REQUEST)
+    def on_trainee_enrolled_duty_handler(
+        self,
+        duty_query: DutyQueryPort,
+        user_query: UserQueryPort,
+        dispatcher: AsyncNotificationDispatcher,
+        dedup: NotificationDedupPort,
+    ) -> OnTraineeEnrolledDutyHandler:
+        return OnTraineeEnrolledDutyHandler(
+            duty_query, user_query, dispatcher, dedup
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def on_meeting_schedule_updated_duty_handler(
+        self,
+        duty_repo: DutyRepositoryPort,
+        uow: AsyncUnitOfWork,
+        user_query: UserQueryPort,
+        dispatcher: AsyncNotificationDispatcher,
+        dedup: NotificationDedupPort,
+    ) -> OnMeetingScheduleUpdatedDutyHandler:
+        return OnMeetingScheduleUpdatedDutyHandler(
+            duty_repo, uow, user_query, dispatcher, dedup
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def on_duty_scheduled_notification_handler(
+        self,
+        user_query: UserQueryPort,
+        dispatcher: AsyncNotificationDispatcher,
+        dedup: NotificationDedupPort,
+    ) -> OnDutyScheduledNotificationHandler:
+        return OnDutyScheduledNotificationHandler(
+            user_query, dispatcher, dedup
+        )
+
+
+__all__ = ["DutyProvider"]

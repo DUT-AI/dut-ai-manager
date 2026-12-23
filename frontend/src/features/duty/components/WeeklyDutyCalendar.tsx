@@ -492,7 +492,7 @@ export const WeeklyDutyCalendar: React.FC<WeeklyDutyCalendarProps> = ({
                           if (totalChecklist > 0 && (checkedCount < totalChecklist || imageCount < totalChecklist)) {
                             onOpenDetailModal(item.duty_id!);
                           } else {
-                            onApproveDuty && onApproveDuty(item.duty_id!);
+                            onApproveDuty?.(item.duty_id!);
                           }
                         }}
                       >
@@ -585,7 +585,7 @@ export const WeeklyDutyCalendar: React.FC<WeeklyDutyCalendarProps> = ({
         startTime={randomModalState.startTime}
         endTime={randomModalState.endTime}
         onConfirm={async (payload) => {
-          await onToggleSchedule(payload.team_id, payload.duty_date, true, {
+          await onToggleSchedule(payload.team_ids, payload.duty_date, true, {
             meeting_id: payload.meeting_id,
             start_time: payload.start_time,
             end_time: payload.end_time,

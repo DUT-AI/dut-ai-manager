@@ -4,16 +4,25 @@ import {
     Typography,
     Space,
     Grid,
+    DatePicker,
+    Button,
+    Popconfirm,
+    notification,
 } from 'antd';
 import {
     BarChartOutlined,
     CalendarOutlined,
     CrownOutlined,
     LineChartOutlined,
+    SyncOutlined,
 } from '@ant-design/icons';
+import dayjs, { type Dayjs } from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 import { Agentation } from 'agentation';
 
+import { useAuth } from '@/features/auth';
+import { ReportPermission } from '@/features/rbac/types/rbac.types';
+import { reportService } from '@/features/academic-report/services/report.service';
 import ActivityParticipationPage from './ActivityParticipationPage';
 import ActivityTitlesPage from './ActivityTitlesPage';
 import ActivityTrendPage from './ActivityTrendPage';
@@ -40,9 +49,57 @@ const itemVariants: Variants = {
     },
 };
 
+const getErrorMessage = (error: unknown, fallback: string): string => {
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+        const res = (error as { response?: { data?: { message?: unknown } } }).response;
+        if (typeof res?.data?.message === 'string' && res.data.message) {
+            return res.data.message;
+        }
+    }
+    return fallback;
+};
+
 const ActivityReportPage = () => {
     const screens = useBreakpoint();
+    const { hasPermission } = useAuth();
+    const canRecalculate = hasPermission(ReportPermission.READ_ALL);
+
     const [activeTab, setActiveTab] = useState<'participation' | 'title' | 'trend'>('participation');
+    const [selectedDate, setSelectedDate] = useState<Dayjs>(() => dayjs());
+    const [recalculating, setRecalculating] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    const selectedMonth = selectedDate.month() + 1;
+    const selectedYear = selectedDate.year();
+    const monthLabel = selectedDate.format('MM/YYYY');
+
+    const handleRecalculate = async () => {
+        setRecalculating(true);
+        try {
+            const result = await reportService.recalculateMonthlyStats(selectedMonth, selectedYear);
+            const counts = result.title_counts || {};
+            notification.success({
+                message: `Đã thống kê & tính lại danh hiệu tháng ${monthLabel}`,
+                description: (
+                    <div className="text-xs space-y-1">
+                        <div>Đã cập nhật cho <strong>{result.processed_users}</strong> thành viên đang hoạt động:</div>
+                        <div>
+                            Tích cực: <strong>{counts['Tích cực'] ?? 0}</strong> · Bình thường: <strong>{counts['Bình thường'] ?? 0}</strong> · Hoạt động kém: <strong>{counts['Hoạt động kém'] ?? 0}</strong> · Chưa hoạt động: <strong>{counts['Chưa hoạt động'] ?? 0}</strong>
+                        </div>
+                    </div>
+                ),
+                duration: 5,
+            });
+            setRefreshKey((prev) => prev + 1);
+        } catch (error) {
+            notification.error({
+                message: 'Thống kê & tính lại danh hiệu thất bại',
+                description: getErrorMessage(error, 'Không thể tính lại thống kê tháng. Vui lòng thử lại.'),
+            });
+        } finally {
+            setRecalculating(false);
+        }
+    };
 
     return (
         <>
@@ -70,13 +127,44 @@ const ActivityReportPage = () => {
                             </Text>
                         </div>
                     </Space>
+
+                    <Space wrap className="w-full md:w-auto justify-start md:justify-end">
+                        <DatePicker
+                            picker="month"
+                            format="MM/YYYY"
+                            allowClear={false}
+                            value={selectedDate}
+                            onChange={(val) => {
+                                if (val) setSelectedDate(val);
+                            }}
+                            className="w-36"
+                        />
+                        {canRecalculate && (
+                            <Popconfirm
+                                title={`Thống kê & tính lại danh hiệu tháng ${monthLabel}?`}
+                                description="Hệ thống sẽ tổng hợp lại giờ sinh hoạt, điểm cộng, vi phạm và cập nhật danh hiệu cho toàn bộ thành viên."
+                                okText="Tính lại"
+                                cancelText="Hủy"
+                                onConfirm={handleRecalculate}
+                            >
+                                <Button
+                                    type="primary"
+                                    icon={<SyncOutlined spin={recalculating} />}
+                                    loading={recalculating}
+                                    className="bg-orange-500 hover:bg-orange-600 border-none shadow-sm font-medium"
+                                >
+                                    Thống kê & Tính lại danh hiệu
+                                </Button>
+                            </Popconfirm>
+                        )}
+                    </Space>
                 </motion.div>
 
                 {/* Tabs full-width with destroyInactiveTabPane */}
                 <motion.div variants={itemVariants} className="w-full">
                     <Tabs
                         activeKey={activeTab}
-                        onChange={(key) => setActiveTab(key as any)}
+                        onChange={(key) => setActiveTab(key as 'participation' | 'title' | 'trend')}
                         destroyInactiveTabPane={true}
                         size="large"
                         className="custom-report-tabs w-full"
@@ -94,7 +182,13 @@ const ActivityReportPage = () => {
                                         <span>Chi tiết</span>
                                     </Space>
                                 ),
-                                children: <ActivityParticipationPage />,
+                                children: (
+                                    <ActivityParticipationPage
+                                        month={selectedMonth}
+                                        year={selectedYear}
+                                        refreshKey={refreshKey}
+                                    />
+                                ),
                             },
                             {
                                 key: 'title',
@@ -104,7 +198,13 @@ const ActivityReportPage = () => {
                                         <span>Danh hiệu</span>
                                     </Space>
                                 ),
-                                children: <ActivityTitlesPage />,
+                                children: (
+                                    <ActivityTitlesPage
+                                        month={selectedMonth}
+                                        year={selectedYear}
+                                        refreshKey={refreshKey}
+                                    />
+                                ),
                             },
                             {
                                 key: 'trend',
@@ -114,7 +214,13 @@ const ActivityReportPage = () => {
                                         <span>Xu hướng hoạt động</span>
                                     </Space>
                                 ),
-                                children: <ActivityTrendPage />,
+                                children: (
+                                    <ActivityTrendPage
+                                        month={selectedMonth}
+                                        year={selectedYear}
+                                        refreshKey={refreshKey}
+                                    />
+                                ),
                             },
                         ]}
                     />

@@ -1,37 +1,40 @@
+"""Frozen billing schemas and DTOs."""
+
+from __future__ import annotations
+
 from datetime import UTC, date, datetime
-from typing import cast
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
-from app.billing.application.use_cases import QRGenerator
-from app.billing.domain.entity import Invoice as DomainInvoice
-from app.billing.domain.entity import InvoiceItemType, InvoiceStatus
+from app.billing.application.qr_generator import QRGenerator
+from app.billing.domain.entity import Invoice, InvoiceItemType, InvoiceStatus
 
 
-class InvoiceItemBase(BaseModel):
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class InvoiceItemCreate(_FrozenDto):
     item_type: InvoiceItemType
     reference_id: int | None = None
     amount: int = 0
     note: str | None = None
 
 
-class InvoiceTeamInfo(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class InvoiceItemDto(_FrozenDto):
+    id: int
+    item_type: InvoiceItemType
+    reference_id: int | None = None
+    amount: int = 0
+    note: str | None = None
 
+
+class InvoiceTeamInfoDto(_FrozenDto):
     id: int
     team_name: str
 
 
-class InvoiceItemCreate(InvoiceItemBase):
-    pass
-
-
-class InvoiceItemResponse(InvoiceItemBase):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-
-
-class InvoiceCreate(BaseModel):
+class InvoiceCreate(_FrozenDto):
     user_id: int | None = None
     user_ids: list[int] = Field(default_factory=list)
     fund_code: str = "DUT_AI"
@@ -41,7 +44,7 @@ class InvoiceCreate(BaseModel):
     description: str | None = None
 
 
-class InvoiceUpdate(BaseModel):
+class InvoiceUpdate(_FrozenDto):
     fund_code: str | None = None
     team_id: int | None = None
     items: list[InvoiceItemCreate]
@@ -49,18 +52,17 @@ class InvoiceUpdate(BaseModel):
     status: InvoiceStatus | None = None
 
 
-class InvoiceStatusUpdate(BaseModel):
+class InvoiceStatusUpdate(_FrozenDto):
     status: InvoiceStatus
 
 
-class InvoiceResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class InvoiceResponseDto(_FrozenDto):
     id: int
     user_id: int
     user_name: str | None = None
     fund_code: str = "DUT_AI"
     team_id: int | None = None
+    team_name: str | None = None
     amount: int
     status: InvoiceStatus
     description: str | None
@@ -70,25 +72,21 @@ class InvoiceResponse(BaseModel):
     billing_period: date
     created_at: datetime
     updated_at: datetime
-    items: list[InvoiceItemResponse] = []
-    team: InvoiceTeamInfo | None = None
-
-    # Virtual field
+    items: list[InvoiceItemDto] = Field(default_factory=list)
+    team: InvoiceTeamInfoDto | None = None
     qr_url: str = ""
 
     @classmethod
     def from_domain(
-        cls, invoice: DomainInvoice, team: InvoiceTeamInfo | None = None
-    ) -> "InvoiceResponse":
-        """Map domain Invoice to schema and generate QR URL."""
-        # Ensure ID and timestamps exist
+        cls,
+        invoice: Invoice,
+        team: InvoiceTeamInfoDto | None = None,
+    ) -> InvoiceResponseDto:
         if invoice.id is None:
             raise ValueError("Invoice must have an ID")
-
-        # Build items
         items = [
-            InvoiceItemResponse(
-                id=cast(int, item.id),
+            InvoiceItemDto(
+                id=item.id or 0,
                 item_type=item.item_type,
                 reference_id=item.reference_id,
                 amount=item.amount,
@@ -96,22 +94,18 @@ class InvoiceResponse(BaseModel):
             )
             for item in invoice.items
         ]
-
         effective_team = team
-        invoice_team_name = getattr(invoice, "team_name", None)
-        invoice_team_id = getattr(invoice, "team_id", None)
-        if effective_team is None and invoice_team_name and invoice_team_id:
-            effective_team = InvoiceTeamInfo(
-                id=invoice_team_id,
-                team_name=str(invoice_team_name),
+        if effective_team is None and invoice.team_name and invoice.team_id:
+            effective_team = InvoiceTeamInfoDto(
+                id=invoice.team_id, team_name=invoice.team_name
             )
-
-        response = cls(
+        return cls(
             id=invoice.id,
             user_id=invoice.user_id,
-            user_name=getattr(invoice, "user_name", None),
+            user_name=invoice.user_name,
             fund_code=invoice.fund_code,
-            team_id=invoice_team_id,
+            team_id=invoice.team_id,
+            team_name=invoice.team_name,
             amount=invoice.amount,
             status=invoice.status,
             description=invoice.description,
@@ -125,15 +119,9 @@ class InvoiceResponse(BaseModel):
             team=effective_team,
             qr_url=QRGenerator.get_url(invoice),
         )
-        return response
 
 
-class SePayWebhookPayload(BaseModel):
-    """
-    SePay Webhook Payload structure.
-    Based on SePay documentation.
-    """
-
+class SePayWebhookPayload(_FrozenDto):
     id: int = Field(validation_alias=AliasChoices("id", "transaction_id"))
     gateway: str
     transactionDate: str = Field(
@@ -143,7 +131,7 @@ class SePayWebhookPayload(BaseModel):
         validation_alias=AliasChoices("account_number", "accountNumber")
     )
     code: str | None = None
-    content: str  # This is the transfer description (where we find reference_code)
+    content: str
     transferType: str
     transferAmount: int = Field(
         validation_alias=AliasChoices("amount", "transferAmount")
@@ -152,13 +140,11 @@ class SePayWebhookPayload(BaseModel):
         default=0, validation_alias=AliasChoices("accumulator", "accumulated")
     )
     subAccount: str | None = None
-    referenceCode: str | None = (
-        None  # Reference code in webhook might be an ID or string
-    )
+    referenceCode: str | None = None
     description: str | None = None
 
 
-class MonthlyInvoiceItemPreview(BaseModel):
+class MonthlyInvoiceItemPreviewDto(_FrozenDto):
     user_id: int
     user_name: str
     violation_count: int
@@ -168,25 +154,47 @@ class MonthlyInvoiceItemPreview(BaseModel):
     description: str
 
 
-class MonthlyInvoicePreviewResponse(BaseModel):
+class MonthlyInvoicePreviewDto(_FrozenDto):
     month: int
     year: int
-    items: list[MonthlyInvoiceItemPreview]
+    items: list[MonthlyInvoiceItemPreviewDto]
 
 
-class MonthlyInvoiceCreate(BaseModel):
+class MonthlyInvoiceCreate(_FrozenDto):
     month: int
     year: int
     fund_code: str = "DUT_AI"
     team_id: int | None = None
-    user_ids: list[int] = []
+    user_ids: list[int] = Field(default_factory=list)
     violation_price: int = 20000
     fund_amount: int = 50000
-    extra_items: list[InvoiceItemCreate] = []
-    execute: bool = False  # If false, only return preview
+    extra_items: list[InvoiceItemCreate] = Field(default_factory=list)
+    execute: bool = False
 
 
-class BillingSummaryResponse(BaseModel):
+class MonthlyInvoiceGenerationResult(_FrozenDto):
+    preview: MonthlyInvoicePreviewDto
+    invoices: list[InvoiceResponseDto] = Field(default_factory=list)
+
+
+class BillingSummaryDto(_FrozenDto):
     total_amount: int = 0
     paid_amount: int = 0
     unpaid_amount: int = 0
+
+
+__all__ = [
+    "BillingSummaryDto",
+    "InvoiceCreate",
+    "InvoiceItemCreate",
+    "InvoiceItemDto",
+    "InvoiceResponseDto",
+    "InvoiceStatusUpdate",
+    "InvoiceTeamInfoDto",
+    "InvoiceUpdate",
+    "MonthlyInvoiceCreate",
+    "MonthlyInvoiceGenerationResult",
+    "MonthlyInvoiceItemPreviewDto",
+    "MonthlyInvoicePreviewDto",
+    "SePayWebhookPayload",
+]

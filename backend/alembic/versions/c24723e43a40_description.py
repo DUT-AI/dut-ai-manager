@@ -9,7 +9,6 @@ Create Date: 2026-01-07 20:24:48.902669
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -30,7 +29,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("points", sa.Integer(), nullable=False),
         sa.Column(
-            "reason", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=False
+            "reason", sa.String(length=500), nullable=False
         ),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),
@@ -56,7 +55,7 @@ def upgrade() -> None:
             sa.Enum("ABSENCE", "POSTPONE", "LATE", "OTHER", name="requestcategory"),
             nullable=False,
         ),
-        sa.Column("note", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=False),
+        sa.Column("note", sa.String(length=500), nullable=False),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("start_time", sa.Time(), nullable=False),
         sa.Column("end_time", sa.Time(), nullable=False),
@@ -85,7 +84,7 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column(
-            "reason", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=False
+            "reason", sa.String(length=500), nullable=False
         ),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),

@@ -1,35 +1,61 @@
-from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter, status
+"""Thin FastAPI router for the ``rbac`` module."""
 
-from app.core.deps import CurrentUser, hasPermission
-from app.core.permissions import RolePermission as CoreRolePermission
+from __future__ import annotations
+
+from typing import Annotated
+
+from dishka.integrations.fastapi import FromDishka, inject
+from fastapi import APIRouter, Depends
+
+from app.core.deps import CurrentUser, PermissionChecker
+from app.core.permissions import RolePermission
+from app.rbac.application.commands import (
+    AssignPermissionToRoleCommandHandler,
+    CreateRoleApiKeyCommandHandler,
+    CreateRoleCommandHandler,
+    DeleteRoleCommandHandler,
+    RemovePermissionFromRoleCommandHandler,
+    RevokeRoleApiKeyCommandHandler,
+    SetRolePermissionsCommandHandler,
+    SetUserRolesCommandHandler,
+    UpdateRoleCommandHandler,
+)
 from app.rbac.application.dtos import (
-    PermissionCreate,
     PermissionResponse,
-    PermissionUpdate,
     RoleApiKeyCreate,
     RoleApiKeyResponse,
     RoleApiKeySecret,
     RoleCreate,
+    RolePermissionsUpdate,
     RoleResponse,
     RoleUpdate,
+    UserRolesResponse,
+    UserRolesUpdate,
 )
-from app.rbac.application.use_cases import RoleApiKeyUseCases, RoleUseCases
+from app.rbac.application.queries import (
+    GetRoleByIdQueryHandler,
+    GetUserRolesQueryHandler,
+    ListPermissionsQueryHandler,
+    ListRoleApiKeysQueryHandler,
+    ListRolesQueryHandler,
+)
 from app.shared.application.response import ApiResponse
 
-# Combined router — prefix khớp frontend: /api/v1/rbac/...
 router = APIRouter(prefix="/rbac", tags=["rbac"])
 
+RequireRoleRead = Annotated[CurrentUser, Depends(PermissionChecker(RolePermission.READ))]
+RequireRoleCreate = Annotated[CurrentUser, Depends(PermissionChecker(RolePermission.CREATE))]
+RequireRoleUpdate = Annotated[CurrentUser, Depends(PermissionChecker(RolePermission.UPDATE))]
+RequireRoleDelete = Annotated[CurrentUser, Depends(PermissionChecker(RolePermission.DELETE))]
 
-# --- Role Endpoints ---
+
 @router.get("/roles", response_model=ApiResponse[list[RoleResponse]])
 @inject
-async def get_roles(
-    use_cases: FromDishka[RoleUseCases],
-    _current_user: CurrentUser,
+async def list_roles(
+    handler: FromDishka[ListRolesQueryHandler],
+    _: RequireRoleRead,
 ):
-    """Retrieve all roles (accessible by all authenticated users)"""
-    roles = use_cases.get_all_roles()
+    roles = await handler.execute()
     return ApiResponse.success(data=roles, message="Roles retrieved successfully")
 
 
@@ -37,221 +63,149 @@ async def get_roles(
 @inject
 async def get_role_by_id(
     role_id: int,
-    use_cases: FromDishka[RoleUseCases],
-    _current_user: CurrentUser,
+    handler: FromDishka[GetRoleByIdQueryHandler],
+    _: RequireRoleRead,
 ):
-    """Retrieve a specific role with permissions."""
-    role = use_cases.get_role(role_id)
-    if not role:
-        return ApiResponse.error(
-            message="Role not found", status_code=status.HTTP_404_NOT_FOUND
-        )
+    role = await handler.execute(role_id)
     return ApiResponse.success(data=role, message="Role retrieved successfully")
 
 
-@router.post(
-    "/roles",
-    response_model=ApiResponse[RoleResponse],
-    dependencies=[hasPermission(CoreRolePermission.CREATE)],
-)
+@router.post("/roles", response_model=ApiResponse[RoleResponse])
 @inject
 async def create_role(
-    role_data: RoleCreate,
-    use_cases: FromDishka[RoleUseCases],
+    data: RoleCreate,
+    handler: FromDishka[CreateRoleCommandHandler],
+    _: RequireRoleCreate,
 ):
-    """Create a new role (Admin only)"""
-    role = use_cases.create_role(role_data)
+    role = await handler.execute(data)
     return ApiResponse.created(data=role, message="Role created successfully")
 
 
-@router.put(
-    "/roles/{role_id}",
-    response_model=ApiResponse[RoleResponse],
-    dependencies=[hasPermission(CoreRolePermission.UPDATE)],
-)
+@router.put("/roles/{role_id}", response_model=ApiResponse[RoleResponse])
 @inject
 async def update_role(
     role_id: int,
-    role_data: RoleUpdate,
-    use_cases: FromDishka[RoleUseCases],
+    data: RoleUpdate,
+    handler: FromDishka[UpdateRoleCommandHandler],
+    _: RequireRoleUpdate,
 ):
-    """Update a role (Admin only)"""
-    role = use_cases.update_role(role_id, role_data)
-    if not role:
-        return ApiResponse.error(message="Role not found")
+    role = await handler.execute(role_id, data)
     return ApiResponse.success(data=role, message="Role updated successfully")
 
 
-@router.delete(
-    "/roles/{role_id}",
-    response_model=ApiResponse[None],
-    dependencies=[hasPermission(CoreRolePermission.DELETE)],
-)
+@router.delete("/roles/{role_id}", response_model=ApiResponse[bool])
 @inject
 async def delete_role(
     role_id: int,
-    use_cases: FromDishka[RoleUseCases],
+    handler: FromDishka[DeleteRoleCommandHandler],
+    _: RequireRoleDelete,
 ):
-    """Delete a role (Admin only)"""
-    success = use_cases.delete_role(role_id)
-    if not success:
-        return ApiResponse.error(message="Role not found")
-    return ApiResponse.success(message="Role deleted successfully")
+    deleted = await handler.execute(role_id)
+    return ApiResponse.success(data=deleted, message="Role deleted successfully")
 
 
-# --- Permission Endpoints ---
 @router.get("/permissions", response_model=ApiResponse[list[PermissionResponse]])
 @inject
-async def get_permissions(
-    use_cases: FromDishka[RoleUseCases],
-    _current_user: CurrentUser,
+async def list_permissions(
+    handler: FromDishka[ListPermissionsQueryHandler],
+    _: RequireRoleRead,
 ):
-    """Retrieve all permissions (accessible by all authenticated users)"""
-    perms = use_cases.get_all_permissions()
-    return ApiResponse.success(data=perms, message="Permissions retrieved successfully")
+    permissions = await handler.execute()
+    return ApiResponse.success(
+        data=permissions, message="Permissions retrieved successfully"
+    )
 
 
-@router.post(
-    "/permissions",
-    response_model=ApiResponse[PermissionResponse],
-    dependencies=[hasPermission(CoreRolePermission.CREATE)],
-)
+@router.put("/roles/{role_id}/permissions", response_model=ApiResponse[RoleResponse])
 @inject
-async def create_permission(
-    perm_data: PermissionCreate,
-    use_cases: FromDishka[RoleUseCases],
-):
-    """Create a new permission (Admin only)"""
-    perm = use_cases.create_permission(perm_data)
-    return ApiResponse.created(data=perm, message="Permission created successfully")
-
-
-@router.put(
-    "/permissions/{perm_id}",
-    response_model=ApiResponse[PermissionResponse],
-    dependencies=[hasPermission(CoreRolePermission.UPDATE)],
-)
-@inject
-async def update_permission(
-    perm_id: int,
-    perm_data: PermissionUpdate,
-    use_cases: FromDishka[RoleUseCases],
-):
-    """Update a permission (Admin only)"""
-    perm = use_cases.update_permission(perm_id, perm_data)
-    if not perm:
-        return ApiResponse.error(message="Permission not found")
-    return ApiResponse.success(data=perm, message="Permission updated successfully")
-
-
-@router.delete(
-    "/permissions/{perm_id}",
-    response_model=ApiResponse[None],
-    dependencies=[
-        hasPermission(CoreRolePermission.UPDATE)
-    ],  # Note: Keeping the original decorator requirement
-)
-@inject
-async def delete_permission(
-    perm_id: int,
-    use_cases: FromDishka[RoleUseCases],
-):
-    """Delete a permission (Admin only)"""
-    success = use_cases.delete_permission(perm_id)
-    if not success:
-        return ApiResponse.error(message="Permission not found")
-    return ApiResponse.success(message="Permission deleted successfully")
-
-
-# --- Role-Permission Link Endpoints ---
-@router.post(
-    "/roles/{role_id}/permissions/{perm_id}",
-    response_model=ApiResponse[None],
-    dependencies=[hasPermission(CoreRolePermission.UPDATE)],
-)
-@inject
-async def add_permission_to_role(
+async def set_role_permissions(
     role_id: int,
-    perm_id: int,
-    use_cases: FromDishka[RoleUseCases],
+    data: RolePermissionsUpdate,
+    handler: FromDishka[SetRolePermissionsCommandHandler],
+    _: RequireRoleUpdate,
 ):
-    """Assign a permission to a role (Admin only)"""
-    success, message = use_cases.add_permission_to_role(role_id, perm_id)
-    if not success:
-        return ApiResponse.error(
-            message=message, status_code=status.HTTP_400_BAD_REQUEST
-        )
-    return ApiResponse.success(message=message)
+    role = await handler.execute(role_id, data)
+    return ApiResponse.success(
+        data=role, message="Role permissions updated successfully"
+    )
 
 
-@router.delete(
-    "/roles/{role_id}/permissions/{perm_id}",
-    response_model=ApiResponse[None],
-    dependencies=[hasPermission(CoreRolePermission.UPDATE)],
-)
+@router.post("/roles/{role_id}/permissions/{permission_id}", response_model=ApiResponse[bool])
+@inject
+async def assign_permission_to_role(
+    role_id: int,
+    permission_id: int,
+    handler: FromDishka[AssignPermissionToRoleCommandHandler],
+    _: RequireRoleUpdate,
+):
+    result = await handler.execute(role_id, permission_id)
+    return ApiResponse.success(data=result, message="Permission assigned successfully")
+
+
+@router.delete("/roles/{role_id}/permissions/{permission_id}", response_model=ApiResponse[bool])
 @inject
 async def remove_permission_from_role(
     role_id: int,
-    perm_id: int,
-    use_cases: FromDishka[RoleUseCases],
+    permission_id: int,
+    handler: FromDishka[RemovePermissionFromRoleCommandHandler],
+    _: RequireRoleUpdate,
 ):
-    """Remove a permission from a role (Admin only)"""
-    success, message = use_cases.remove_permission_from_role(role_id, perm_id)
-    if not success:
-        return ApiResponse.error(
-            message=message, status_code=status.HTTP_400_BAD_REQUEST
-        )
-    return ApiResponse.success(message=message)
+    result = await handler.execute(role_id, permission_id)
+    return ApiResponse.success(data=result, message="Permission removed successfully")
 
 
-# --- API Key Endpoints ---
-@router.post(
-    "/api-keys",
-    response_model=ApiResponse[RoleApiKeySecret],
-    dependencies=[hasPermission(CoreRolePermission.CREATE)],
-)
+@router.get("/users/{user_id}/roles", response_model=ApiResponse[UserRolesResponse])
+@inject
+async def get_user_roles(
+    user_id: int,
+    handler: FromDishka[GetUserRolesQueryHandler],
+    _: RequireRoleRead,
+):
+    roles = await handler.execute(user_id)
+    return ApiResponse.success(data=roles, message="User roles retrieved successfully")
+
+
+@router.put("/users/{user_id}/roles", response_model=ApiResponse[bool])
+@inject
+async def set_user_roles(
+    user_id: int,
+    data: UserRolesUpdate,
+    handler: FromDishka[SetUserRolesCommandHandler],
+    _: RequireRoleUpdate,
+):
+    result = await handler.execute(user_id, data.role_ids)
+    return ApiResponse.success(data=result, message="User roles updated successfully")
+
+
+@router.post("/roles/{role_id}/api-keys", response_model=ApiResponse[RoleApiKeySecret])
 @inject
 async def create_api_key(
-    data: RoleApiKeyCreate,
-    use_cases: FromDishka[RoleApiKeyUseCases],
-):
-    """Create a new API Key for a Role (Admin only)"""
-    result, message = use_cases.create_api_key(data)
-    if not result:
-        return ApiResponse.error(
-            message=message, status_code=status.HTTP_400_BAD_REQUEST
-        )
-
-    return ApiResponse.created(data=result, message="API Key created successfully")
-
-
-@router.get(
-    "/api-keys/role/{role_id}",
-    response_model=ApiResponse[list[RoleApiKeyResponse]],
-    dependencies=[hasPermission(CoreRolePermission.UPDATE)],
-)
-@inject
-async def get_role_api_keys(
     role_id: int,
-    use_cases: FromDishka[RoleApiKeyUseCases],
+    data: RoleApiKeyCreate,
+    handler: FromDishka[CreateRoleApiKeyCommandHandler],
+    _: RequireRoleCreate,
 ):
-    """Get all API Keys for a specific Role (Admin only)"""
-    keys = use_cases.get_by_role(role_id)
+    key = await handler.execute(data, role_id=role_id)
+    return ApiResponse.created(data=key, message="API Key created successfully")
+
+
+@router.get("/roles/{role_id}/api-keys", response_model=ApiResponse[list[RoleApiKeyResponse]])
+@inject
+async def list_role_api_keys(
+    role_id: int,
+    handler: FromDishka[ListRoleApiKeysQueryHandler],
+    _: RequireRoleUpdate,
+):
+    keys = await handler.execute(role_id)
     return ApiResponse.success(data=keys, message="API Keys retrieved successfully")
 
 
-@router.delete(
-    "/api-keys/{key_id}",
-    response_model=ApiResponse[None],
-    dependencies=[hasPermission(CoreRolePermission.DELETE)],
-)
+@router.delete("/api-keys/{api_key_id}", response_model=ApiResponse[bool])
 @inject
 async def revoke_api_key(
-    key_id: int,
-    use_cases: FromDishka[RoleApiKeyUseCases],
+    api_key_id: int,
+    handler: FromDishka[RevokeRoleApiKeyCommandHandler],
+    _: RequireRoleDelete,
 ):
-    """Revoke (delete) an API Key"""
-    success, message = use_cases.revoke_api_key(key_id)
-    if not success:
-        return ApiResponse.error(message=message)
-    return ApiResponse.success(message=message)
+    revoked = await handler.execute(api_key_id)
+    return ApiResponse.success(data=revoked, message="API Key revoked successfully")

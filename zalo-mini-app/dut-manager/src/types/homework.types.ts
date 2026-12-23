@@ -51,7 +51,6 @@ export const homeworkSchema = z.object({
   updated_at: z.string(),
   created_by: z.number().optional(),
   submission_count: z.number().optional(),
-  file_url: z.string().optional(),
   submissions: z.array(homeworkSubmissionSchema).optional(),
 });
 export type Homework = z.infer<typeof homeworkSchema>;

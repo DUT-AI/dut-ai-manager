@@ -1,7 +1,12 @@
+"""In-memory implementation of ``HomeworkSubmissionRepositoryPort`` for tests."""
+
+from __future__ import annotations
+
 from datetime import datetime
 
-from app.homework.domain.entity import HomeworkSubmission, SubmissionType
 from app.homework.domain.ports import HomeworkSubmissionRepositoryPort
+from app.homework.domain.submission import HomeworkSubmission
+from app.homework.domain.submission_type import SubmissionType
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,
@@ -9,42 +14,28 @@ from app.homework.domain.value_objects import (
 
 
 class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
-    """Cài đặt In-Memory của HomeworkSubmissionRepositoryPort phục vụ kiểm thử nhanh và độc lập."""
-
     def __init__(
         self, initial_submissions: list[HomeworkSubmission] | None = None
     ) -> None:
         self._submissions: list[HomeworkSubmission] = []
         self._next_id: int = 1
         if initial_submissions:
-            self.add_submissions(initial_submissions)
+            for submission in initial_submissions:
+                self._add_sync(submission)
 
-    def add_submission(self, submission: HomeworkSubmission) -> HomeworkSubmission:
+    def _add_sync(self, submission: HomeworkSubmission) -> HomeworkSubmission:
         if submission.id is None:
             submission = submission.model_copy(update={"id": self._next_id})
             self._next_id += 1
         self._submissions.append(submission)
         return submission
 
-    def add(self, submission: HomeworkSubmission) -> HomeworkSubmission:
-        """Alias cho add_submission phục vụ test fixtures ngắn gọn."""
-        return self.add_submission(submission)
+    async def add_submission(
+        self, submission: HomeworkSubmission
+    ) -> HomeworkSubmission:
+        return self._add_sync(submission)
 
-    def add_submissions(
-        self, submissions: list[HomeworkSubmission]
-    ) -> list[HomeworkSubmission]:
-        """Thêm hàng loạt bài nộp phục vụ seeding test data."""
-        return [self.add_submission(s) for s in submissions]
-
-    def clear(self) -> None:
-        """Xóa toàn bộ bài nộp trong RAM."""
-        self._submissions.clear()
-        self._next_id = 1
-
-    def count(self) -> int:
-        return len(self._submissions)
-
-    def update_submission(
+    async def update_submission(
         self,
         submission: HomeworkSubmission,
         submitted_at: datetime | None = None,
@@ -59,13 +50,17 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
         updated = submission.model_copy(
             update={
                 "submitted_at": (
-                    submitted_at if submitted_at is not None else submission.submitted_at
+                    submitted_at
+                    if submitted_at is not None
+                    else submission.submitted_at
                 ),
                 "is_passed": (
                     is_passed if is_passed is not None else submission.is_passed
                 ),
                 "exercise_id": (
-                    exercise_id if exercise_id is not None else submission.exercise_id
+                    exercise_id
+                    if exercise_id is not None
+                    else submission.exercise_id
                 ),
                 "external_submission_id": (
                     external_submission_id
@@ -92,7 +87,7 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
                 break
         return updated
 
-    def get_submissions_by_user(
+    async def get_submissions_by_user(
         self, homework_id: int, user_id: int
     ) -> list[HomeworkSubmission]:
         items = [
@@ -103,7 +98,16 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
         items.sort(key=lambda x: x.submitted_at, reverse=True)
         return items
 
-    def get_user_submissions_for_homeworks(
+    async def get_submissions_for_user(
+        self, user_id: int, homework_id: int | None = None
+    ) -> list[HomeworkSubmission]:
+        items = [s for s in self._submissions if s.user_id == user_id]
+        if homework_id is not None:
+            items = [s for s in items if s.homework_id == homework_id]
+        items.sort(key=lambda x: x.submitted_at, reverse=True)
+        return items
+
+    async def get_user_submissions_for_homeworks(
         self, homework_ids: list[int], user_id: int
     ) -> list[HomeworkSubmission]:
         hw_set = set(homework_ids)
@@ -115,17 +119,17 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
         items.sort(key=lambda x: x.submitted_at, reverse=True)
         return items
 
-    def get_all_submissions(self) -> list[HomeworkSubmission]:
+    async def get_all_submissions(self) -> list[HomeworkSubmission]:
         return list(self._submissions)
 
-    def get_submissions_by_homework(
+    async def get_submissions_by_homework(
         self, homework_id: int
     ) -> list[HomeworkSubmission]:
         items = [s for s in self._submissions if s.homework_id == homework_id]
         items.sort(key=lambda x: x.submitted_at, reverse=True)
         return items
 
-    def find_submission_match(
+    async def find_submission_match(
         self,
         homework_id: int,
         user_id: int,
@@ -145,7 +149,6 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
                 ):
                     return s
             return None
-
         if submitted_at:
             for s in reversed(self._submissions):
                 if (
@@ -161,5 +164,7 @@ class InMemoryHomeworkSubmissionRepository(HomeworkSubmissionRepositoryPort):
                     ):
                         continue
                     return s
-
         return None
+
+
+__all__ = ["InMemoryHomeworkSubmissionRepository"]

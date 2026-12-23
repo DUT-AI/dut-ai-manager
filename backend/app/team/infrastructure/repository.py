@@ -1,125 +1,68 @@
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+"""Async write repository for the ``team`` aggregate."""
 
-from app.team.domain.entity import Team as TeamEntity
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.team.application.ports import TeamRepositoryPort
+from app.team.domain.entity import Team
 from app.team.infrastructure.model import TeamMemberModel, TeamModel
 
 
-class TeamRepository:
-    def __init__(self, session: Session):
-        self.session = session
+class AsyncTeamRepository(TeamRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def get_all_with_members(self, skip: int = 0, limit: int = 100) -> list[TeamEntity]:
-        statement = (
-            select(TeamModel)
-            .options(
-                selectinload(TeamModel.team_members).joinedload(TeamMemberModel.user)
-            )
-            .order_by(TeamModel.id.desc())
-            .offset(skip)
-            .limit(limit)
-        )
-        models = self.session.scalars(statement).all()
-        return [model.to_entity() for model in models]
-
-    def get_paged(
-        self, page: int = 1, page_size: int = 20
-    ) -> tuple[list[TeamEntity], int]:
-        from sqlalchemy import func
-
-        count_stmt = select(func.count(TeamModel.id))
-        total = self.session.scalar(count_stmt) or 0
-
-        offset = (page - 1) * page_size
-        statement = (
-            select(TeamModel)
-            .options(
-                selectinload(TeamModel.team_members).joinedload(TeamMemberModel.user)
-            )
-            .order_by(TeamModel.id.desc())
-            .offset(offset)
-            .limit(page_size)
-        )
-        models = self.session.scalars(statement).all()
-        return [model.to_entity() for model in models], total
-
-    def get_by_id_with_members(self, team_id: int) -> TeamEntity | None:
-        statement = (
-            select(TeamModel)
-            .where(
-                TeamModel.id == team_id,
-            )
-            .options(
-                selectinload(TeamModel.team_members).joinedload(TeamMemberModel.user)
-            )
-        )
-        model = self.session.scalars(statement).first()
-        return model.to_entity() if model else None
-
-    def get_by_name(self, team_name: str) -> TeamModel | None:
-        statement = select(TeamModel).where(TeamModel.team_name == team_name)
-        return self.session.scalars(statement).first()
-
-    def get_by_id(self, team_id: int) -> TeamEntity | None:
-        statement = select(TeamModel).where(
-            TeamModel.id == team_id
-        )
-        model = self.session.scalars(statement).first()
-        return model.to_entity() if model else None
-
-    def create(self, team: TeamEntity) -> TeamEntity:
+    async def add(self, team: Team) -> Team:
         model = TeamModel.from_entity(team)
-        self.session.add(model)
-        self.session.flush()
-        return model.to_entity()
+        self._session.add(model)
+        await self._session.flush()
+        team.id = model.id
+        team.created_at = model.created_at
+        team.updated_at = model.updated_at
+        for user_id in sorted(team.member_ids):
+            self._session.add(TeamMemberModel(team_id=model.id, user_id=user_id))
+        await self._session.flush()
+        return team
 
-    def update(self, team: TeamEntity) -> None:
-        statement = select(TeamModel).where(TeamModel.id == team.id)
-        model = self.session.scalars(statement).first()
-        if model:
-            model.team_name = team.team_name
-            self.session.add(model)
+    async def update(self, team: Team) -> Team:
+        if team.id is None:
+            return team
+        model = await self._session.get(TeamModel, team.id)
+        if model is None:
+            return team
+        model.team_name = team.team_name
+        desired_ids = set(team.member_ids)
+        existing = {member.user_id: member for member in model.team_members}
+        for user_id, member in existing.items():
+            if user_id not in desired_ids:
+                model.team_members.remove(member)
+        for user_id in sorted(desired_ids - set(existing)):
+            model.team_members.append(TeamMemberModel(user_id=user_id))
+        await self._session.flush()
+        team.updated_at = model.updated_at
+        return team
 
-    def delete(self, team_id: int) -> bool:
-        statement = select(TeamModel).where(TeamModel.id == team_id)
-        model = self.session.scalars(statement).first()
-        if model:
-            # Xóa cứng tất cả team_members liên quan
-            member_statement = select(TeamMemberModel).where(
-                TeamMemberModel.team_id == team_id
+    async def delete(self, team_id: int) -> bool:
+        model = await self._session.get(TeamModel, team_id)
+        if model is None:
+            return False
+        await self._session.delete(model)
+        await self._session.flush()
+        return True
+
+    async def get_by_id(self, team_id: int) -> Team | None:
+        model = await self._session.get(TeamModel, team_id)
+        return model.to_entity() if model is not None else None
+
+    async def get_by_name(self, team_name: str) -> Team | None:
+        model = (
+            await self._session.scalars(
+                select(TeamModel).where(TeamModel.team_name == team_name)
             )
-            members = self.session.scalars(member_statement).all()
-            for m in members:
-                self.session.delete(m)
+        ).first()
+        return model.to_entity() if model is not None else None
 
-            # Xóa cứng team
-            self.session.delete(model)
-            self.session.flush()
-            return True
-        return False
 
-    def sync_members(self, team_id: int, user_ids: list[int]):
-        statement = select(TeamMemberModel).where(TeamMemberModel.team_id == team_id)
-        existing_members = self.session.scalars(statement).all()
-        existing_map = {m.user_id: m for m in existing_members}
-
-        for uid in user_ids:
-            if uid not in existing_map:
-                member = TeamMemberModel(team_id=team_id, user_id=uid)
-                self.session.add(member)
-
-        for uid, member in existing_map.items():
-            if uid not in user_ids:
-                self.session.delete(member)
-
-    def get_team_ids_by_user(self, user_id: int) -> list[int]:
-        statement = select(TeamMemberModel.team_id).where(
-            TeamMemberModel.user_id == user_id,
-        )
-        return list(self.session.scalars(statement).all())
-
-    def get_user_ids_by_teams(self, team_ids: list[int]) -> list[int]:
-        statement = select(TeamMemberModel.user_id).where(
-            TeamMemberModel.team_id.in_(team_ids),
-        )
-        return list(set(self.session.scalars(statement).all()))
+__all__ = ["AsyncTeamRepository"]

@@ -1,152 +1,152 @@
-from datetime import UTC, datetime
+"""POSTPONE strategy using HomeworkQueryPort and HomeworkDeadlinePort."""
 
-from fastapi import HTTPException
+from __future__ import annotations
 
-from app.homework.domain.entity import Homework
-from app.homework.domain.ports import (
-    HomeworkAssigneeRepositoryPort,
-    HomeworkExerciseRepositoryPort,
-    HomeworkRepositoryPort,
-    HomeworkSubmissionRepositoryPort,
-)
+from datetime import datetime
+
+from app.core.principal import AuthPrincipal
+from app.homework.contracts import HomeworkDeadlinePort, HomeworkQueryPort
 from app.permission_request.application.strategies.base import PermissionStrategy
 from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.payloads import PostponePayload
-from app.permission_request.domain.value_objects import RequestCategory
+from app.permission_request.domain.value_objects import PermissionCategory
 from app.shared.domain.datetime_types import ensure_utc
+from app.shared.domain.exceptions import (
+    BusinessRuleViolationError,
+    EntityNotFoundError,
+    ValidationDomainError,
+)
+
+_MAX_POSTPONE_SECONDS = 4 * 24 * 3600
 
 
-class PostponeStrategy(PermissionStrategy[PostponePayload]):
-    """Chiến lược xử lý đơn xin hoãn nộp bài tập (POSTPONE)."""
+class PostponeStrategy(PermissionStrategy):
+    """Validate and sync per-assignee homework deadline extensions."""
 
     def __init__(
         self,
-        homework_repo: HomeworkRepositoryPort,
-        homework_assignee_repo: HomeworkAssigneeRepositoryPort,
-        homework_submission_repo: HomeworkSubmissionRepositoryPort,
-        homework_exercise_repo: HomeworkExerciseRepositoryPort,
-    ):
-        self.homework_repo = homework_repo
-        self.homework_assignee_repo = homework_assignee_repo
-        self.homework_submission_repo = homework_submission_repo
-        self.homework_exercise_repo = homework_exercise_repo
+        homework_query: HomeworkQueryPort,
+        homework_deadline: HomeworkDeadlinePort,
+    ) -> None:
+        self._homework_query = homework_query
+        self._homework_deadline = homework_deadline
 
     @property
-    def category(self) -> RequestCategory:
-        return RequestCategory.POSTPONE
+    def category(self) -> PermissionCategory:
+        return PermissionCategory.POSTPONE
 
-    def validate(self, request: PermissionRequest[PostponePayload]) -> None:
-        homework_id = request.payload.homework_id
-        extended_deadline = (
-            ensure_utc(request.payload.start_time)
-            if request.payload.start_time
-            else None
-        )
-
-        if not homework_id:
-            raise HTTPException(
-                status_code=400, detail="Vui lòng chọn bài tập cần hoãn"
-            )
-        if not extended_deadline:
-            raise HTTPException(
-                status_code=400, detail="Vui lòng chọn thời gian gia hạn mới"
-            )
-
-        now_utc = datetime.now(UTC)
-        if extended_deadline <= now_utc:
-            raise HTTPException(
-                status_code=400,
-                detail="Thời gian gia hạn mới phải ở tương lai",
-            )
-
-        homework = self.homework_repo.get_by_id(homework_id)
-        if not homework:
-            raise HTTPException(status_code=404, detail="Không tìm thấy bài tập")
-
-        uid = request.created_by
-        if uid:
-            self._validate_assignee_postpone(
-                homework, homework_id, uid, now_utc, extended_deadline
-            )
-
-    def _validate_assignee_postpone(
+    async def validate(
         self,
-        homework: Homework,
-        homework_id: int,
-        uid: int,
-        now_utc: datetime,
-        extended_deadline: datetime,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
+        now: datetime,
     ) -> None:
-        current_deadline = self.homework_assignee_repo.get_user_deadline(
-            homework_id, uid
-        )
-        if not current_deadline:
-            raise HTTPException(
-                status_code=400,
-                detail="Bạn không được phân công bài tập này",
+        match request.payload:
+            case PostponePayload(homework_id=homework_id, start_time=extended_deadline):
+                pass
+            case _:
+                raise ValidationDomainError("Đơn POSTPONE phải dùng PostponePayload")
+
+        now_utc = ensure_utc(now)
+        extended = ensure_utc(extended_deadline)
+        if extended <= now_utc:
+            raise BusinessRuleViolationError(
+                "Thời gian gia hạn mới phải ở tương lai",
+                details={"homework_id": homework_id},
             )
 
-        current_deadline_utc = ensure_utc(current_deadline)
-        if current_deadline_utc <= now_utc:
-            raise HTTPException(
-                status_code=400,
-                detail="Bài tập đã quá hạn, không thể tạo đơn xin hoãn",
+        homework = await self._homework_query.get_homework_for_user(
+            homework_id, request.created_by
+        )
+        if homework is None:
+            raise EntityNotFoundError(
+                "Không tìm thấy bài tập hoặc học viên được giao bài tập",
+                details={"homework_id": homework_id, "user_id": request.created_by},
+            )
+        if homework.assignee_deadline is None:
+            raise BusinessRuleViolationError(
+                "Bạn không được phân công bài tập này",
+                details={"homework_id": homework_id, "user_id": request.created_by},
+            )
+        current_deadline = ensure_utc(homework.assignee_deadline)
+        if current_deadline <= now_utc:
+            raise BusinessRuleViolationError(
+                "Bài tập đã quá hạn, không thể tạo đơn xin hoãn",
+                details={"homework_id": homework_id, "user_id": request.created_by},
             )
 
-        # Chặn tạo đơn khi bài tập đã được hoàn thành trọn vẹn (đầy đủ mọi bài tập con bắt buộc)
-        submissions = self.homework_submission_repo.get_submissions_by_user(
-            homework_id, uid
+        unsubmitted = await self._homework_query.list_unsubmitted_for_actor(
+            actor, request.created_by
         )
-        required_exercises = self.homework_exercise_repo.get_active_by_homework(
-            homework_id
-        )
-
-        evaluation = homework.evaluate_submissions(
-            submissions,
-            required_exercises=required_exercises,
-            deadline=current_deadline_utc,
-        )
-        if evaluation.is_submitted:
-            raise HTTPException(
-                status_code=400,
-                detail="Bạn đã hoàn thành bài tập này, không thể xin hoãn",
+        if not any(item.homework_id == homework_id for item in unsubmitted):
+            raise BusinessRuleViolationError(
+                "Bạn đã hoàn thành bài tập này, không thể xin hoãn",
+                details={"homework_id": homework_id, "user_id": request.created_by},
             )
 
-        delta = extended_deadline - current_deadline_utc
-        if delta.total_seconds() > 4 * 24 * 3600:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "Thời gian xin hoãn không được vượt quá 4 ngày so với deadline hiện tại"
-                ),
+        delta = extended - current_deadline
+        if delta.total_seconds() > _MAX_POSTPONE_SECONDS:
+            raise BusinessRuleViolationError(
+                "Thời gian xin hoãn không được vượt quá 4 ngày so với deadline hiện tại",
+                details={"homework_id": homework_id},
             )
         if delta.total_seconds() <= 0:
-            raise HTTPException(
-                status_code=400,
-                detail="Thời gian gia hạn mới phải sau deadline hiện tại",
+            raise BusinessRuleViolationError(
+                "Thời gian gia hạn mới phải sau deadline hiện tại",
+                details={"homework_id": homework_id},
             )
 
     async def on_created(
-        self, request: PermissionRequest[PostponePayload], user_id: int
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
     ) -> None:
-        hw_id = request.payload.homework_id
-        new_dl = request.payload.start_time
-        if hw_id and new_dl:
-            current_dl = self.homework_assignee_repo.get_user_deadline(hw_id, user_id)
-            if current_dl:
-                request.payload = request.payload.model_copy(
-                    update={"old_deadline": current_dl}
+        match request.payload:
+            case PostponePayload(homework_id=homework_id, start_time=new_deadline):
+                homework = await self._homework_query.get_homework_for_user(
+                    homework_id, request.created_by
                 )
-            self.homework_assignee_repo.update_deadline(
-                hw_id, user_id, ensure_utc(new_dl)
-            )
+                if homework is None or homework.assignee_deadline is None:
+                    raise EntityNotFoundError(
+                        "Không tìm thấy deadline của học viên được giao bài tập",
+                        details={
+                            "homework_id": homework_id,
+                            "user_id": request.created_by,
+                        },
+                    )
+                current_deadline = ensure_utc(homework.assignee_deadline)
+                request.payload = request.payload.model_copy(
+                    update={"old_deadline": current_deadline}
+                )
+                await self._homework_deadline.extend_assignee_deadline(
+                    homework_id,
+                    request.created_by,
+                    ensure_utc(new_deadline),
+                    actor,
+                )
+            case _:
+                raise ValidationDomainError("Đơn POSTPONE phải dùng PostponePayload")
 
-    def on_deleted(
-        self, request: PermissionRequest[PostponePayload], user_id: int
+    async def on_deleted(
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
     ) -> None:
-        hw_id = request.payload.homework_id
-        old_dl = request.payload.old_deadline
-        if hw_id and old_dl:
-            self.homework_assignee_repo.update_deadline(
-                hw_id, user_id, ensure_utc(old_dl)
-            )
+        match request.payload:
+            case PostponePayload(homework_id=homework_id, old_deadline=old_deadline):
+                if old_deadline is None:
+                    raise ValidationDomainError(
+                        "Đơn POSTPONE thiếu old_deadline để hoàn tác",
+                        details={"homework_id": homework_id},
+                    )
+                await self._homework_deadline.restore_assignee_deadline(
+                    homework_id,
+                    request.created_by,
+                    ensure_utc(old_deadline),
+                    actor,
+                )
+            case _:
+                raise ValidationDomainError("Đơn POSTPONE phải dùng PostponePayload")
+
+
+__all__ = ["PostponeStrategy"]

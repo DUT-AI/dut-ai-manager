@@ -132,6 +132,7 @@ export const PermissionFilterBar: React.FC<PermissionFilterBarProps> = ({
                                 <Option value="LATE">Đi trễ sinh hoạt</Option>
                                 <Option value="POSTPONE">Tạm hoãn bài tập</Option>
                                 <Option value="CHANGE_MEETING">Đổi buổi sinh hoạt</Option>
+                                <Option value="JOIN_MEETING">Xin tham gia buổi sinh hoạt</Option>
                                 <Option value="OTHER">Khác</Option>
                             </Select>
                         </div>
@@ -197,6 +198,7 @@ export const PermissionFilterBar: React.FC<PermissionFilterBarProps> = ({
                         <Option value="LATE">Đi trễ sinh hoạt</Option>
                         <Option value="POSTPONE">Tạm hoãn bài tập</Option>
                         <Option value="CHANGE_MEETING">Đổi buổi sinh hoạt</Option>
+                        <Option value="JOIN_MEETING">Xin tham gia buổi sinh hoạt</Option>
                         <Option value="OTHER">Khác</Option>
                     </Select>
                 </Col>

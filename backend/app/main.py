@@ -1,79 +1,292 @@
+"""FastAPI Gateway v2 (Phase 2 async core).
+
+Thin HTTP gateway: wires the transport-agnostic ``InfrastructureProvider`` plus
+HTTP concerns (CORS, static assets, exception envelopes) and mounts the 16
+business module providers/routers.
+
+This module has **no import-time side effects**. ``create_app()`` is the public
+factory and the only entrypoint, so it must be served with the factory form:
+``uvicorn app.main:create_app --factory``.
+"""
+
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import cast
 
-from dishka import make_async_container
+from dishka import AsyncContainer, make_async_container
 from dishka.integrations.fastapi import setup_dishka
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
-from redis.asyncio import Redis
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.v1.router import api_v1_router
-from app.auth.providers import AuthModuleProvider
-from app.billing.providers import BillingModuleProvider
-from app.bonus_point.providers import BonusPointModuleProvider
-from app.chatbot.providers import ChatbotModuleProvider
+from app.auth.controller import router as auth_router
+from app.auth.providers import AuthProvider
+from app.billing.controller import router as billing_router
+from app.billing.providers import BillingProvider
+from app.bonus_point.controller import router as bonus_point_router
+from app.bonus_point.providers import BonusPointProvider
+from app.chatbot.controller import router as chatbot_router
+from app.chatbot.providers import ChatbotProvider
 from app.core.config import settings
-from app.core.events import bootstrap_events
 from app.core.logging_config import setup_logging
-from app.core.scheduler_coordinator import RedisSchedulerCoordinator
-from app.duty.providers import DutyModuleProvider
-from app.expense.providers import ExpenseModuleProvider
-from app.homework.providers import HomeworkModuleProvider
-from app.meeting.providers import MeetingModuleProvider
-from app.middleware.auth import set_user_context
-from app.middleware.logging import logging_middleware
-from app.permission_request.providers import PermissionRequestModuleProvider
-from app.rbac.providers import RbacModuleProvider
-from app.reminder.providers import ReminderModuleProvider
-from app.report.providers import ReportModuleProvider
+from app.duty.controller import router as duty_router
+from app.duty.providers import DutyProvider
+from app.expense.controller import router as expense_router
+from app.expense.providers import ExpenseProvider
+from app.homework.controller import router as homework_router
+from app.homework.providers import HomeworkProvider
+from app.meeting.controller import router as meeting_router
+from app.meeting.providers import MeetingProvider
+from app.permission_request.controller import router as permission_request_router
+from app.permission_request.providers import PermissionRequestProvider
+from app.rbac.controller import router as rbac_router
+from app.rbac.providers import RbacProvider
+from app.reminder.controller import router as reminder_router
+from app.reminder.providers import ReminderProvider
+from app.report.controller import router as report_router
+from app.report.providers import ReportProvider
 from app.shared.application.response import BadRequestException
-from app.shared.infrastructure.request_context import (
-    _request_container_context,
-    set_request_container,
+from app.shared.domain.exceptions import (
+    DomainError,
+    get_http_status_for_domain_error,
 )
+from app.shared.domain.redaction import redact_sensitive_data
 from app.shared.providers import InfrastructureProvider
-from app.team.providers import TeamModuleProvider
-from app.user.providers import UserModuleProvider
-from app.violation.providers import ViolationModuleProvider
-from app.zalo.providers import ZaloModuleProvider
+from app.team.controller import router as team_router
+from app.team.providers import TeamProvider
+from app.user.controller import router as user_router
+from app.user.providers import UserProvider
+from app.violation.controller import router as violation_router
+from app.violation.providers import ViolationProvider
+from app.zalo.controller import router as zalo_router
+from app.zalo.providers import ZaloProvider
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context manager for startup and shutdown events."""
-    # Startup
-    logger.info("🚀 Starting application services...")
-
-    # Event registration using Dishka
-    await bootstrap_events(app.state.dishka_container)
-
-    # Distributed Scheduler Coordination using Redis Leader Election
-    redis_client = await app.state.dishka_container.get(Redis)
-    coordinator = RedisSchedulerCoordinator(
-        redis_client=redis_client,
-        dishka_container=app.state.dishka_container,
-    )
-    app.state.scheduler_coordinator = coordinator
-    await coordinator.start()
-
-    logger.info("🚀 Application started")
+    """Start/stop the gateway with no scheduler or request ContextVars."""
+    logger.info("🚀 Starting FastAPI Gateway v2...")
+    logger.info("🚀 Gateway started")
     yield
-    # Shutdown
-    if hasattr(app.state, "scheduler_coordinator"):
-        await app.state.scheduler_coordinator.stop()
+    logger.info("🛑 Gateway shutting down...")
     await app.state.dishka_container.close()
-    logger.info("👋 Application shutdown")
+    logger.info("👋 Gateway shutdown complete")
 
 
-def create_app():
+async def _read_request_body(request: Request) -> str | None:
+    try:
+        body_bytes = await request.body()
+    except Exception:
+        return "<Could not read body>"
+    if not body_bytes:
+        return None
+    return body_bytes.decode()
+
+
+async def _validation_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    validation_error = cast(RequestValidationError, exc)
+    errors = validation_error.errors()
+    logger.error(f"Validation error for {request.method} {request.url.path}")
+    logger.error(f"Error details: {redact_sensitive_data(errors)}")
+
+    body = validation_error.body
+    if body is None:
+        body = await _read_request_body(request)
+    elif isinstance(body, bytes | bytearray):
+        body = bytes(body).decode(errors="replace")
+
+    logger.error(f"Request body: {redact_sensitive_data(body)}")
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "is_success": False,
+            "status_code": 422,
+            "message": "Dữ liệu không hợp lệ",
+            "data": errors,
+        },
+    )
+
+
+async def _bad_request_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    bad_request = cast(BadRequestException, exc)
+    body = await _read_request_body(request)
+    if body is None:
+        body = "None"
+
+    logger.warning(
+        f"Validation error for {request.method} {request.url.path} "
+        f"with body {redact_sensitive_data(body)}"
+    )
+    logger.warning(f"Error details: {bad_request.message}")
+
+    return JSONResponse(
+        status_code=bad_request.status_code,
+        content={
+            "is_success": False,
+            "status_code": bad_request.status_code,
+            "message": bad_request.message,
+            "data": bad_request.data,
+        },
+    )
+
+
+async def _domain_error_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    domain_error = cast(DomainError, exc)
+    body = await _read_request_body(request)
+    if body is None:
+        body = "None"
+
+    logger.warning(
+        f"Domain error {domain_error.error_code} for "
+        f"{request.method} {request.url.path} "
+        f"with body {redact_sensitive_data(body)}"
+    )
+    logger.warning(
+        f"Error details: {domain_error.message} | {domain_error.details}"
+    )
+
+    return JSONResponse(
+        status_code=get_http_status_for_domain_error(domain_error),
+        content={
+            "is_success": False,
+            "error_code": domain_error.error_code,
+            "message": domain_error.message,
+            "data": None,
+            "details": domain_error.details,
+        },
+    )
+
+
+async def _http_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    http_error = cast(StarletteHTTPException, exc)
+    logger.error(
+        f"HTTP {http_error.status_code} error for "
+        f"{request.method} {request.url.path}"
+    )
+    logger.error(f"Error details: {http_error.detail}")
+
+    return JSONResponse(
+        status_code=http_error.status_code,
+        content={
+            "is_success": False,
+            "status_code": http_error.status_code,
+            "message": str(http_error.detail),
+            "data": None,
+        },
+    )
+
+
+async def _exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.error(f"Unhandled exception for {request.method} {request.url.path}")
+    logger.exception(f"Error details: {exc}")
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "is_success": False,
+            "status_code": 500,
+            "message": "Đã xảy ra lỗi, liên hệ với admin",
+            "data": None,
+        },
+    )
+
+
+def _build_container() -> AsyncContainer:
+    return make_async_container(
+        InfrastructureProvider(),
+        UserProvider(),
+        RbacProvider(),
+        TeamProvider(),
+        AuthProvider(),
+        MeetingProvider(),
+        HomeworkProvider(),
+        DutyProvider(),
+        PermissionRequestProvider(),
+        ViolationProvider(),
+        BonusPointProvider(),
+        ZaloProvider(),
+        BillingProvider(),
+        ExpenseProvider(),
+        ReminderProvider(),
+        ReportProvider(),
+        ChatbotProvider(),
+    )
+
+
+def _register_routers(app: FastAPI) -> None:
+    app.include_router(user_router, prefix="/api/v1")
+    app.include_router(rbac_router, prefix="/api/v1")
+    app.include_router(team_router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(meeting_router, prefix="/api/v1")
+    app.include_router(homework_router, prefix="/api/v1")
+    app.include_router(duty_router, prefix="/api/v1")
+    app.include_router(permission_request_router, prefix="/api/v1")
+    app.include_router(violation_router, prefix="/api/v1")
+    app.include_router(bonus_point_router, prefix="/api/v1")
+    app.include_router(zalo_router, prefix="/api/v1")
+    app.include_router(billing_router, prefix="/api/v1")
+    app.include_router(expense_router, prefix="/api/v1")
+    app.include_router(reminder_router, prefix="/api/v1")
+    app.include_router(report_router, prefix="/api/v1")
+    app.include_router(chatbot_router, prefix="/api/v1")
+
+
+def _configure_middleware(app: FastAPI) -> None:
+    allow_origin_regex = (
+        r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+        if settings.ENVIRONMENT != "production"
+        else None
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.all_cors_origins,
+        allow_origin_regex=allow_origin_regex,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+
+def _mount_static_assets(app: FastAPI) -> None:
+    assets_dir = Path(__file__).resolve().parent / "assets"
+    if assets_dir.is_dir():
+        app.mount(
+            "/static/assets",
+            StaticFiles(directory=str(assets_dir)),
+            name="static_assets",
+        )
+
+
+def _register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(
+        RequestValidationError, _validation_exception_handler
+    )
+    app.add_exception_handler(BadRequestException, _bad_request_exception_handler)
+    app.add_exception_handler(DomainError, _domain_error_exception_handler)
+    app.add_exception_handler(
+        StarletteHTTPException, _http_exception_handler
+    )
+    app.add_exception_handler(Exception, _exception_handler)
+
+
+def create_app() -> FastAPI:
     setup_logging()
 
-    _app = FastAPI(
+    app = FastAPI(
         title="DUT AI Manager API",
         description="API for DUT AI Manager",
         version="1.0.0",
@@ -83,165 +296,15 @@ def create_app():
         openapi_url="/api/v1/openapi.json",
     )
 
-    if settings.ENVIRONMENT != "local":
-        _app.middleware("http")(logging_middleware)  # Inner
+    container = _build_container()
+    setup_dishka(container, app)
+    _register_routers(app)
+    _configure_middleware(app)
+    _mount_static_assets(app)
+    _register_exception_handlers(app)
 
-    _app.middleware("http")(set_user_context)  # Outer: sets user context for inner
-
-    @_app.middleware("http")
-    async def request_container_middleware(request, call_next):
-        """Set the request-scoped dishka container in the context var."""
-        token = None
-        if hasattr(request.state, "dishka_container"):
-            token = set_request_container(request.state.dishka_container)
-
-        try:
-            return await call_next(request)
-        finally:
-            if token:
-                _request_container_context.reset(token)
-
-    # Dishka Setup (Should be called AFTER middlewares to be the OUTERMOST)
-    container = make_async_container(
-        InfrastructureProvider(),
-        AuthModuleProvider(),
-        UserModuleProvider(),
-        RbacModuleProvider(),
-        ViolationModuleProvider(),
-        PermissionRequestModuleProvider(),
-        ReportModuleProvider(),
-        MeetingModuleProvider(),
-        BonusPointModuleProvider(),
-        HomeworkModuleProvider(),
-        DutyModuleProvider(),
-        TeamModuleProvider(),
-        BillingModuleProvider(),
-        ZaloModuleProvider(),
-        ExpenseModuleProvider(),
-        ReminderModuleProvider(),
-        ChatbotModuleProvider(),
-    )
-    setup_dishka(container, _app)
-
-    # CORS middleware
-    _app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:8000",
-            "http://localhost:8001",
-            "https://test.phuocnguyn.id.vn",
-            "zalo://miniapp",
-            "https://h5.zdn.vn",
-        ],
-        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
-    # Include API v1 router
-    _app.include_router(api_v1_router)
-
-    # Mount static assets directory for memes/notifications
-    assets_dir = Path(__file__).resolve().parent / "assets"
-    if assets_dir.is_dir():
-        _app.mount(
-            "/static/assets",
-            StaticFiles(directory=str(assets_dir)),
-            name="static_assets",
-        )
-
-    @_app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request, exc):
-        logger.error(f"Validation error for {request.method} {request.url.path}")
-        logger.error(f"Error details: {exc.errors()}")
-
-        # Try to get body from exception or request
-        body = exc.body
-        if body is None:
-            try:
-                body_bytes = await request.body()
-                body = body_bytes.decode() if body_bytes else None
-            except Exception:
-                body = "<Could not read body>"
-
-        logger.error(f"Request body: {body}")
-
-        return JSONResponse(
-            status_code=422,
-            content={
-                "is_success": False,
-                "status_code": 422,
-                "message": "Dữ liệu không hợp lệ",
-                "data": exc.errors(),
-            },
-        )
-
-    @_app.exception_handler(BadRequestException)
-    async def bad_request_exception_handler(request, exc: BadRequestException):
-        # Try to get body
-        try:
-            body_bytes = await request.body()
-            body = body_bytes.decode() if body_bytes else "None"
-        except Exception:
-            body = "<Could not read body>"
-
-        logger.warning(
-            f"Validation error for {request.method} {request.url.path} with body {body}"
-        )
-        logger.warning(f"Error details: {exc.message}")
-
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "is_success": False,
-                "status_code": exc.status_code,
-                "message": exc.message,
-                "data": exc.data,
-            },
-        )
-
-    @_app.exception_handler(StarletteHTTPException)
-    async def http_exception_handler(request, exc):
-        logger.error(
-            f"HTTP {exc.status_code} error for {request.method} {request.url.path}"
-        )
-        logger.error(f"Error details: {exc.detail}")
-
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "is_success": False,
-                "status_code": exc.status_code,
-                "message": str(exc.detail),
-                "data": None,
-            },
-        )
-
-    @_app.exception_handler(Exception)
-    async def exception_handler(request, exc):
-        logger.error(f"Unhandled exception for {request.method} {request.url.path}")
-        logger.exception(f"Error details: {exc}")
-
-        return JSONResponse(
-            status_code=500,
-            content={
-                "is_success": False,
-                "status_code": 500,
-                "message": "Đã xảy ra lỗi, liên hệ với admin",
-                "data": None,
-            },
-        )
-
-    @_app.get("/health")
+    @app.get("/health")
     async def health_check():
         return {"status": "healthy"}
 
-    return _app
-
-
-app = create_app()
+    return app

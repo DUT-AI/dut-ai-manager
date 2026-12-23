@@ -21,7 +21,7 @@ import {
 } from '@ant-design/icons';
 import { meetingService } from '../services/meeting.service';
 import { useMeetingEvaluationSummary } from '../hooks/useMeetings';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ParticipantResponse } from '../types/meeting.types';
 
@@ -57,7 +57,14 @@ const TRAINEE_CRITERIA = [
     label: 'Giá trị Thu nhận & Tính ứng dụng',
     desc: 'Kiến thức thu nhận bổ ích, có thể ứng dụng trực tiếp vào thực tế',
   },
-];
+] as const;
+
+type TraineeCriteriaCode = (typeof TRAINEE_CRITERIA)[number]['code'];
+
+type TraineeEvaluationFormValues = {
+  is_anonymous?: boolean;
+  feedback_text?: string;
+} & Record<TraineeCriteriaCode, number>;
 
 export const TraineeEvaluationModal: React.FC<TraineeEvaluationModalProps> = ({
   open,
@@ -95,7 +102,7 @@ export const TraineeEvaluationModal: React.FC<TraineeEvaluationModalProps> = ({
       setSelectedTrainerUserId(initialUserId);
 
       if (existingEvaluation && existingEvaluation.scores?.length > 0) {
-        const vals: Record<string, any> = {
+        const vals: Record<string, boolean | string | number> = {
           is_anonymous: existingEvaluation.is_anonymous ?? false,
           feedback_text: existingEvaluation.feedback_text || '',
         };
@@ -114,7 +121,7 @@ export const TraineeEvaluationModal: React.FC<TraineeEvaluationModalProps> = ({
     [trainers, selectedTrainerUserId]
   );
 
-  const handleFinish = async (values: any) => {
+  const handleFinish = async (values: TraineeEvaluationFormValues) => {
     const targetUserId =
       trainers.length > 1
         ? selectedTrainerUserId
@@ -151,8 +158,9 @@ export const TraineeEvaluationModal: React.FC<TraineeEvaluationModalProps> = ({
       } else {
         message.error(res.message || 'Lỗi khi gửi đánh giá');
       }
-    } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Không thể gửi đánh giá');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } }; message?: string };
+      message.error(error?.response?.data?.message || error?.message || 'Không thể gửi đánh giá');
     } finally {
       setSubmitting(false);
     }

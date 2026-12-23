@@ -1,10 +1,4 @@
-"""Composite root router for the Meeting domain.
-
-Mounts modular sub-routers:
-- `attendance_router`: check-in, check-in with card, check-out, status
-- `evaluation_router`: trainer/trainee and meeting overall evaluations
-- `meeting_router`: meeting CRUD, seat availability, capacity, SSE stream
-"""
+"""Composite root router for the Meeting domain."""
 
 from fastapi import APIRouter
 
@@ -18,9 +12,6 @@ from app.meeting.controllers.meeting_controller import router as meeting_router
 
 router = APIRouter()
 
-# Mount sub-routers in priority order:
-# Specific attendance and evaluation routes are included first so that static
-# paths like /check-in, /available-seats take precedence over parameter routes.
 router.include_router(attendance_router)
 router.include_router(evaluation_router)
 router.include_router(meeting_router)

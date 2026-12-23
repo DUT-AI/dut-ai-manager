@@ -1,19 +1,11 @@
-"""
-Homework Task Scanner.
-Scans upcoming homeworks and filters out completed submissions via SSOT.
-"""
+"""Homework scanner using only ``HomeworkQueryPort`` and ``UserQueryPort``."""
 
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
+from __future__ import annotations
 
-from app.homework.domain.entity import Homework, HomeworkExercise
-from app.homework.domain.ports import (
-    HomeworkAssigneeRepositoryPort,
-    HomeworkExerciseRepositoryPort,
-    HomeworkRepositoryPort,
-    HomeworkSubmissionRepositoryPort,
-)
-from app.homework.domain.value_objects import AssigneeUserInfo
+from datetime import datetime
+
+from app.core.principal import AuthPrincipal, PrincipalType
+from app.homework.contracts import HomeworkQueryPort
 from app.reminder.application.scanners.base_scanner import (
     BaseTaskScanner,
     ScannedCandidateTask,
@@ -21,101 +13,63 @@ from app.reminder.application.scanners.base_scanner import (
 )
 from app.reminder.domain.entity import TaskType
 from app.shared.domain.datetime_types import ensure_utc
+from app.user.contracts import UserQueryPort
+
+
+def _system_principal() -> AuthPrincipal:
+    return AuthPrincipal(
+        actor_id=None,
+        actor_type=PrincipalType.API_KEY,
+        name="Reminder Scanner",
+        is_superuser=True,
+    )
 
 
 class HomeworkTaskScanner(BaseTaskScanner):
     def __init__(
         self,
-        homework_repo: HomeworkRepositoryPort,
-        homework_assignee_repo: HomeworkAssigneeRepositoryPort,
-        homework_submission_repo: HomeworkSubmissionRepositoryPort,
-        homework_exercise_repo: HomeworkExerciseRepositoryPort,
-    ):
-        self.homework_repo = homework_repo
-        self.homework_assignee_repo = homework_assignee_repo
-        self.homework_submission_repo = homework_submission_repo
-        self.homework_exercise_repo = homework_exercise_repo
+        homework_query: HomeworkQueryPort,
+        user_query: UserQueryPort,
+    ) -> None:
+        self._homework_query = homework_query
+        self._user_query = user_query
+        self._principal = _system_principal()
 
-    def scan_pending_tasks(self, now: datetime) -> list[ScannedCandidateTask]:
+    async def scan_pending_tasks(
+        self, now: datetime
+    ) -> list[ScannedCandidateTask]:
         candidates: list[ScannedCandidateTask] = []
-        all_homeworks = self.homework_repo.get_all(limit=200)
-
-        hw_ids = [hw.id for hw in all_homeworks if hw.id is not None]
-        exercises_by_hw = self.homework_exercise_repo.get_active_by_homework_ids(hw_ids)
-
         now_utc = ensure_utc(now)
-
-        for hw in all_homeworks:
-            if not hw.id:
-                continue
-
-            assignees = self.homework_assignee_repo.get_assignees_with_user_info(hw.id)
-            if not assignees:
-                continue
-
-            hw_exercises = exercises_by_hw.get(hw.id, [])
-
-            for assignee in assignees:
-                candidate = self._evaluate_assignee_candidate(
-                    hw=hw,
-                    assignee=assignee,
-                    now_utc=now_utc,
-                    hw_exercises=hw_exercises,
+        active_user_ids = await self._user_query.list_active_user_ids()
+        for user_id in active_user_ids:
+            unsubmitted = await self._homework_query.list_unsubmitted_for_actor(
+                self._principal, user_id
+            )
+            for compliance in unsubmitted:
+                deadline = ensure_utc(compliance.deadline)
+                stages = calculate_matching_stages(deadline, now_utc)
+                if not stages:
+                    continue
+                summary = await self._homework_query.get_homework_for_user(
+                    compliance.homework_id, user_id
                 )
-                if candidate:
-                    candidates.append(candidate)
-
+                title = (
+                    summary.title
+                    if summary is not None
+                    else f"Bài tập #{compliance.homework_id}"
+                )
+                candidates.append(
+                    ScannedCandidateTask(
+                        task_type=TaskType.HOMEWORK,
+                        task_id=compliance.homework_id,
+                        task_title=title,
+                        user_id=user_id,
+                        deadline=deadline,
+                        action_url="/dashboard/my-homeworks",
+                        stages=stages,
+                    )
+                )
         return candidates
 
-    def _normalize_deadline(self, deadline: datetime) -> datetime:
-        """Chuẩn hóa deadline về UTC, nếu là mốc 00:00:00 thì quy về cuối ngày 23:59:59 (Asia/Ho_Chi_Minh)."""
-        vn_tz = ZoneInfo("Asia/Ho_Chi_Minh")
-        dt = ensure_utc(deadline)
-        local_dt = dt.astimezone(vn_tz)
-        if local_dt.hour == 0 and local_dt.minute == 0 and local_dt.second == 0:
-            return local_dt.replace(hour=23, minute=59, second=59).astimezone(UTC)
-        return dt
 
-    def _evaluate_assignee_candidate(
-        self,
-        hw: Homework,
-        assignee: AssigneeUserInfo,
-        now_utc: datetime,
-        hw_exercises: list[HomeworkExercise],
-    ) -> ScannedCandidateTask | None:
-        dl = assignee.deadline
-        if not dl or not hw.id:
-            return None
-
-        hw_deadline_dt = self._normalize_deadline(dl)
-
-        time_diff = (hw_deadline_dt - now_utc).total_seconds()
-        if hw_deadline_dt < now_utc or time_diff > 3 * 86400:
-            return None
-
-        stages = calculate_matching_stages(hw_deadline_dt, now_utc)
-        if not stages:
-            return None
-
-        uid = assignee.user_id
-        submissions = self.homework_submission_repo.get_submissions_by_user(
-            homework_id=hw.id, user_id=uid
-        )
-        evaluation = hw.evaluate_submissions(
-            submissions,
-            required_exercises=hw_exercises,
-            deadline=hw_deadline_dt,
-            reference_time=now_utc,
-        )
-        if evaluation.is_submitted:
-            return None
-
-        return ScannedCandidateTask(
-            task_type=TaskType.HOMEWORK,
-            task_id=hw.id,
-            task_title=hw.title,
-            user_id=uid,
-            deadline=hw_deadline_dt,
-            action_url="/dashboard/my-homeworks",
-            stages=stages,
-        )
+__all__ = ["HomeworkTaskScanner"]

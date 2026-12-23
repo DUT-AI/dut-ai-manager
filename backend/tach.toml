@@ -1,0 +1,161 @@
+# Architecture boundary contract — Phase 1 (16 modules, 10-tier DAG, 0 cycles).
+#
+# Rules:
+#   1. A module exposes exactly one public interface file: `app/<module>/contracts.py`.
+#   2. `A` may import `app.<B>.contracts` only when `B` is listed in `A.depends_on`.
+#   3. `contracts.py`, `app/shared/domain/exceptions.py`, `app/shared/domain/redaction.py`,
+#      `app/shared/domain/events.py` and `app/core/principal.py` must not import
+#      `fastapi`, `starlette`, `sqlalchemy`, `.infrastructure.` or `.application.`.
+#
+# Enforced in `backend/tests/architecture/test_architecture_fitness.py`.
+
+[project]
+name = "backend"
+
+# Files that are frozen from Phase 1 onward (strict purity enforced by AST tests).
+strict_enforced_paths = [
+    "app/core/principal.py",
+    "app/shared/domain/exceptions.py",
+    "app/shared/domain/redaction.py",
+    "app/shared/domain/events.py",
+    "app/shared/domain/aggregate.py",
+    "app/shared/domain/outbox.py",
+    "app/shared/domain/unit_of_work.py",
+    "app/shared/domain/query_support.py",
+    "app/shared/domain/job_queue.py",
+    "app/user",
+    "app/rbac",
+    "app/team",
+    "app/auth",
+    "app/meeting",
+    "app/homework",
+    "app/duty",
+    "app/permission_request",
+    "app/violation",
+    "app/bonus_point",
+    "app/zalo",
+    "app/billing",
+    "app/expense",
+    "app/reminder",
+    "app/report",
+    "app/chatbot",
+    "app/user/contracts.py",
+    "app/rbac/contracts.py",
+    "app/team/contracts.py",
+    "app/auth/contracts.py",
+    "app/meeting/contracts.py",
+    "app/homework/contracts.py",
+    "app/duty/contracts.py",
+    "app/permission_request/contracts.py",
+    "app/violation/contracts.py",
+    "app/bonus_point/contracts.py",
+    "app/zalo/contracts.py",
+    "app/billing/contracts.py",
+    "app/expense/contracts.py",
+    "app/reminder/contracts.py",
+    "app/report/contracts.py",
+    "app/chatbot/contracts.py",
+]
+
+# Legacy synchronous core files that MUST never reappear (Phase 2 deletion gate).
+forbidden_legacy_files = [
+    "app/core/context.py",
+    "app/core/database.py",
+    "app/core/events.py",
+    "app/core/scheduler.py",
+    "app/middleware/auth.py",
+    "app/shared/domain/event_bus.py",
+    "app/shared/infrastructure/database.py",
+    "app/shared/infrastructure/base_repository.py",
+    "app/shared/infrastructure/request_context.py",
+]
+
+# Tier 1
+[[modules]]
+path = "app.user"
+depends_on = []
+interfaces = ["contracts.py"]
+
+# Tier 2
+[[modules]]
+path = "app.rbac"
+depends_on = ["app.user"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.team"
+depends_on = ["app.user"]
+interfaces = ["contracts.py"]
+
+# Tier 3
+[[modules]]
+path = "app.auth"
+depends_on = ["app.user", "app.rbac"]
+interfaces = ["contracts.py"]
+
+# Tier 4
+[[modules]]
+path = "app.meeting"
+depends_on = ["app.user", "app.team"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.homework"
+depends_on = ["app.user", "app.team"]
+interfaces = ["contracts.py"]
+
+# Tier 5
+[[modules]]
+path = "app.duty"
+depends_on = ["app.user", "app.team", "app.meeting"]
+interfaces = ["contracts.py"]
+
+# Tier 6
+[[modules]]
+path = "app.permission_request"
+depends_on = ["app.user", "app.meeting", "app.homework"]
+interfaces = ["contracts.py"]
+
+# Tier 7
+[[modules]]
+path = "app.violation"
+depends_on = ["app.user", "app.meeting", "app.homework", "app.duty", "app.permission_request"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.bonus_point"
+depends_on = ["app.user", "app.meeting", "app.homework", "app.duty"]
+interfaces = ["contracts.py"]
+
+# Tier 8
+[[modules]]
+path = "app.zalo"
+depends_on = ["app.user"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.billing"
+depends_on = ["app.user", "app.team", "app.violation"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.expense"
+depends_on = ["app.user", "app.team"]
+interfaces = ["contracts.py"]
+
+# Tier 9
+[[modules]]
+path = "app.reminder"
+depends_on = ["app.user", "app.team", "app.meeting", "app.homework", "app.duty", "app.permission_request", "app.violation", "app.bonus_point", "app.billing", "app.zalo"]
+interfaces = ["contracts.py"]
+
+[[modules]]
+path = "app.report"
+depends_on = ["app.user", "app.team", "app.meeting", "app.homework", "app.permission_request", "app.violation", "app.bonus_point", "app.billing", "app.expense"]
+interfaces = ["contracts.py"]
+
+# Tier 10 — top of the DAG
+[[modules]]
+path = "app.chatbot"
+depends_on = ["app.user", "app.meeting", "app.homework", "app.duty", "app.permission_request", "app.violation", "app.bonus_point", "app.billing", "app.report"]
+interfaces = ["contracts.py"]

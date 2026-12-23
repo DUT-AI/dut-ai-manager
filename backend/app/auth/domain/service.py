@@ -1,4 +1,8 @@
-import random
+"""Authentication domain service — strong temporary password generation."""
+
+from __future__ import annotations
+
+import secrets
 import string
 
 from app.auth.domain.entity import Account
@@ -6,27 +10,33 @@ from app.utils.password import hash_password
 
 
 class AuthService:
-    def create_account(self, user_id: int) -> tuple[str, Account]:
-        password = self._generate_strong_password()
-        account = Account(hash_password=hash_password(password), user_id=user_id)
+    """Generates random temporary passwords and account aggregates."""
+
+    _SYMBOLS = "@#$!%*?&"
+
+    @classmethod
+    def generate_strong_password(cls, length: int | None = None) -> str:
+        size = length or 12
+        chars = [
+            secrets.choice(string.ascii_uppercase),
+            secrets.choice(string.ascii_lowercase),
+            secrets.choice(string.digits),
+            secrets.choice(cls._SYMBOLS),
+        ]
+        alphabet = string.ascii_letters + string.digits + cls._SYMBOLS
+        chars.extend(secrets.choice(alphabet) for _ in range(size - 4))
+        secrets.SystemRandom().shuffle(chars)
+        return "".join(chars)
+
+    def create_account(self, *, user_id: int, email: str) -> tuple[str, Account]:
+        password = self.generate_strong_password()
+        account = Account.create_for_user(
+            user_id=user_id,
+            email=email,
+            hash_password=hash_password(password),
+            temporary_password=password,
+        )
         return password, account
 
-    def _generate_strong_password(self) -> str:
-        lowercase = string.ascii_lowercase
-        uppercase = string.ascii_uppercase
-        digits = string.digits
-        symbols = "@#$!%*?&"
 
-        password_chars = [
-            random.choice(uppercase),
-            random.choice(lowercase),
-            random.choice(digits),
-            random.choice(symbols),
-        ]
-        all_chars = lowercase + uppercase + digits + symbols
-        length = random.randint(10, 12)
-        for _ in range(length - 4):
-            password_chars.append(random.choice(all_chars))
-
-        random.shuffle(password_chars)
-        return "".join(password_chars)
+__all__ = ["AuthService"]

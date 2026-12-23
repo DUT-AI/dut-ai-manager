@@ -1,41 +1,26 @@
-from datetime import UTC, timedelta
+"""Async repository for monthly user statistics (isolated in ``user``)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.shared.infrastructure.base_repository import BaseRepository
 from app.user.domain.monthly_stats import MonthlyUserStats
+from app.user.infrastructure.model import UserModel
 from app.user.infrastructure.monthly_stats_model import MonthlyUserStatsModel
 
 
-class MonthlyUserStatsRepository(
-    BaseRepository[MonthlyUserStatsModel, MonthlyUserStats]
-):
-    def __init__(self, session: Session):
-        super().__init__(session, MonthlyUserStatsModel)
+class MonthlyUserStatsRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
 
-    def to_entity(self, model: MonthlyUserStatsModel) -> MonthlyUserStats:
+    def _to_entity(self, model: MonthlyUserStatsModel) -> MonthlyUserStats:
         return model.to_entity()
 
-    def from_entity(self, entity: MonthlyUserStats) -> MonthlyUserStatsModel:
-        return MonthlyUserStatsModel(
-            id=entity.id,
-            user_id=entity.user_id,
-            month=entity.month,
-            year=entity.year,
-            total_activity_hours=entity.total_activity_hours,
-            total_bonus_points=entity.total_bonus_points,
-            late_count=entity.late_count,
-            absent_count=entity.absent_count,
-            violation_count=entity.violation_count,
-            assigned_title=entity.assigned_title.value
-            if entity.assigned_title
-            else None,
-            created_at=entity.created_at,
-            updated_at=entity.updated_at,
-        )
-
-    def get_by_user_and_month(
+    async def get_by_user_and_month(
         self, user_id: int, month: int, year: int
     ) -> MonthlyUserStats | None:
         stmt = select(MonthlyUserStatsModel).where(
@@ -43,10 +28,13 @@ class MonthlyUserStatsRepository(
             MonthlyUserStatsModel.month == month,
             MonthlyUserStatsModel.year == year,
         )
-        model = self.session.scalars(stmt).first()
-        return self.to_entity(model) if model else None
+        model = await self.session.scalars(stmt)
+        found = model.first()
+        return self._to_entity(found) if found else None
 
-    def get_by_month_year(self, month: int, year: int) -> list[MonthlyUserStats]:
+    async def get_by_month_year(
+        self, month: int, year: int
+    ) -> list[MonthlyUserStats]:
         stmt = (
             select(MonthlyUserStatsModel)
             .where(
@@ -55,52 +43,43 @@ class MonthlyUserStatsRepository(
             )
             .order_by(MonthlyUserStatsModel.total_bonus_points.desc())
         )
-        models = self.session.scalars(stmt).all()
-        return [self.to_entity(m) for m in models]
+        models = (await self.session.scalars(stmt)).all()
+        return [self._to_entity(model) for model in models]
 
-    def get_current_title(self, user_id: int) -> str | None:
-        """Lấy danh hiệu hiện tại (xét tháng trước, áp dụng tháng này)."""
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-
+    async def get_current_title(self, user_id: int) -> str | None:
         now = datetime.now(UTC).astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
-
-        # Lấy danh hiệu của tháng trước
         first_day = now.replace(day=1)
         last_month = first_day - timedelta(days=1)
-
-        stats = self.get_by_user_and_month(user_id, last_month.month, last_month.year)
+        stats = await self.get_by_user_and_month(
+            user_id, last_month.month, last_month.year
+        )
         return stats.assigned_title.value if stats and stats.assigned_title else None
 
-    def save(self, entity: MonthlyUserStats) -> MonthlyUserStats:
-        """Upsert monthly stats"""
-        existing = self.get_by_user_and_month(entity.user_id, entity.month, entity.year)
+    async def save(self, entity: MonthlyUserStats) -> MonthlyUserStats:
+        existing = await self.get_by_user_and_month(
+            entity.user_id, entity.month, entity.year
+        )
         if existing and existing.id:
-            # Update
-            model = self.session.get(MonthlyUserStatsModel, existing.id)
-            assert model is not None
-            model.total_activity_hours = entity.total_activity_hours
-            model.total_bonus_points = entity.total_bonus_points
-            model.late_count = entity.late_count
-            model.absent_count = entity.absent_count
-            model.violation_count = entity.violation_count
-            model.assigned_title = (
-                entity.assigned_title.value if entity.assigned_title else None
-            )
-            self.session.add(model)
-            self.session.flush()
-            return self.to_entity(model)
-        else:
-            # Insert
-            model = self.from_entity(entity)
-            self.session.add(model)
-            self.session.flush()
-            return self.to_entity(model)
+            model = await self.session.get(MonthlyUserStatsModel, existing.id)
+            if model is not None:
+                model.total_activity_hours = entity.total_activity_hours
+                model.total_bonus_points = entity.total_bonus_points
+                model.late_count = entity.late_count
+                model.absent_count = entity.absent_count
+                model.violation_count = entity.violation_count
+                model.assigned_title = (
+                    entity.assigned_title.value if entity.assigned_title else None
+                )
+                self.session.add(model)
+                await self.session.flush()
+                return model.to_entity()
 
-    def get_titles_report(self, month: int, year: int) -> list[dict]:
-        """Lấy danh hiệu tháng kèm thông tin cơ bản của user (1 query duy nhất)."""
-        from app.user.infrastructure.model import UserModel
+        model = MonthlyUserStatsModel.from_entity(entity)
+        self.session.add(model)
+        await self.session.flush()
+        return model.to_entity()
 
+    async def get_titles_report(self, month: int, year: int) -> list[dict]:
         stmt = (
             select(
                 MonthlyUserStatsModel.user_id,
@@ -120,17 +99,17 @@ class MonthlyUserStatsRepository(
             )
             .order_by(MonthlyUserStatsModel.total_bonus_points.desc())
         )
-        rows = self.session.execute(stmt).all()
+        rows = (await self.session.execute(stmt)).all()
         return [
             {
-                "user_id": r.user_id,
-                "title": r.assigned_title,
-                "total_points": r.total_bonus_points,
-                "violation_count": r.violation_count,
-                "hours": r.total_activity_hours,
-                "name": r.name,
-                "email": r.email,
-                "avatar_url": r.avatar_url,
+                "user_id": row.user_id,
+                "title": row.assigned_title,
+                "total_points": row.total_bonus_points,
+                "violation_count": row.violation_count,
+                "hours": row.total_activity_hours,
+                "name": row.name,
+                "email": row.email,
+                "avatar_url": row.avatar_url,
             }
-            for r in rows
+            for row in rows
         ]

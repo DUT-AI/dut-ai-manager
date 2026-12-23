@@ -40,17 +40,14 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
 }) => {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | 'all'>('all');
 
-  // Normalize all submissions
   const normalizedList = useMemo(() => {
     return normalizeSubmissions(rawSubmissions);
   }, [rawSubmissions]);
 
-  // Group by Exercise for Coding tasks
   const exerciseGroups = useMemo(() => {
     return groupSubmissionsByExercise(normalizedList, allExercises);
   }, [normalizedList, allExercises]);
 
-  // Filtered submissions based on selected exercise
   const filteredSubmissions = useMemo(() => {
     if (selectedExerciseId === 'all') return normalizedList;
     return normalizedList.filter((s) => s.exerciseId === selectedExerciseId);
@@ -69,7 +66,41 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
     return exerciseGroups.find((e) => e.exerciseId === selectedExerciseId);
   }, [exerciseGroups, selectedExerciseId]);
 
-  // Pure empty state when there are NO submissions AND NO exercises structure
+  const passedSubmissions = useMemo(
+    () => normalizedList.filter((s) => s.isPassed),
+    [normalizedList]
+  );
+
+  const firstPassed = useMemo(() => {
+    if (passedSubmissions.length === 0) return null;
+    return [...passedSubmissions].sort(
+      (a, b) => dayjs(a.submittedAt).valueOf() - dayjs(b.submittedAt).valueOf()
+    )[0];
+  }, [passedSubmissions]);
+
+  const isGamePassed = !isCoding && passedSubmissions.length > 0;
+  const isAllCompleted = isCoding
+    ? totalExercisesCount > 0 && completedExerciseCount === totalExercisesCount
+    : isGamePassed;
+
+  // Evaluate timeliness based on first passing timestamp (aligned with Backend SSOT)
+  const completionTimestamp = useMemo(() => {
+    if (!isAllCompleted) return null;
+    if (!isCoding) return firstPassed?.submittedAt ?? null;
+    const earliestPerEx = exerciseGroups
+      .filter((g) => g.isPassed)
+      .map((g) => {
+        const passedSubs = g.submissions.filter((s) => s.isPassed);
+        if (passedSubs.length === 0) return null;
+        return [...passedSubs].sort(
+          (a, b) => dayjs(a.submittedAt).valueOf() - dayjs(b.submittedAt).valueOf()
+        )[0]?.submittedAt;
+      })
+      .filter((ts): ts is string => Boolean(ts));
+    if (earliestPerEx.length === 0) return null;
+    return earliestPerEx.sort((a, b) => dayjs(b).valueOf() - dayjs(a).valueOf())[0];
+  }, [isAllCompleted, isCoding, firstPassed, exerciseGroups]);
+
   if (normalizedList.length === 0 && !hasExercises) {
     return (
       <div className="py-8 flex flex-col items-center justify-center">
@@ -107,8 +138,9 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
   }
 
   const latest = normalizedList[0];
-  const isLatestLate = deadlineObj && latest ? dayjs(latest.submittedAt).isAfter(deadlineObj) : false;
-  const isAllCompleted = totalExercisesCount > 0 && completedExerciseCount === totalExercisesCount;
+  const referenceTime = completionTimestamp ?? latest?.submittedAt ?? null;
+  const isReferenceLate =
+    deadlineObj && referenceTime ? dayjs(referenceTime).isAfter(deadlineObj) : false;
 
   return (
     <div className="space-y-4 pt-1">
@@ -163,17 +195,27 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-sm text-gray-900 dark:text-gray-100">
                     {isAllCompleted
-                      ? (isCoding ? 'Đã hoàn thành tất cả bài tập Coding' : 'Đã hoàn thành Game Quiz')
-                      : (isCoding ? `Đã làm ${completedExerciseCount}/${totalExercisesCount} bài tập con` : 'Đã ghi nhận bài nộp')}
+                      ? isCoding
+                        ? 'Đã hoàn thành tất cả bài tập Coding'
+                        : 'Đã hoàn thành Game Quiz'
+                      : isCoding
+                        ? `Đã đạt ${completedExerciseCount}/${totalExercisesCount} bài tập con`
+                        : 'Chưa vượt qua Game Quiz (chưa trả lời hết câu hoặc đã hết mạng)'}
                   </span>
                   {deadlineObj &&
-                    (isLatestLate ? (
-                      <Tag color="error" className="m-0 text-xs font-semibold rounded-md">
-                        Nộp trễ
-                      </Tag>
+                    (isAllCompleted ? (
+                      isReferenceLate ? (
+                        <Tag color="cyan" className="m-0 text-xs font-semibold rounded-md">
+                          Hoàn thành trễ
+                        </Tag>
+                      ) : (
+                        <Tag color="success" className="m-0 text-xs font-semibold rounded-md">
+                          Đúng hạn
+                        </Tag>
+                      )
                     ) : (
-                      <Tag color="success" className="m-0 text-xs font-semibold rounded-md">
-                        Đúng hạn
+                      <Tag color="warning" className="m-0 text-xs font-semibold rounded-md">
+                        Chưa đạt
                       </Tag>
                     ))}
                 </div>
@@ -186,13 +228,15 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
             </div>
 
             <Tag color={isAllCompleted ? 'green' : 'blue'} className="m-0 font-semibold text-xs px-2.5 py-0.5 rounded-full">
-              {normalizedList.length} lần nộp ({completedExerciseCount}/{totalExercisesCount} bài)
+              {isCoding
+                ? `${normalizedList.length} lần nộp (${completedExerciseCount}/${totalExercisesCount} bài)`
+                : `${normalizedList.length} lượt chơi`}
             </Tag>
           </div>
         </div>
       )}
 
-      {/* Exercise Matrix Overview (Shows ALL sub-exercises of the lesson) */}
+      {/* Exercise Matrix Overview */}
       {showExerciseOverview && isCoding && exerciseGroups.length > 0 && (
         <ExerciseProgressOverview
           exercises={exerciseGroups}
@@ -226,7 +270,6 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
           )}
         </div>
 
-        {/* Timeline of Submissions or Missing Exercise Notice */}
         {filteredSubmissions.length === 0 ? (
           <div className="p-8 my-3 rounded-2xl border border-dashed border-gray-200 dark:border-zinc-700 bg-gray-50/50 dark:bg-zinc-900/40 text-center space-y-2">
             <div className="w-10 h-10 mx-auto rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-500 flex items-center justify-center text-lg">
@@ -278,4 +321,3 @@ export const UnifiedSubmissionTimeline: React.FC<UnifiedSubmissionTimelineProps>
     </div>
   );
 };
-

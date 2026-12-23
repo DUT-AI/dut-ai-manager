@@ -1,10 +1,10 @@
+from __future__ import annotations
+
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
-
-from app.shared.domain.event_bus import DomainEvent
 
 
 class AssigneeUserInfo(NamedTuple):
@@ -31,29 +31,6 @@ class TimelinessStatus(StrEnum):
     OVERDUE = "OVERDUE"
 
 
-class HomeworkAssigned(DomainEvent):
-    homework_id: int
-    assignee_ids: list[int]
-
-
-class HomeworkGraded(DomainEvent):
-    homework_id: int
-    user_id: int
-    score: float | None
-    is_pass: bool | None
-    is_plagiarized: bool
-
-
-class HomeworkOverdueDetected(DomainEvent):
-    user_id: int
-    homework_id: int
-    homework_title: str
-    deadline_date: str
-    reason: str = "Không nộp bài tập"
-    uncompleted_items: list[str] = Field(default_factory=list)
-    deadline: datetime | None = None
-
-
 class ExerciseEvaluation(BaseModel):
     """Kết quả đánh giá của một bài tập lập trình con bắt buộc đối với một học viên."""
 
@@ -73,6 +50,8 @@ class ExerciseEvaluation(BaseModel):
 
 class SubmissionEvaluation(BaseModel):
     """Kết quả đánh giá tổng hợp SSOT 2 chiều từ Homework.evaluate_submissions()."""
+
+    model_config = ConfigDict(frozen=True)
 
     completion_status: CompletionStatus = CompletionStatus.NOT_STARTED
     timeliness_status: TimelinessStatus = TimelinessStatus.UPCOMING
@@ -98,6 +77,8 @@ class SubmissionEvaluation(BaseModel):
 
 
 class DueHomeworkAssignment(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     homework_id: int
     user_id: int
     homework_title: str
@@ -108,6 +89,8 @@ class DueHomeworkAssignment(BaseModel):
 
 
 class CodingScoreDetail(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="allow")
+
     criterion: str | None = None
     status: bool = True
     score: float | None = None
@@ -115,18 +98,27 @@ class CodingScoreDetail(BaseModel):
 
 
 class CodingSubmissionDetails(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     submission_id: str | None = None
     original_filename: str | None = None
+    grading_status: str | None = None
     status: str | None = None
-    score_details: list[dict[str, Any]] | list[CodingScoreDetail] | None = None
+    score_details: list[CodingScoreDetail] | str | None = None
     source: str = "webhook"
 
 
 class GameSubmissionDetails(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     session_id: str | None = None
     final_score: float | None = None
     gold: int = 0
+    is_completed: bool = False
+    answered_count: int = 0
     total_questions: int = 0
     correct_count: int = 0
+    is_game_over: bool = False
+    remaining_lives: int | None = None
     attempt_count: int = 1
     source: str = "webhook"

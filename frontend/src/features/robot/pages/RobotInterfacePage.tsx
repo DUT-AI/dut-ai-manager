@@ -6,6 +6,15 @@ import RobotActivityPage from './RobotActivityPage';
 import RobotCheckinPage from './RobotCheckinPage';
 import RobotRegisterPage from './RobotRegisterPage';
 
+interface BatteryManager extends EventTarget {
+    charging: boolean;
+    level: number;
+}
+
+interface NavigatorWithBattery extends Navigator {
+    getBattery?: () => Promise<BatteryManager>;
+}
+
 // Shared top nav bar for the Robot Interface - Enhanced with Dynamic Battery & Network Status
 const RobotTopNav = () => {
     const [time, setTime] = useState('');
@@ -28,8 +37,9 @@ const RobotTopNav = () => {
         const timeInterval = setInterval(updateTime, 1000);
 
         // Battery Status
-        if ('getBattery' in navigator) {
-            (navigator as any).getBattery().then((battery: any) => {
+        const nav = navigator as NavigatorWithBattery;
+        if (typeof nav.getBattery === 'function') {
+            nav.getBattery().then((battery) => {
                 const updateBattery = () => {
                     setBatteryLevel(Math.round(battery.level * 100));
                     setIsCharging(battery.charging);

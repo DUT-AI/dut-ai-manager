@@ -1,3 +1,8 @@
+"""Frozen Pydantic V2 schemas for meetings, seats and capacity."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -10,32 +15,53 @@ from .participant_schemas import ParticipantResponse
 
 if TYPE_CHECKING:
     from app.meeting.domain.meeting import Meeting as DomainMeeting
+    from app.user.contracts import UserSummaryDto
 
 
 class UserRefDto(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     name: str = ""
     avatar_url: str | None = None
 
 
+def _trainer_ref(
+    user_id: int,
+    meeting: DomainMeeting,
+    users: Mapping[int, UserSummaryDto] | None,
+) -> UserRefDto:
+    summary = users.get(user_id) if users else None
+    if summary is not None:
+        return UserRefDto(
+            id=user_id, name=summary.name, avatar_url=summary.avatar_url
+        )
+    participant = meeting.participant_for(user_id)
+    if participant is not None and participant.user is not None:
+        return UserRefDto(
+            id=user_id,
+            name=participant.user.name,
+            avatar_url=participant.user.avatar_url,
+        )
+    return UserRefDto(id=user_id)
+
+
 class MeetingCreate(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     title: str = Field(..., max_length=255)
     content: str | None = Field(None, max_length=1000)
     start_time: UtcDateTime
     end_time: UtcDateTime
     require_check_in: bool = True
     enable_evaluation: bool = False
-    trainer_ids: list[int] = Field(
-        default_factory=list, description="Danh sách ID Trainer"
-    )
-    trainee_ids: list[int] = Field(
-        default_factory=list, description="Danh sách ID Trainee"
-    )
+    trainer_ids: list[int] = Field(default_factory=list)
+    trainee_ids: list[int] = Field(default_factory=list)
 
 
 class MeetingUpdate(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     title: str | None = Field(None, max_length=255)
     content: str | None = Field(None, max_length=1000)
     start_time: UtcDateTime | None = None
@@ -47,7 +73,7 @@ class MeetingUpdate(BaseModel):
 
 
 class MeetingResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     title: str
@@ -63,18 +89,16 @@ class MeetingResponse(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def from_domain(cls, m: "DomainMeeting") -> "MeetingResponse":
-        """Map domain Meeting → schema (metadata only)."""
-        if m.id is None or m.created_at is None or m.updated_at is None:
-            raise ValueError("Meeting thiếu id hoặc timestamps sau khi lưu")
+    def from_domain(
+        cls,
+        m: DomainMeeting,
+        users: Mapping[int, UserSummaryDto] | None = None,
+    ) -> MeetingResponse:
+        if m.id is None:
+            raise ValueError("Meeting thiếu id sau khi lưu")
 
-        trainers_dto: list[UserRefDto] = [
-            UserRefDto(
-                id=t.user.id if t.user else t.user_id,
-                name=t.user.name if t.user else "",
-                avatar_url=t.user.avatar_url if t.user else None,
-            )
-            for t in m.trainers
+        trainers_dto = [
+            _trainer_ref(t.user_id, m, users) for t in m.trainers
         ]
 
         return cls(
@@ -94,7 +118,9 @@ class MeetingResponse(BaseModel):
 
 
 class MeetingDetailResponse(BaseModel):
-    """Schema chi tiết của Meeting phân tách thành 2 danh sách trainers và trainees."""
+    """Meeting detail split into trainers and trainees."""
+
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     title: str
@@ -110,19 +136,22 @@ class MeetingDetailResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    model_config = ConfigDict(from_attributes=True)
-
     @classmethod
-    def from_domain(cls, m: "DomainMeeting") -> "MeetingDetailResponse":
-        """Map domain Meeting → detail schema (trainers và trainees)."""
+    def from_domain(
+        cls,
+        m: DomainMeeting,
+        users: Mapping[int, UserSummaryDto] | None = None,
+    ) -> MeetingDetailResponse:
+        if m.id is None:
+            raise ValueError("Meeting thiếu id sau khi lưu")
+
         trainers: list[ParticipantResponse] = []
         trainees: list[ParticipantResponse] = []
-
         for p in m.participants:
             if p.id is None:
                 continue
-
-            p_dto = ParticipantResponse.from_domain(p)
+            summary = users.get(p.user_id) if users else None
+            p_dto = ParticipantResponse.from_domain(p, user_summary=summary)
             if p.role == ParticipantRole.TRAINER:
                 trainers.append(p_dto)
             else:
@@ -146,6 +175,8 @@ class MeetingDetailResponse(BaseModel):
 
 
 class MeetingSeatAvailabilityDto(BaseModel):
+    model_config = ConfigDict(frozen=True, from_attributes=True)
+
     id: int
     title: str
     start_time: datetime
@@ -154,8 +185,7 @@ class MeetingSeatAvailabilityDto(BaseModel):
     occupied_seats: int
     available_seats: int
     is_full: bool
-
-    model_config = ConfigDict(from_attributes=True)
+    is_participating: bool = False
 
 
 __all__ = [

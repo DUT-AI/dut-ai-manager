@@ -33,13 +33,14 @@ export const RoleTable = ({
             title: 'Role Name',
             dataIndex: 'name',
             key: 'name',
-            render: (name: string) => (
-                <Tag
-                    color={name === 'admin' ? 'volcano' : name === 'leader' ? 'blue' : 'green'}
-                    className="uppercase font-bold"
-                >
-                    {name}
-                </Tag>
+            render: (name: string, record: RoleResponse) => (
+                <Space size={4} wrap>
+                    <Tag color="purple" className="uppercase font-bold">
+                        {name}
+                    </Tag>
+                    {record.is_system && <Tag color="blue">Hệ thống</Tag>}
+                    {record.is_superuser && <Tag color="volcano">Toàn quyền</Tag>}
+                </Space>
             ),
         },
         {
@@ -76,11 +77,15 @@ export const RoleTable = ({
                     <Popconfirm
                         title="Are you sure to delete this role?"
                         onConfirm={() => onDelete(record.id)}
-                        disabled={!canDeleteRole}
+                        disabled={!canDeleteRole || record.is_system}
                         okText="Delete"
                         cancelText="Cancel"
                     >
-                        <Button icon={<DeleteOutlined />} danger disabled={!canDeleteRole} />
+                        <Button
+                            icon={<DeleteOutlined />}
+                            danger
+                            disabled={!canDeleteRole || record.is_system}
+                        />
                     </Popconfirm>
                 </Space>
             ),

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import Logo from '@/assets/logo.jpg';
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 import {
     LogoutOutlined,
     UserOutlined,

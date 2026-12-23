@@ -1,49 +1,106 @@
-from fastapi import HTTPException
+"""ABSENCE strategy using MeetingQueryPort and MeetingEnrollmentPort."""
 
-from app.meeting.infrastructure.repository import MeetingRepository
+from __future__ import annotations
+
+from datetime import datetime
+
+from app.core.principal import AuthPrincipal
+from app.meeting.contracts import MeetingEnrollmentPort, MeetingQueryPort
+from app.permission_request.application.ports import PermissionRequestRepositoryPort
 from app.permission_request.application.strategies.base import PermissionStrategy
 from app.permission_request.domain.entity import PermissionRequest
 from app.permission_request.domain.payloads import AbsencePayload
-from app.permission_request.domain.value_objects import RequestCategory
-from app.permission_request.infrastructure.repository import PermissionRequestRepository
+from app.permission_request.domain.value_objects import PermissionCategory
+from app.shared.domain.exceptions import (
+    BusinessRuleViolationError,
+    EntityNotFoundError,
+    ValidationDomainError,
+)
 
 
-class AbsenceStrategy(PermissionStrategy[AbsencePayload]):
-    """Chiến lược xử lý đơn xin vắng buổi sinh hoạt (ABSENCE)."""
+class AbsenceStrategy(PermissionStrategy):
+    """Validate and sync excused absence through the meeting facade."""
 
     def __init__(
         self,
-        permission_repo: PermissionRequestRepository,
-        meeting_repo: MeetingRepository,
-    ):
-        self.permission_repo = permission_repo
-        self.meeting_repo = meeting_repo
+        permission_repo: PermissionRequestRepositoryPort,
+        meeting_query: MeetingQueryPort,
+        meeting_enrollment: MeetingEnrollmentPort,
+    ) -> None:
+        self._permission_repo = permission_repo
+        self._meeting_query = meeting_query
+        self._meeting_enrollment = meeting_enrollment
 
     @property
-    def category(self) -> RequestCategory:
-        return RequestCategory.ABSENCE
+    def category(self) -> PermissionCategory:
+        return PermissionCategory.ABSENCE
 
-    def validate(self, request: PermissionRequest[AbsencePayload]) -> None:
-        if not request.payload.meeting_id:
-            raise HTTPException(
-                status_code=400, detail="Vui lòng chọn buổi sinh hoạt cần xin vắng"
+    async def validate(
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
+        now: datetime,
+    ) -> None:
+        match request.payload:
+            case AbsencePayload(meeting_id=meeting_id):
+                pass
+            case _:
+                raise ValidationDomainError("Đơn ABSENCE phải dùng AbsencePayload")
+
+        meeting = await self._meeting_query.get_meeting_summary(meeting_id)
+        if meeting is None:
+            raise EntityNotFoundError(
+                "Không tìm thấy buổi sinh hoạt",
+                details={"meeting_id": meeting_id},
             )
-        meeting = self.meeting_repo.get_by_id(request.payload.meeting_id)
-        if not meeting:
-            raise HTTPException(status_code=404, detail="Không tìm thấy buổi sinh hoạt")
+        del now
+        participant = await self._meeting_query.get_participant_enrollment(
+            meeting_id, request.created_by
+        )
+        if participant is None:
+            raise BusinessRuleViolationError(
+                "Bạn không thuộc danh sách tham gia buổi sinh hoạt này",
+                details={"meeting_id": meeting_id, "user_id": request.created_by},
+            )
+        if participant.attendance_status in ("CHECKED_IN", "CHECKED_OUT"):
+            raise BusinessRuleViolationError(
+                "Không thể xin vắng vì bạn đã điểm danh tham gia buổi sinh hoạt này",
+                details={"meeting_id": meeting_id, "user_id": request.created_by},
+            )
+
+        if await self._permission_repo.exists_active_meeting_request(
+            request.created_by, meeting_id, exclude_request_id=request.id
+        ):
+            raise BusinessRuleViolationError(
+                "Bạn đã có đơn xin vắng hoặc xin đi trễ cho buổi sinh hoạt này",
+                details={"meeting_id": meeting_id, "user_id": request.created_by},
+            )
 
     async def on_created(
-        self, request: PermissionRequest[AbsencePayload], user_id: int
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
     ) -> None:
-        if request.payload.meeting_id and user_id:
-            self.permission_repo.mark_participant_excused(
-                request.payload.meeting_id, user_id
-            )
+        match request.payload:
+            case AbsencePayload(meeting_id=meeting_id):
+                await self._meeting_enrollment.mark_excused_absence(
+                    meeting_id, request.created_by, actor
+                )
+            case _:
+                raise ValidationDomainError("Đơn ABSENCE phải dùng AbsencePayload")
 
-    def on_deleted(
-        self, request: PermissionRequest[AbsencePayload], user_id: int
+    async def on_deleted(
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
     ) -> None:
-        if request.payload.meeting_id and user_id:
-            self.permission_repo.revert_participant_excused(
-                request.payload.meeting_id, user_id
-            )
+        match request.payload:
+            case AbsencePayload(meeting_id=meeting_id):
+                await self._meeting_enrollment.revoke_excused_absence(
+                    meeting_id, request.created_by, actor
+                )
+            case _:
+                raise ValidationDomainError("Đơn ABSENCE phải dùng AbsencePayload")
+
+
+__all__ = ["AbsenceStrategy"]

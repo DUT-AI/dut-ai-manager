@@ -9,7 +9,6 @@ import {
     WarningOutlined,
     FileTextOutlined,
     UserOutlined,
-    DeleteOutlined,
     TrophyOutlined,
     DashboardOutlined,
     SafetyCertificateOutlined,
@@ -46,12 +45,6 @@ export const sidebarMenuConfig: MenuItemConfig[] = [
         icon: <RobotOutlined />,
         label: 'Trợ lý DUT AI',
         path: '/dashboard/assistant',
-    },
-    {
-        key: 'academic_reports',
-        icon: <TrophyOutlined />,
-        label: 'Báo cáo Học tập',
-        path: '/dashboard/academic-reports',
     },
     {
         key: 'activity_reports',
@@ -143,11 +136,5 @@ export const sidebarMenuConfig: MenuItemConfig[] = [
         icon: <SettingOutlined />,
         label: 'Cài đặt',
         path: '/dashboard/settings',
-    },
-    {
-        key: 'trash',
-        icon: <DeleteOutlined />,
-        label: 'Thùng rác',
-        path: '/dashboard/trash',
     },
 ];

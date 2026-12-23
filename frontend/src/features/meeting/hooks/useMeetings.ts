@@ -1,14 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { meetingService } from '@/features/meeting/services/meeting.service';
-import type { MeetingCreate, MeetingUpdate, UpdateParticipantStatusPayload } from '@/features/meeting/types/meeting.types';
+import type {
+  BatchCheckInParticipantsPayload,
+  MeetingCreate,
+  MeetingUpdate,
+  UpdateParticipantStatusPayload,
+} from '@/features/meeting/types/meeting.types';
 
 // Query Keys
 const meetingKeys = {
   all: ['meetings'] as const,
   list: (filters: Record<string, unknown>) =>
     ['meetings', filters] as const,
-  byWeek: (startDate: string, endDate: string) =>
-    ['meetings', 'week', startDate, endDate] as const,
+  byRange: (startDate: string, endDate: string) =>
+    ['meetings', 'range', startDate, endDate] as const,
   detail: (id: number) => ['meetings', id] as const,
 };
 
@@ -33,9 +38,9 @@ export const useMeetings = (filters: {
   });
 };
 
-export const useMeetingsByWeek = (startDate: string, endDate: string) => {
+export const useMeetingsByDateRange = (startDate: string, endDate: string) => {
   return useQuery({
-    queryKey: meetingKeys.byWeek(startDate, endDate),
+    queryKey: meetingKeys.byRange(startDate, endDate),
     queryFn: async () => {
       const response = await meetingService.getMeetingsByDateRange(startDate, endDate);
       return response.data ?? [];
@@ -87,7 +92,26 @@ export const useUpdateParticipantStatus = () => {
   return useMutation({
     mutationFn: ({ meetingId, userId, payload }: { meetingId: number; userId: number; payload: UpdateParticipantStatusPayload }) =>
       meetingService.updateParticipantStatus(meetingId, userId, payload),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: meetingKeys.detail(variables.meetingId) });
+      queryClient.invalidateQueries({ queryKey: meetingKeys.all });
+    },
+  });
+};
+
+export const useBatchCheckInParticipants = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      meetingId,
+      payload = {},
+    }: {
+      meetingId: number;
+      payload?: BatchCheckInParticipantsPayload;
+    }) => meetingService.batchCheckInParticipants(meetingId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: meetingKeys.detail(variables.meetingId) });
       queryClient.invalidateQueries({ queryKey: meetingKeys.all });
     },
   });
@@ -109,6 +133,18 @@ export const useMeetingEvaluationSummary = (meetingId: number, enabled: boolean 
     queryKey: ['meetings', meetingId, 'evaluations', 'summary'],
     queryFn: async () => {
       const response = await meetingService.getMeetingEvaluationSummary(meetingId);
+      return response.data;
+    },
+    staleTime: 30 * 1000,
+    enabled: meetingId > 0 && enabled,
+  });
+};
+
+export const useMySubmittedEvaluation = (meetingId: number, enabled: boolean = true) => {
+  return useQuery({
+    queryKey: ['meetings', meetingId, 'evaluations', 'my-submission'],
+    queryFn: async () => {
+      const response = await meetingService.getMySubmittedEvaluation(meetingId);
       return response.data;
     },
     staleTime: 30 * 1000,

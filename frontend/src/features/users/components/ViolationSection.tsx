@@ -5,41 +5,59 @@ import {
     Badge,
     Typography,
     Empty,
-    Tooltip,
-    Popconfirm,
     Drawer,
     Descriptions,
     Divider,
+    Modal,
+    Input,
+    Button,
+    Tag,
     message
 } from 'antd';
 import {
     WarningOutlined,
-    EditOutlined,
-    DeleteOutlined
+    UndoOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import {
+    getViolationEntryTypeColor,
+    getViolationEntryTypeLabel,
+} from '@/features/violations';
 import { violationService } from '@/features/violations/services/violation.service';
 
 const { Text } = Typography;
+const { TextArea } = Input;
 
 interface Props {
     data: ViolationResponse[];
-    onEdit: (item: ViolationResponse) => void;
     onRefresh: () => void;
 }
 
-export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
+export const ViolationSection = ({ data, onRefresh }: Props) => {
     const [detailItem, setDetailItem] = useState<ViolationResponse | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [waiveItem, setWaiveItem] = useState<ViolationResponse | null>(null);
+    const [waiveReason, setWaiveReason] = useState('');
+    const [waiveLoading, setWaiveLoading] = useState(false);
 
-    const handleDelete = async (id: number) => {
+    const handleWaive = async () => {
+        if (!waiveItem) return;
+        if (!waiveReason.trim()) {
+            message.warning('Vui lòng nhập lý do gỡ phạt');
+            return;
+        }
         try {
-            await violationService.deleteViolation(id);
-            message.success('Đã xóa vi phạm');
+            setWaiveLoading(true);
+            await violationService.waiveViolation(waiveItem.id, { reason: waiveReason.trim() });
+            message.success('Đã gỡ phạt vi phạm');
+            setWaiveItem(null);
+            setWaiveReason('');
             onRefresh();
-        } catch (error) {
-            message.error('Xóa thất bại');
+        } catch {
+            message.error('Gỡ phạt thất bại');
+        } finally {
+            setWaiveLoading(false);
         }
     };
 
@@ -69,26 +87,33 @@ export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
                         >
                             <div className="flex justify-between items-center mb-1">
                                 <div className="flex items-center gap-2">
-                                    <Text strong className="text-red-700">Vi phạm</Text>
-                                    <WarningOutlined className="text-red-500 text-xs" />
+                                    <Tag color={getViolationEntryTypeColor(item.entry_type)}>
+                                        {getViolationEntryTypeLabel(item.entry_type)}
+                                    </Tag>
+                                    <Text strong type={item.weight_delta >= 0 ? 'danger' : 'success'}>
+                                        {item.weight_delta >= 0 ? `+${item.weight_delta}` : item.weight_delta}
+                                    </Text>
                                 </div>
-                                <div role="presentation" className="flex gap-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                                    <Tooltip title="Sửa">
-                                        <EditOutlined
-                                            className="text-gray-400 hover:text-red-600 cursor-pointer"
-                                            onClick={() => onEdit(item)}
-                                        />
-                                    </Tooltip>
-                                    <Popconfirm title="Xóa vi phạm này?" onConfirm={() => handleDelete(item.id)}>
-                                        <DeleteOutlined className="text-gray-400 hover:text-red-500 cursor-pointer" />
-                                    </Popconfirm>
-                                </div>
+                                {item.entry_type === 'CHARGE' && (
+                                    <div role="presentation" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                                        <Button
+                                            size="small"
+                                            icon={<UndoOutlined />}
+                                            onClick={() => {
+                                                setWaiveItem(item);
+                                                setWaiveReason('');
+                                            }}
+                                        >
+                                            Gỡ phạt
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
-                            <Text className="block text-sm text-gray-600 mb-1">{item.owner?.name || 'Unknown'}</Text>
+                            <Text className="block text-sm text-gray-600 mb-1">{item.user?.name || `User #${item.user_id}`}</Text>
                             <Text className="block text-sm text-gray-700 line-clamp-2">{item.reason}</Text>
                             <div className="mt-2 pt-2 border-t border-red-100 flex justify-between items-center text-[10px] text-gray-400">
-                                <span>Tạo bởi: {item.creator?.name || 'System'}</span>
-                                <span>{dayjs(item.created_at).format('DD/MM HH:mm')}</span>
+                                <span>Tham chiếu: {item.reference_entry_id ?? '--'}</span>
+                                <span>{dayjs(item.occurred_at).format('DD/MM HH:mm')}</span>
                             </div>
                         </Card>
                     )}
@@ -100,7 +125,6 @@ export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
                 />
             )}
 
-            {/* Detail Drawer */}
             <Drawer
                 title="Chi tiết vi phạm"
                 open={drawerOpen}
@@ -111,10 +135,18 @@ export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
                     <div className="flex flex-col gap-4">
                         <Descriptions column={1} size="small" bordered>
                             <Descriptions.Item label="Thành viên">
-                                <Text strong>{detailItem.owner?.name || 'Unknown'}</Text>
+                                <Text strong>{detailItem.user?.name || `User #${detailItem.user_id}`}</Text>
                             </Descriptions.Item>
-                            <Descriptions.Item label="Ngày vi phạm">
-                                {dayjs(detailItem.date).format('DD/MM/YYYY HH:mm')}
+                            <Descriptions.Item label="Loại">
+                                <Tag color={getViolationEntryTypeColor(detailItem.entry_type)}>
+                                    {getViolationEntryTypeLabel(detailItem.entry_type)}
+                                </Tag>
+                            </Descriptions.Item>
+                            <Descriptions.Item label="Trọng số">
+                                {detailItem.weight_delta >= 0 ? `+${detailItem.weight_delta}` : detailItem.weight_delta}
+                            </Descriptions.Item>
+                            <Descriptions.Item label="Thời gian">
+                                {dayjs(detailItem.occurred_at).format('DD/MM/YYYY HH:mm')}
                             </Descriptions.Item>
                         </Descriptions>
 
@@ -125,18 +157,36 @@ export const ViolationSection = ({ data, onEdit, onRefresh }: Props) => {
 
                         <Divider style={{ textAlign: 'left' }} className="!mb-2">Thông tin hệ thống</Divider>
                         <Descriptions column={1} size="small" className="text-gray-500">
-                            <Descriptions.Item label="Tạo bởi">{detailItem.creator?.name || 'N/A'}</Descriptions.Item>
-                            <Descriptions.Item label="Ngày ghi nhận">{dayjs(detailItem.created_at).format('DD/MM/YYYY HH:mm:ss')}</Descriptions.Item>
-                            {detailItem.updated_at !== detailItem.created_at && (
-                                <>
-                                    <Descriptions.Item label="Sửa bởi">{detailItem.updater?.name || 'N/A'}</Descriptions.Item>
-                                    <Descriptions.Item label="Ngày sửa">{dayjs(detailItem.updated_at).format('DD/MM/YYYY HH:mm:ss')}</Descriptions.Item>
-                                </>
-                            )}
+                            <Descriptions.Item label="Tham chiếu">{detailItem.reference_entry_id ?? '--'}</Descriptions.Item>
+                            <Descriptions.Item label="Nguồn">{detailItem.source_type} {detailItem.source_id ?? ''}</Descriptions.Item>
                         </Descriptions>
                     </div>
                 )}
             </Drawer>
+
+            <Modal
+                title="Gỡ phạt vi phạm"
+                open={waiveItem !== null}
+                onCancel={() => {
+                    setWaiveItem(null);
+                    setWaiveReason('');
+                }}
+                onOk={handleWaive}
+                confirmLoading={waiveLoading}
+                okText="Gỡ phạt"
+                cancelText="Hủy"
+                destroyOnClose
+            >
+                <div className="mb-3 text-sm text-gray-600">
+                    Vi phạm #{waiveItem?.id} của {waiveItem?.user?.name || `User #${waiveItem?.user_id}`}
+                </div>
+                <TextArea
+                    rows={3}
+                    value={waiveReason}
+                    onChange={(e) => setWaiveReason(e.target.value)}
+                    placeholder="Nhập lý do gỡ phạt"
+                />
+            </Modal>
         </section>
     );
 };

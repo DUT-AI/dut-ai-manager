@@ -17,6 +17,12 @@ export type HomeworkUpdate = Schema<'HomeworkUpdate'>;
 
 export type HomeworkReportResponse = Schema<'HomeworkReportResponse'>;
 export type HomeworkSubmissionStatus = Schema<'HomeworkSubmissionStatusResponse'>;
+export type StudentHomeworkDetail = Schema<'StudentHomeworkDetailDTO'>;
+
+export type QuizLesson = Schema<'QuizLessonDto'>;
+export type QuizLessonListResponse = Schema<'QuizLessonListResponse'>;
+export type QuizExerciseItem = Schema<'QuizExerciseItemDto'>;
+export type QuizLessonCatalog = Schema<'QuizLessonCatalogDto'>;
 
 export type ExerciseSummary = Schema<'ExerciseSummaryDTO'> & {
   id?: string;

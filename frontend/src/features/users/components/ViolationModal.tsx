@@ -1,92 +1,61 @@
 import { Modal, Form, Select, DatePicker, Input } from 'antd';
 import type { Dayjs } from 'dayjs';
-import dayjs from 'dayjs';
-import type { ViolationResponse } from '@/features/violations/types/violation.types';
+import type { ViolationCreate } from '@/features/violations/types/violation.types';
 import { useUserOptions } from '@/features/users';
 
 const { Option } = Select;
 const { TextArea } = Input;
 
+interface ViolationFormValues {
+    user_ids?: number[];
+    reason: string;
+    occurred_at: Dayjs;
+}
+
 interface Props {
     open: boolean;
-    editingItem: ViolationResponse | null;
     initialDate: Dayjs;
-    onSubmit: (values: any) => void;
+    onSubmit: (values: ViolationCreate) => void;
     onCancel: () => void;
 }
 
-export const ViolationModal = ({ open, editingItem, initialDate, onSubmit, onCancel }: Props) => {
-    const [form] = Form.useForm();
+export const ViolationModal = ({ open, initialDate, onSubmit, onCancel }: Props) => {
+    const [form] = Form.useForm<ViolationFormValues>();
     const { data: users = [] } = useUserOptions();
 
-    const initialValues = editingItem ? {
-        user_id: editingItem.user_id,
-        reason: editingItem.reason,
-        date: dayjs(editingItem.date),
-    } : { date: initialDate };
-
-    const handleFinish = (values: any) => {
-        if (editingItem) {
-            // For edit we typically update existing violation, no change to user_id usually.
-            // But we pass what we have.
-            const formattedValues = {
-                ...values,
-                date: values.date.toISOString()
-            }
-            onSubmit(formattedValues);
-        } else {
-            const formattedValues = {
-                user_ids: values.user_ids,
-                reason: values.reason,
-                date: values.date.toISOString()
-            };
-            onSubmit(formattedValues);
-        }
+    const handleFinish = (values: ViolationFormValues) => {
+        onSubmit({
+            user_ids: values.user_ids ?? [],
+            reason: values.reason,
+            occurred_at: values.occurred_at.toISOString(),
+        });
     };
 
     return (
         <Modal
-            title={editingItem ? "Sửa vi phạm" : "Ghi nhận vi phạm"}
+            title="Ghi nhận vi phạm"
             open={open}
             onCancel={onCancel}
             onOk={form.submit}
             destroyOnClose
         >
-            <Form form={form} initialValues={initialValues} layout="vertical" onFinish={handleFinish}>
-                {editingItem ? (
-                    <Form.Item name="user_id" label="Thành viên" rules={[{ required: true, message: 'Vui lòng chọn thành viên!' }]}>
-                        <Select
-                            disabled
-                            showSearch
-                            placeholder="Chọn thành viên"
-                            optionFilterProp="children"
-                            filterOption={(input, option) =>
-                                String(option?.children ?? '').toLowerCase().includes(input.toLowerCase())
-                            }
-                        >
-                            {users.map(u => (
-                                <Option key={u.id} value={u.id}>{u.name} ({u.email})</Option>
-                            ))}
-                        </Select>
-                    </Form.Item>
-                ) : (
-                    <Form.Item name="user_ids" label="Thành viên" rules={[{ required: true, message: 'Vui lòng chọn thành viên!' }]}>
-                        <Select
-                            mode="multiple"
-                            showSearch
-                            placeholder="Chọn thành viên"
-                            optionFilterProp="children"
-                            filterOption={(input, option) =>
-                                String(option?.children ?? '').toLowerCase().includes(input.toLowerCase())
-                            }
-                        >
-                            {users.map(u => (
-                                <Option key={u.id} value={u.id}>{u.name} ({u.email})</Option>
-                            ))}
-                        </Select>
-                    </Form.Item>
-                )}
-                <Form.Item name="date" label="Ngày & Giờ" rules={[{ required: true, message: 'Vui lòng chọn thời gian!' }]}>
+            <Form form={form} initialValues={{ occurred_at: initialDate }} layout="vertical" onFinish={handleFinish}>
+                <Form.Item name="user_ids" label="Thành viên" rules={[{ required: true, message: 'Vui lòng chọn thành viên!' }]}>
+                    <Select
+                        mode="multiple"
+                        showSearch
+                        placeholder="Chọn thành viên"
+                        optionFilterProp="children"
+                        filterOption={(input, option) =>
+                            String(option?.children ?? '').toLowerCase().includes(input.toLowerCase())
+                        }
+                    >
+                        {users.map(u => (
+                            <Option key={u.id} value={u.id}>{u.name} ({u.email})</Option>
+                        ))}
+                    </Select>
+                </Form.Item>
+                <Form.Item name="occurred_at" label="Ngày & Giờ" rules={[{ required: true, message: 'Vui lòng chọn thời gian!' }]}>
                     <DatePicker showTime format="DD/MM/YYYY HH:mm" className="w-full" />
                 </Form.Item>
                 <Form.Item name="reason" label="Lý do vi phạm" rules={[{ required: true, message: 'Vui lòng nhập lý do vi phạm!' }]}>

@@ -1,4 +1,6 @@
-from .entity import (
+"""Reminder domain package."""
+
+from app.reminder.domain.entity import (
     Notification,
     NotificationCategory,
     NotificationLevel,
@@ -7,15 +9,19 @@ from .entity import (
     ReminderStatus,
     TaskType,
 )
-from .repository import PushSubscriptionRepository
+from app.reminder.domain.repository import (
+    NotificationRepositoryPort,
+    PushSubscriptionRepositoryPort,
+)
 
 __all__ = [
-    "TaskType",
-    "ReminderStage",
-    "ReminderStatus",
+    "Notification",
     "NotificationCategory",
     "NotificationLevel",
-    "Notification",
+    "NotificationRepositoryPort",
     "PushSubscription",
-    "PushSubscriptionRepository",
+    "PushSubscriptionRepositoryPort",
+    "ReminderStage",
+    "ReminderStatus",
+    "TaskType",
 ]

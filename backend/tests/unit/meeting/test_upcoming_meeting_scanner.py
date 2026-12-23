@@ -1,52 +1,92 @@
 """
 Unit tests for UpcomingMeetingTaskScanner.
-Tests candidate scanning, 48h lookahead window, stage calculation,
-and participant status filtering (JOINED, COMPLETED, ABSENT_EXCUSED, deleted).
+
+The scanner is async and consumes ``MeetingQueryPort`` + ``UserQueryPort``
+read models (``MeetingSummaryDto`` / ``ParticipantEnrollmentDto``), so the
+fakes below are query-port doubles, not repositories.
 """
 
-from datetime import datetime, timedelta
-from unittest.mock import MagicMock
+from datetime import UTC, datetime, timedelta
+from unittest.mock import ANY, AsyncMock
 
 import pytest
 
-from app.meeting.domain.entity import Meeting, MeetingParticipant
-from app.meeting.domain.value_objects import ParticipantStatus
+from app.meeting.contracts import MeetingSummaryDto, ParticipantEnrollmentDto
 from app.reminder.application.scanners.upcoming_meeting_scanner import (
     UpcomingMeetingTaskScanner,
 )
 from app.reminder.domain.entity import ReminderStage, TaskType
 
 
-@pytest.fixture
-def mock_meeting_repo():
-    return MagicMock()
+def _meeting_dto(
+    *,
+    meeting_id: int = 10,
+    title: str = "Họp Ban Công Nghệ",
+    start_time: datetime,
+    end_time: datetime,
+) -> MeetingSummaryDto:
+    return MeetingSummaryDto(
+        id=meeting_id,
+        title=title,
+        start_time=start_time,
+        end_time=end_time,
+        max_seats=20,
+        available_seats=10,
+        require_check_in=True,
+    )
 
 
-def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h(mock_meeting_repo):
-    """Buổi họp bắt đầu sau 1 giờ (OFFSET_1H) phải sinh ứng viên nhắc nhở cho thành viên NOT_JOINED."""
-    now = datetime(2026, 10, 21, 14, 0, 0)
+def _enrollment(
+    user_id: int,
+    *,
+    role: str = "TRAINEE",
+    attendance_status: str = "NOT_CHECKED_IN",
+    punctuality_status: str = "PENDING",
+    has_excused_absence: bool = False,
+) -> ParticipantEnrollmentDto:
+    return ParticipantEnrollmentDto(
+        meeting_id=10,
+        user_id=user_id,
+        role=role,
+        attendance_status=attendance_status,
+        punctuality_status=punctuality_status,
+        has_excused_absence=has_excused_absence,
+        excused_late_until=None,
+    )
+
+
+def _scanner(
+    meetings: list[MeetingSummaryDto],
+    enrollments: dict[int, ParticipantEnrollmentDto],
+    user_ids: list[int],
+) -> UpcomingMeetingTaskScanner:
+    meeting_query = AsyncMock()
+    meeting_query.list_upcoming_for_actor.return_value = meetings
+    meeting_query.get_participant_enrollment.side_effect = lambda meeting_id, user_id: (
+        enrollments.get(user_id)
+    )
+    user_query = AsyncMock()
+    user_query.list_active_user_ids.return_value = user_ids
+    return UpcomingMeetingTaskScanner(meeting_query, user_query)
+
+
+@pytest.mark.asyncio
+async def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h():
+    """Buổi họp bắt đầu sau 1 giờ (OFFSET_1H) phải sinh ứng viên cho thành viên NOT_CHECKED_IN."""
+    now = datetime(2026, 10, 21, 14, 0, 0, tzinfo=UTC)
     start_time = now + timedelta(hours=1)
     end_time = start_time + timedelta(hours=2)
 
-    participant = MeetingParticipant(
-        id=1,
-        user_id=101,
-        meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
-        is_deleted=False,
-    )
-    meeting = Meeting(
-        id=10,
-        title="Họp Ban Công Nghệ",
-        start_time=start_time,
-        end_time=end_time,
-        participants=[participant],
-    )
+    meeting_query = AsyncMock()
+    meeting_query.list_upcoming_for_actor.return_value = [
+        _meeting_dto(start_time=start_time, end_time=end_time)
+    ]
+    meeting_query.get_participant_enrollment.return_value = _enrollment(101)
+    user_query = AsyncMock()
+    user_query.list_active_user_ids.return_value = [101]
 
-    mock_meeting_repo.get_all_with_participants.return_value = [meeting]
-
-    scanner = UpcomingMeetingTaskScanner(meeting_repo=mock_meeting_repo)
-    candidates = scanner.scan_pending_tasks(now=now)
+    scanner = UpcomingMeetingTaskScanner(meeting_query, user_query)
+    candidates = await scanner.scan_pending_tasks(now=now)
 
     assert len(candidates) == 1
     candidate = candidates[0]
@@ -57,136 +97,93 @@ def test_upcoming_meeting_scanner_finds_candidate_for_offset_1h(mock_meeting_rep
     assert candidate.deadline == start_time
     assert candidate.action_url == "/dashboard/meetings/10"
     assert ReminderStage.OFFSET_1H in candidate.stages
+    meeting_query.list_upcoming_for_actor.assert_awaited_once_with(ANY, now)
 
 
-def test_upcoming_meeting_scanner_ignores_already_checked_in_participants(
-    mock_meeting_repo,
-):
-    """Thành viên đã điểm danh (JOINED hoặc COMPLETED) không được nhắc nhở."""
-    now = datetime(2026, 10, 21, 14, 0, 0)
+@pytest.mark.asyncio
+async def test_upcoming_meeting_scanner_ignores_already_checked_in_participants():
+    """Thành viên đã điểm danh (CHECKED_IN, CHECKED_OUT) hoặc ABSENT không được nhắc nhở."""
+    now = datetime(2026, 10, 21, 14, 0, 0, tzinfo=UTC)
     start_time = now + timedelta(hours=1)
     end_time = start_time + timedelta(hours=2)
 
-    p_joined = MeetingParticipant(
-        id=1,
-        user_id=101,
-        meeting_id=10,
-        status=ParticipantStatus.JOINED,
+    enrollments = {
+        101: _enrollment(
+            101, attendance_status="CHECKED_IN", punctuality_status="ON_TIME"
+        ),
+        102: _enrollment(
+            102, attendance_status="CHECKED_OUT", punctuality_status="LATE_EXCUSED"
+        ),
+        103: _enrollment(
+            103, attendance_status="ABSENT", punctuality_status="ABSENT_UNEXCUSED"
+        ),
+    }
+    scanner = _scanner(
+        [_meeting_dto(start_time=start_time, end_time=end_time)],
+        enrollments,
+        [101, 102, 103],
     )
-    p_completed = MeetingParticipant(
-        id=2,
-        user_id=102,
-        meeting_id=10,
-        status=ParticipantStatus.COMPLETED,
-    )
+    candidates = await scanner.scan_pending_tasks(now=now)
 
-    meeting = Meeting(
-        id=10,
-        title="Họp Ban Công Nghệ",
-        start_time=start_time,
-        end_time=end_time,
-        participants=[p_joined, p_completed],
-    )
-
-    mock_meeting_repo.get_all_with_participants.return_value = [meeting]
-
-    scanner = UpcomingMeetingTaskScanner(meeting_repo=mock_meeting_repo)
-    candidates = scanner.scan_pending_tasks(now=now)
-
-    assert len(candidates) == 0
+    assert candidates == []
 
 
-def test_upcoming_meeting_scanner_ignores_excused_absence(mock_meeting_repo):
+@pytest.mark.asyncio
+async def test_upcoming_meeting_scanner_ignores_excused_absence():
     """Thành viên có đơn xin vắng được duyệt (ABSENT_EXCUSED) phải được tự động loại trừ."""
-    now = datetime(2026, 10, 21, 14, 0, 0)
+    now = datetime(2026, 10, 21, 14, 0, 0, tzinfo=UTC)
     start_time = now + timedelta(hours=1)
     end_time = start_time + timedelta(hours=2)
 
-    p_absent_excused = MeetingParticipant(
-        id=1,
-        user_id=101,
-        meeting_id=10,
-        status=ParticipantStatus.ABSENT_EXCUSED,
-        is_deleted=False,
+    enrollments = {
+        101: _enrollment(101, punctuality_status="ABSENT_EXCUSED"),
+        102: _enrollment(102),
+    }
+    scanner = _scanner(
+        [_meeting_dto(start_time=start_time, end_time=end_time)],
+        enrollments,
+        [101, 102],
     )
-    p_not_joined = MeetingParticipant(
-        id=2,
-        user_id=102,
-        meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
-        is_deleted=False,
-    )
-
-    meeting = Meeting(
-        id=10,
-        title="Họp Ban Công Nghệ",
-        start_time=start_time,
-        end_time=end_time,
-        participants=[p_absent_excused, p_not_joined],
-    )
-
-    mock_meeting_repo.get_all_with_participants.return_value = [meeting]
-
-    scanner = UpcomingMeetingTaskScanner(meeting_repo=mock_meeting_repo)
-    candidates = scanner.scan_pending_tasks(now=now)
+    candidates = await scanner.scan_pending_tasks(now=now)
 
     assert len(candidates) == 1
     assert candidates[0].user_id == 102
 
 
-def test_upcoming_meeting_scanner_ignores_finished_meeting(mock_meeting_repo):
-    """Buổi họp đã kết thúc không được quét nhắc nhở tham gia."""
-    now = datetime(2026, 10, 21, 18, 0, 0)
-    start_time = datetime(2026, 10, 21, 14, 0, 0)
-    end_time = datetime(2026, 10, 21, 16, 0, 0)
+@pytest.mark.asyncio
+async def test_upcoming_meeting_scanner_ignores_finished_meeting():
+    """Buổi họp đã bắt đầu từ lâu (không còn stage nào khớp) không sinh ứng viên."""
+    now = datetime(2026, 10, 21, 18, 0, 0, tzinfo=UTC)
+    start_time = datetime(2026, 10, 21, 14, 0, 0, tzinfo=UTC)
+    end_time = datetime(2026, 10, 21, 16, 0, 0, tzinfo=UTC)
 
-    p = MeetingParticipant(
-        id=1,
-        user_id=101,
-        meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
-        is_deleted=False,
-    )
-    meeting = Meeting(
-        id=10,
-        title="Họp Đã Qua",
-        start_time=start_time,
-        end_time=end_time,
-        participants=[p],
-    )
+    meeting_query = AsyncMock()
+    meeting_query.list_upcoming_for_actor.return_value = [
+        _meeting_dto(start_time=start_time, end_time=end_time)
+    ]
+    meeting_query.get_participant_enrollment.return_value = _enrollment(101)
+    user_query = AsyncMock()
+    user_query.list_active_user_ids.return_value = [101]
 
-    mock_meeting_repo.get_all_with_participants.return_value = [meeting]
+    scanner = UpcomingMeetingTaskScanner(meeting_query, user_query)
+    candidates = await scanner.scan_pending_tasks(now=now)
 
-    scanner = UpcomingMeetingTaskScanner(meeting_repo=mock_meeting_repo)
-    candidates = scanner.scan_pending_tasks(now=now)
-
-    assert len(candidates) == 0
+    assert candidates == []
+    meeting_query.get_participant_enrollment.assert_not_awaited()
 
 
-def test_upcoming_meeting_scanner_no_matching_stage(mock_meeting_repo):
+@pytest.mark.asyncio
+async def test_upcoming_meeting_scanner_no_matching_stage():
     """Buổi họp bắt đầu sau 10 giờ (không rơi vào mốc stage nào) không sinh ứng viên."""
-    now = datetime(2026, 10, 21, 14, 0, 0)
+    now = datetime(2026, 10, 21, 14, 0, 0, tzinfo=UTC)
     start_time = now + timedelta(hours=10)
     end_time = start_time + timedelta(hours=2)
 
-    p = MeetingParticipant(
-        id=1,
-        user_id=101,
-        meeting_id=10,
-        status=ParticipantStatus.NOT_JOINED,
-        is_deleted=False,
+    scanner = _scanner(
+        [_meeting_dto(start_time=start_time, end_time=end_time)],
+        {101: _enrollment(101)},
+        [101],
     )
-    meeting = Meeting(
-        id=10,
-        title="Họp Tương Lai",
-        start_time=start_time,
-        end_time=end_time,
-        participants=[p],
-    )
+    candidates = await scanner.scan_pending_tasks(now=now)
 
-    mock_meeting_repo.get_all_with_participants.return_value = [meeting]
-
-    scanner = UpcomingMeetingTaskScanner(meeting_repo=mock_meeting_repo)
-    candidates = scanner.scan_pending_tasks(now=now)
-
-    assert len(candidates) == 0
+    assert candidates == []

@@ -1,5 +1,8 @@
+"""Isolated Homework ORM models — no cross-module relationships/imports."""
+
+from __future__ import annotations
+
 from datetime import UTC, datetime
-from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy import (
@@ -21,18 +24,10 @@ from app.homework.domain.entity import (
     GameHomeworkSubmission,
     SubmissionType,
 )
-from app.homework.domain.entity import (
-    Homework as HomeworkEntity,
-)
-from app.homework.domain.entity import (
-    HomeworkAssignee as HomeworkAssigneeEntity,
-)
-from app.homework.domain.entity import (
-    HomeworkExercise as HomeworkExerciseEntity,
-)
-from app.homework.domain.entity import (
-    HomeworkSubmission as HomeworkSubmissionEntity,
-)
+from app.homework.domain.entity import Homework as HomeworkEntity
+from app.homework.domain.entity import HomeworkAssignee as HomeworkAssigneeEntity
+from app.homework.domain.entity import HomeworkExercise as HomeworkExerciseEntity
+from app.homework.domain.entity import HomeworkSubmission as HomeworkSubmissionEntity
 from app.homework.domain.value_objects import (
     CodingSubmissionDetails,
     GameSubmissionDetails,
@@ -53,35 +48,46 @@ class SubmissionDetailsJSON(TypeDecorator):
     impl = JSON
     cache_ok = True
 
-    def process_bind_param(self, value: Any, dialect: Any) -> Any:
+    def process_bind_param(self, value: object, dialect: object) -> object:
         if value is None:
             return {}
         if isinstance(value, BaseModel):
             return value.model_dump()
-        return value
+        if isinstance(value, dict):
+            return value
+        return {}
 
-    def process_result_value(self, value: Any, dialect: Any) -> Any:
-        if not value or not isinstance(value, dict):
+    def process_result_value(self, value: object, dialect: object) -> object:
+        if not isinstance(value, dict):
             return None
         if (
             "total_questions" in value
             or "correct_count" in value
             or "session_id" in value
+            or "is_game_over" in value
+            or "answered_count" in value
+            or "is_completed" in value
         ):
-            return GameSubmissionDetails(**value)
-        return CodingSubmissionDetails(**value)
+            return GameSubmissionDetails.model_validate(value)
+        return CodingSubmissionDetails.model_validate(value)
 
 
 class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
-    """Homework model containing assignment details (Không còn cột deadline)."""
+    """Homework model containing assignment details and common initial deadline."""
 
     __tablename__ = "homeworks"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), index=True)
-    link: Mapped[str | None] = mapped_column(String(500), default=None, nullable=True)
     slug: Mapped[str | None] = mapped_column(String(255), default=None, nullable=True)
-    file_url: Mapped[str | None] = mapped_column(String, default=None, nullable=True)
+    deadline: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+    )
+    selection_mode: Mapped[str] = mapped_column(
+        String(20), default="SELECTED", server_default="ALL", nullable=False
+    )
     requires_coding: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true", nullable=False
     )
@@ -92,13 +98,13 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
         DateTime(timezone=True), default=None, nullable=True
     )
 
-    exercises: Mapped[list["HomeworkExerciseModel"]] = relationship(
+    exercises: Mapped[list[HomeworkExerciseModel]] = relationship(
         back_populates="homework", cascade="all, delete-orphan", lazy="selectin"
     )
-    assignees: Mapped[list["HomeworkAssigneeModel"]] = relationship(
+    assignees: Mapped[list[HomeworkAssigneeModel]] = relationship(
         back_populates="homework", cascade="all, delete-orphan", lazy="select"
     )
-    submissions: Mapped[list["HomeworkSubmissionModel"]] = relationship(
+    submissions: Mapped[list[HomeworkSubmissionModel]] = relationship(
         back_populates="homework", cascade="all, delete-orphan", lazy="select"
     )
 
@@ -106,8 +112,9 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
         return HomeworkEntity(
             id=self.id,
             title=self.title,
-            link=self.link,
             slug=self.slug,
+            deadline=self.deadline,
+            selection_mode=self.selection_mode,
             requires_coding=self.requires_coding,
             requires_game=self.requires_game,
             last_synced_at=self.last_synced_at,
@@ -118,15 +125,20 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: HomeworkEntity) -> "HomeworkModel":
+    def from_entity(cls, entity: HomeworkEntity) -> HomeworkModel:
         return cls(
             id=entity.id,
             title=entity.title,
-            link=entity.link,
             slug=entity.slug,
+            deadline=entity.deadline,
+            selection_mode=entity.selection_mode,
             requires_coding=entity.requires_coding,
             requires_game=entity.requires_game,
             last_synced_at=entity.last_synced_at,
+            created_at=entity.created_at,
+            updated_at=entity.updated_at,
+            created_by=entity.created_by,
+            updated_by=entity.updated_by,
         )
 
 
@@ -168,7 +180,7 @@ class HomeworkExerciseModel(SQLAlchemyTimestampOnlyMixin, Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: HomeworkExerciseEntity) -> "HomeworkExerciseModel":
+    def from_entity(cls, entity: HomeworkExerciseEntity) -> HomeworkExerciseModel:
         return cls(
             id=entity.id,
             homework_id=entity.homework_id,
@@ -188,9 +200,7 @@ class HomeworkAssigneeModel(SQLAlchemyAuditTimestampMixin, Base):
     homework_id: Mapped[int] = mapped_column(
         ForeignKey("homeworks.id", ondelete="CASCADE"), index=True
     )
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
     deadline: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )
@@ -208,7 +218,7 @@ class HomeworkAssigneeModel(SQLAlchemyAuditTimestampMixin, Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: HomeworkAssigneeEntity) -> "HomeworkAssigneeModel":
+    def from_entity(cls, entity: HomeworkAssigneeEntity) -> HomeworkAssigneeModel:
         return cls(
             id=entity.id,
             homework_id=entity.homework_id,
@@ -247,7 +257,7 @@ class HomeworkSubmissionModel(Base):
         nullable=False,
     )
     is_passed: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default="true", nullable=False
+        Boolean, default=False, server_default="false", nullable=False
     )
     details: Mapped[CodingSubmissionDetails | GameSubmissionDetails | None] = (
         mapped_column(
@@ -316,17 +326,12 @@ class HomeworkSubmissionModel(Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: HomeworkSubmissionEntity) -> "HomeworkSubmissionModel":
-        sub_type = (
-            entity.submission_type.value
-            if hasattr(entity.submission_type, "value")
-            else str(entity.submission_type).upper()
-        )
+    def from_entity(cls, entity: HomeworkSubmissionEntity) -> HomeworkSubmissionModel:
         return cls(
             id=entity.id,
             homework_id=entity.homework_id,
             user_id=entity.user_id,
-            submission_type=sub_type,
+            submission_type=entity.submission_type.value,
             exercise_id=entity.exercise_id,
             external_submission_id=entity.external_submission_id,
             exercise_title=entity.exercise_title,
@@ -336,3 +341,12 @@ class HomeworkSubmissionModel(Base):
             is_passed=entity.is_passed,
             details=entity.details,
         )
+
+
+__all__ = [
+    "HomeworkAssigneeModel",
+    "HomeworkExerciseModel",
+    "HomeworkModel",
+    "HomeworkSubmissionModel",
+    "SubmissionDetailsJSON",
+]

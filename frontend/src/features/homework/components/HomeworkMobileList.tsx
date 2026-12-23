@@ -6,7 +6,7 @@ import { HomeworkPermission } from '@/features/rbac/types/rbac.types';
 
 import { DeadlineText } from './DeadlineText';
 
-import { useAuth } from '@/features/auth/context/AuthContext';
+import { useAuth } from '@/features/auth/context/authContextState';
 
 const { Text } = Typography;
 

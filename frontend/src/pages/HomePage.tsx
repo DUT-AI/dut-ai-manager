@@ -12,45 +12,52 @@ import {
 } from "../features/dashboard/components";
 import { reportService } from "../features/academic-report/services/report.service";
 import type { DashboardOverviewResponse } from "../features/academic-report/types/report.types";
-import { useAuth } from "../features/auth/context/AuthContext";
+import { useAuth } from "../features/auth/context/authContextState";
 import { CATEGORY_LABELS } from "../features/rbac/components/permissions/constants";
 
 const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] => {
     const items: AttentionItem[] = [];
+    const violations = data.violations ?? [];
+    const unsubmittedHomeworks = data.unsubmitted_homeworks ?? [];
+    const permissionRequests = data.permission_requests ?? [];
 
-    if (data.violations.length > 0) {
-        const latest = [...data.violations].sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf())[0];
+    if (violations.length > 0) {
+        const latest = [...violations].sort((a, b) => dayjs(b.occurred_at).valueOf() - dayjs(a.occurred_at).valueOf())[0];
         items.push({
             key: "violations",
             icon: <ExclamationCircleOutlined />,
-            title: `${data.violations.length} vi phạm trong tháng`,
-            description: `Mới nhất: ${latest.reason} · ${dayjs(latest.date).format("DD/MM")}`,
+            title: `${violations.length} vi phạm trong tháng`,
+            description: `Mới nhất: ${latest.reason} · ${dayjs(latest.occurred_at).format("DD/MM")}`,
             tone: "danger",
             to: "/dashboard/violations",
         });
     }
 
-    if (data.unsubmitted_homeworks.length > 0) {
-        const overdue = data.unsubmitted_homeworks.filter((hw) => hw.timeliness_status === "OVERDUE").length;
+    if (unsubmittedHomeworks.length > 0) {
+        const now = dayjs();
+        const overdue = unsubmittedHomeworks.filter((hw) => {
+            if (!hw.assignee_deadline) return false;
+            return dayjs(hw.assignee_deadline).isBefore(now);
+        }).length;
         items.push({
             key: "homeworks",
             icon: <ClockCircleOutlined />,
-            title: `${data.unsubmitted_homeworks.length} bài tập chưa nộp`,
+            title: `${unsubmittedHomeworks.length} bài tập chưa nộp`,
             description: overdue > 0 ? `${overdue} bài đã quá hạn` : "Chưa có bài nào quá hạn",
             tone: "warning",
             to: "/dashboard/my-homeworks",
         });
     }
 
-    if (data.permission_requests.length > 0) {
-        const latest = [...data.permission_requests].sort(
+    if (permissionRequests.length > 0) {
+        const latest = [...permissionRequests].sort(
             (a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf()
         )[0];
         const category = CATEGORY_LABELS[latest.category.toLowerCase()] ?? latest.category;
         items.push({
             key: "permissions",
             icon: <FileTextOutlined />,
-            title: `${data.permission_requests.length} đơn phép`,
+            title: `${permissionRequests.length} đơn phép`,
             description: `Mới nhất: ${category} · ${dayjs(latest.start_time ?? latest.created_at).format("DD/MM")}`,
             tone: "info",
             to: "/dashboard/permissions",
@@ -132,10 +139,10 @@ const HomePage = () => {
                     />
                 </div>
                 <MonthSummaryCard
-                    bonusPoints={data?.bonus_points.length ?? 0}
-                    violations={data?.violations.length ?? 0}
-                    permissionRequests={data?.permission_requests.length ?? 0}
-                    unsubmittedHomeworks={data?.unsubmitted_homeworks.length ?? 0}
+                    bonusPoints={data?.bonus_points?.length ?? 0}
+                    violations={data?.violations?.length ?? 0}
+                    permissionRequests={data?.permission_requests?.length ?? 0}
+                    unsubmittedHomeworks={data?.unsubmitted_homeworks?.length ?? 0}
                     isLoading={!overviewQuery.isSuccess}
                 />
             </div>

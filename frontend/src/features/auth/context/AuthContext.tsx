@@ -1,37 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { authService } from '../services/auth.service';
 import { resetSessionExpiredState } from '../../../services/axiosInstance';
-import type { UserResponse } from '../../users/types/user.types';
-
-interface AuthContextType {
-    user: UserResponse | null;
-    loading: boolean;
-    isAuthenticated: boolean;
-    login: () => Promise<void>;
-    logout: () => Promise<void>;
-    hasPermission: (permission: string) => boolean;
-    isAdminOrLeader: () => boolean;
-    isOnlyMember: () => boolean;
-    refreshUser: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import type { UserReponseMe } from '../types/auth.types';
+import { AuthContext } from './authContextState';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<UserResponse | null>(null);
+    const [user, setUser] = useState<UserReponseMe | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const fetchUser = async () => {
+    const fetchUser = async (): Promise<UserReponseMe | null> => {
         try {
             const response = await authService.getMe();
             if (response.is_success && response.data) {
                 setUser(response.data);
-            } else {
-                setUser(null);
+                return response.data;
             }
+            setUser(null);
+            return null;
         } catch (error) {
             console.error('Failed to fetch user:', error);
             setUser(null);
+            return null;
         } finally {
             setLoading(false);
         }
@@ -41,9 +30,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchUser();
     }, []);
 
-    const login = async () => {
+    const login = async (): Promise<UserReponseMe> => {
         resetSessionExpiredState();
-        await fetchUser();
+        const authenticatedUser = await fetchUser();
+        if (!authenticatedUser) {
+            throw new Error(
+                'Đăng nhập thành công nhưng không thể xác minh phiên làm việc. Vui lòng thử lại hoặc kiểm tra cài đặt cookie của trình duyệt.'
+            );
+        }
+        return authenticatedUser;
     };
 
     const logout = async () => {
@@ -59,8 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const hasPermission = (permission: string): boolean => {
         if (!user) return false;
-        const roles = user.role_names?.map((r) => r.toLowerCase()) || [];
-        if (roles.includes('admin')) return true;
+        if (user.is_superuser) return true;
         const perms = user.permissions || [];
         return perms.includes(permission);
     };
@@ -92,12 +86,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
-    return context;
 };

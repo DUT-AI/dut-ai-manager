@@ -1,11 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { permissionService } from '@/features/rbac/services/permission.service';
-import type { PermissionCreate, PermissionUpdate } from '@/features/activity/types/activity.types';
+import type {
+  PermissionCreate,
+  PermissionRequestApproveRequest,
+  PermissionRequestCancelRequest,
+  PermissionRequestRejectRequest,
+} from '@/features/activity/types/activity.types';
 
 // Query Keys
 const permissionRequestKeys = {
   all: ['permissionRequests'] as const,
-  list: (filters: { userId?: number; month?: number; year?: number; category?: string; page?: number; pageSize?: number }) =>
+  list: (filters: { userId?: number; month?: number; year?: number; category?: string; status?: string; page?: number; pageSize?: number }) =>
     ['permissionRequests', filters] as const,
   detail: (id: number) => ['permissionRequests', 'detail', id] as const,
 };
@@ -16,6 +21,7 @@ export const usePermissionRequests = (filters: {
   month?: number;
   year?: number;
   category?: string;
+  status?: string;
   page?: number;
   pageSize?: number;
   enabled?: boolean;
@@ -56,23 +62,36 @@ export const useCreatePermissionRequest = () => {
   });
 };
 
-export const useUpdatePermissionRequest = () => {
+export const useApprovePermissionRequest = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: PermissionUpdate }) =>
-      permissionService.updatePermission(id, data),
+    mutationFn: ({ id, data }: { id: number; data: PermissionRequestApproveRequest }) =>
+      permissionService.approvePermission(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: permissionRequestKeys.all });
     },
   });
 };
 
-export const useDeletePermissionRequest = () => {
+export const useRejectPermissionRequest = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => permissionService.deletePermission(id),
+    mutationFn: ({ id, data }: { id: number; data: PermissionRequestRejectRequest }) =>
+      permissionService.rejectPermission(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: permissionRequestKeys.all });
+    },
+  });
+};
+
+export const useCancelPermissionRequest = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: PermissionRequestCancelRequest }) =>
+      permissionService.cancelPermission(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: permissionRequestKeys.all });
     },

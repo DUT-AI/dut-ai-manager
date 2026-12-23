@@ -1,43 +1,79 @@
-"""Base Abstract Class for Chatbot Tools (Open-Closed Principle).
+"""Principal-scoped chatbot tool base and argument helpers."""
 
-Every tool encapsulates its own name, description, JSON parameters schema,
-permission requirement, and execution logic.
-"""
+from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any
-
-from sqlalchemy.orm import Session
 
 from app.core.principal import AuthPrincipal
+from app.shared.domain.exceptions import ValidationDomainError
+
+
+def resolve_target_user_id(
+    principal: AuthPrincipal, args: dict[str, object]
+) -> int:
+    raw = args.get("user_id")
+    if raw is None:
+        return principal.user_id
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            return int(raw.strip())
+        except ValueError as exc:
+            raise ValidationDomainError(
+                "user_id không hợp lệ", details={"user_id": raw}
+            ) from exc
+    raise ValidationDomainError("user_id không hợp lệ")
+
+
+def resolve_optional_int(
+    args: dict[str, object], key: str
+) -> int | None:
+    raw = args.get(key)
+    if raw is None:
+        return None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            return int(raw.strip())
+        except ValueError as exc:
+            raise ValidationDomainError(
+                f"{key} không hợp lệ", details={key: raw}
+            ) from exc
+    raise ValidationDomainError(f"{key} không hợp lệ")
+
+
+def resolve_bool(
+    args: dict[str, object], key: str, default: bool = False
+) -> bool:
+    raw = args.get(key)
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str):
+        return raw.strip().lower() in {"true", "1", "yes", "on"}
+    return default
 
 
 class BaseChatbotTool(ABC):
-    """Abstract base class representing an executable LLM tool."""
+    """Abstract executable LLM tool with principal-scoped execution."""
 
     name: str
     description: str
-    parameters: dict[str, Any]
+    parameters: dict[str, object]
     required_permissions: list[str] = []
 
     def is_allowed(self, user: AuthPrincipal) -> bool:
-        """Check if the user is authorized to view and execute this tool.
-
-        - If required_permissions is empty, any authenticated user can access.
-        - If required_permissions has permissions, user must possess at least one,
-          or have admin role.
-        """
         if not self.required_permissions:
             return True
+        return any(
+            user.has_permission(permission)
+            for permission in self.required_permissions
+        )
 
-        if any(r.lower() == "admin" for r in user.role_names):
-            return True
-
-        user_perms = user.permissions or set()
-        return any(perm in user_perms for perm in self.required_permissions)
-
-    def to_openai_schema(self) -> dict[str, Any]:
-        """Convert tool specification to standard OpenAI/LLM Function Calling format."""
+    def to_openai_schema(self) -> dict[str, object]:
         return {
             "type": "function",
             "function": {
@@ -48,8 +84,16 @@ class BaseChatbotTool(ABC):
         }
 
     @abstractmethod
-    def execute(
-        self, session: Session, args: dict[str, Any], user: AuthPrincipal
-    ) -> dict[str, Any]:
-        """Execute the tool against the database session with strict IDOR protection."""
-        pass
+    async def execute(
+        self, args: dict[str, object], principal: AuthPrincipal
+    ) -> dict[str, object]:
+        """Execute against contracts ports with mandatory principal context."""
+        ...
+
+
+__all__ = [
+    "BaseChatbotTool",
+    "resolve_bool",
+    "resolve_optional_int",
+    "resolve_target_user_id",
+]

@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
-import { Card, Button, Typography, Space, Grid, message } from 'antd';
-import { PlusOutlined, FileTextOutlined } from '@ant-design/icons';
+import React, { useMemo, useState } from 'react';
+import { Card, Button, Typography, Space, Grid, Modal, Input, Segmented, message } from 'antd';
+import { PlusOutlined, FileTextOutlined, BarChartOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import type dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 
 import { useAuth } from '@/features/auth';
-import { PermissionRequestPermission } from '@/features/rbac/types/rbac.types';
-import type { PermissionRequestResponse } from '@/features/activity/types/activity.types';
+import { PermissionRequestPermission, ReportPermission } from '@/features/rbac/types/rbac.types';
+import type { PermissionRequestCreate, PermissionRequestResponse } from '@/features/activity/types/activity.types';
+import { useUserOptions } from '@/features/users';
+import { LedgerSummaryView } from '@/features/academic-report';
 
 import {
     usePermissionRequests,
     useCreatePermissionRequest,
-    useUpdatePermissionRequest,
-    useDeletePermissionRequest,
+    useApprovePermissionRequest,
+    useRejectPermissionRequest,
+    useCancelPermissionRequest,
 } from '../hooks/usePermissionRequests';
 
 import {
@@ -22,7 +25,7 @@ import {
     PermissionFormModal,
     PermissionDetailDrawer,
 } from '../components/permissions';
-import { useTablePagination } from '@/hooks/useTablePagination';
+import { useTablePagination, useViewMode, type LedgerViewMode } from '@/hooks';
 
 const { Title, Text } = Typography;
 
@@ -45,6 +48,8 @@ const itemVariants: Variants = {
     },
 };
 
+type PermissionAction = 'approve' | 'reject' | 'cancel';
+
 const PermissionManagementPage: React.FC = () => {
     const { hasPermission } = useAuth();
     const screens = Grid.useBreakpoint();
@@ -58,12 +63,29 @@ const PermissionManagementPage: React.FC = () => {
 
     // Modal & Drawer states
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<PermissionRequestResponse | null>(null);
     const [detailItem, setDetailItem] = useState<PermissionRequestResponse | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
+    // Action modal state
+    const [actionType, setActionType] = useState<PermissionAction | null>(null);
+    const [actionItem, setActionItem] = useState<PermissionRequestResponse | null>(null);
+    const [actionNote, setActionNote] = useState('');
+    const [actionLoading, setActionLoading] = useState(false);
+
     // Pagination
     const { page, pageSize, resetPage, getPaginationProps } = useTablePagination();
+
+    // View mode (Danh sách / Tổng hợp)
+    const { viewMode, setViewMode, isSummary } = useViewMode();
+
+    const { data: users = [] } = useUserOptions();
+    const userNameById = useMemo(() => {
+        const map: Record<number, string> = {};
+        users.forEach((user) => {
+            map[user.id] = user.name;
+        });
+        return map;
+    }, [users]);
 
     // Queries & Mutations
     const { data: permissions = [], isLoading } = usePermissionRequests({
@@ -74,47 +96,89 @@ const PermissionManagementPage: React.FC = () => {
         page,
         pageSize,
     });
-    const totalCount = (permissions as any)?.pagination?.total ?? permissions.length;
+    const totalCount = permissions.pagination?.total ?? permissions.length;
 
     const createPermission = useCreatePermissionRequest();
-    const updatePermission = useUpdatePermissionRequest();
-    const deletePermission = useDeletePermissionRequest();
+    const approvePermission = useApprovePermissionRequest();
+    const rejectPermission = useRejectPermissionRequest();
+    const cancelPermission = useCancelPermissionRequest();
 
     // Permissions
     const canCreate = hasPermission(PermissionRequestPermission.CREATE);
-    const canUpdate = hasPermission(PermissionRequestPermission.UPDATE);
-    const canDelete = hasPermission(PermissionRequestPermission.DELETE);
+    const canManage = hasPermission(PermissionRequestPermission.MANAGE);
+    const canApprove = canManage;
+    const canReject = canManage;
+    const canCancel = canManage;
+    const canViewSummary = hasPermission(ReportPermission.READ_ALL);
 
-    const handleCreateOrUpdate = async (formattedValues: any) => {
+    const getErrorMessage = (error: unknown, fallback: string): string => {
+        if (typeof error === 'object' && error !== null && 'response' in error) {
+            const response = (error as { response?: { data?: { message?: string } } }).response;
+            if (response?.data?.message) return response.data.message;
+        }
+        return fallback;
+    };
+
+    const handleCreate = async (formattedValues: PermissionRequestCreate) => {
         try {
-            if (editingItem) {
-                await updatePermission.mutateAsync({ id: editingItem.id, data: formattedValues });
-                message.success('Cập nhật đơn xin phép thành công');
-            } else {
-                await createPermission.mutateAsync(formattedValues);
-                message.success('Tạo đơn xin phép thành công');
-            }
+            await createPermission.mutateAsync(formattedValues);
+            message.success('Tạo đơn xin phép thành công');
             setIsModalOpen(false);
-            setEditingItem(null);
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Thao tác thất bại');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Thao tác thất bại'));
             throw error;
         }
     };
 
-    const handleDelete = async (id: number) => {
-        try {
-            await deletePermission.mutateAsync(id);
-            message.success('Xóa đơn xin phép thành công');
-            setIsDetailOpen(false);
-        } catch (error: any) {
-            message.error(error?.response?.data?.message || 'Xóa thất bại');
-        }
+    const handleOpenAction = (type: PermissionAction, item: PermissionRequestResponse) => {
+        setActionType(type);
+        setActionItem(item);
+        setActionNote('');
+        setIsDetailOpen(false);
     };
 
-    const handleOpenEdit = (item: PermissionRequestResponse) => {
-        setEditingItem(item);
-        setIsModalOpen(true);
+    const handleConfirmAction = async () => {
+        if (!actionType || !actionItem) return;
+        const trimmed = actionNote.trim();
+
+        if (actionType === 'reject' && !trimmed) {
+            message.warning('Vui lòng nhập lý do từ chối');
+            return;
+        }
+        if (actionType === 'cancel' && !trimmed) {
+            message.warning('Vui lòng nhập lý do hủy đơn');
+            return;
+        }
+
+        try {
+            setActionLoading(true);
+            if (actionType === 'approve') {
+                await approvePermission.mutateAsync({
+                    id: actionItem.id,
+                    data: { decision_note: trimmed || undefined },
+                });
+                message.success('Duyệt đơn xin phép thành công');
+            } else if (actionType === 'reject') {
+                await rejectPermission.mutateAsync({
+                    id: actionItem.id,
+                    data: { decision_note: trimmed },
+                });
+                message.success('Từ chối đơn xin phép thành công');
+            } else {
+                await cancelPermission.mutateAsync({
+                    id: actionItem.id,
+                    data: { cancel_reason: trimmed },
+                });
+                message.success('Hủy đơn xin phép thành công');
+            }
+            setActionType(null);
+            setActionItem(null);
+            setActionNote('');
+        } catch (error: unknown) {
+            message.error(getErrorMessage(error, 'Thao tác thất bại'));
+        } finally {
+            setActionLoading(false);
+        }
     };
 
     const handleViewDetail = (item: PermissionRequestResponse) => {
@@ -130,6 +194,20 @@ const PermissionManagementPage: React.FC = () => {
         setFilterUserId(undefined);
         resetPage();
     };
+
+    const actionTitle =
+        actionType === 'approve'
+            ? 'Duyệt đơn xin phép'
+            : actionType === 'reject'
+                ? 'Từ chối đơn xin phép'
+                : 'Hủy đơn xin phép';
+
+    const actionNoteLabel =
+        actionType === 'approve'
+            ? 'Ghi chú quyết định (không bắt buộc)'
+            : actionType === 'reject'
+                ? 'Lý do từ chối'
+                : 'Lý do hủy đơn';
 
     return (
         <motion.div
@@ -154,23 +232,32 @@ const PermissionManagementPage: React.FC = () => {
                         </div>
                     </Space>
 
-                    <div className="w-full md:w-auto flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                        {canViewSummary && (
+                            <Segmented<LedgerViewMode>
+                                block={false}
+                                value={viewMode}
+                                onChange={(val) => setViewMode(val)}
+                                options={[
+                                    { value: 'list', label: 'Danh sách', icon: <UnorderedListOutlined /> },
+                                    { value: 'summary', label: 'Tổng hợp', icon: <BarChartOutlined /> },
+                                ]}
+                                className="self-start sm:self-auto shrink-0 font-medium"
+                            />
+                        )}
+
                         {canCreate && (
                             <Button
                                 type="primary"
                                 icon={<PlusOutlined />}
-                                onClick={() => {
-                                    setEditingItem(null);
-                                    setIsModalOpen(true);
-                                }}
+                                onClick={() => setIsModalOpen(true)}
                                 className="flex-1 md:flex-initial bg-linear-to-r from-indigo-500 to-purple-600 border-none shadow-md h-10 px-6 font-semibold"
                             >
                                 Tạo Đơn mới
                             </Button>
                         )}
 
-                        {/* Trên mobile: Đặt nút phễu lọc ngay cạnh nút Tạo Đơn mới */}
-                        {!screens.md && (
+                        {!screens.md && !isSummary && (
                             <PermissionFilterBar
                                 filterDate={filterDate}
                                 filterCategory={filterCategory}
@@ -196,85 +283,118 @@ const PermissionManagementPage: React.FC = () => {
                     </div>
                 </motion.div>
 
-                {/* Desktop Filter Bar */}
-                {screens.md && (
-                    <motion.div variants={itemVariants}>
-                        <PermissionFilterBar
-                            filterDate={filterDate}
-                            filterCategory={filterCategory}
-                            filterUserId={filterUserId}
-                            onDateChange={(date) => {
-                                setFilterDate(date);
-                                setFilterMonth(date ? date.month() + 1 : undefined);
-                                setFilterYear(date ? date.year() : undefined);
-                                resetPage();
-                            }}
-                            onCategoryChange={(val) => {
-                                setFilterCategory(val);
-                                resetPage();
-                            }}
-                            onUserChange={(val) => {
-                                setFilterUserId(val);
-                                resetPage();
-                            }}
-                            onReset={handleResetFilter}
-                            isMobile={false}
-                        />
-                    </motion.div>
-                )}
+                {isSummary ? (
+                    <LedgerSummaryView type="permission" />
+                ) : (
+                    <>
+                        {/* Desktop Filter Bar */}
+                        {screens.md && (
+                            <motion.div variants={itemVariants}>
+                                <PermissionFilterBar
+                                    filterDate={filterDate}
+                                    filterCategory={filterCategory}
+                                    filterUserId={filterUserId}
+                                    onDateChange={(date) => {
+                                        setFilterDate(date);
+                                        setFilterMonth(date ? date.month() + 1 : undefined);
+                                        setFilterYear(date ? date.year() : undefined);
+                                        resetPage();
+                                    }}
+                                    onCategoryChange={(val) => {
+                                        setFilterCategory(val);
+                                        resetPage();
+                                    }}
+                                    onUserChange={(val) => {
+                                        setFilterUserId(val);
+                                        resetPage();
+                                    }}
+                                    onReset={handleResetFilter}
+                                    isMobile={false}
+                                />
+                            </motion.div>
+                        )}
 
-                {/* List / Table */}
-                <motion.div variants={itemVariants}>
-                    {!screens.md ? (
-                        <PermissionMobileList
-                            permissions={permissions}
-                            isLoading={isLoading}
-                            canUpdate={canUpdate}
-                            canDelete={canDelete}
-                            onViewDetail={handleViewDetail}
-                            onEdit={handleOpenEdit}
-                            onDelete={handleDelete}
-                        />
-                    ) : (
-                        <PermissionTable
-                            permissions={permissions}
-                            isLoading={isLoading}
-                            canUpdate={canUpdate}
-                            canDelete={canDelete}
-                            pagination={getPaginationProps(totalCount)}
-                            onViewDetail={handleViewDetail}
-                            onEdit={handleOpenEdit}
-                            onDelete={handleDelete}
-                        />
-                    )}
-                </motion.div>
+                        {/* List / Table */}
+                        <motion.div variants={itemVariants}>
+                            {!screens.md ? (
+                                <PermissionMobileList
+                                    permissions={permissions}
+                                    isLoading={isLoading}
+                                    userNameById={userNameById}
+                                    canApprove={canApprove}
+                                    canReject={canReject}
+                                    canCancel={canCancel}
+                                    onViewDetail={handleViewDetail}
+                                    onApprove={(item) => handleOpenAction('approve', item)}
+                                    onReject={(item) => handleOpenAction('reject', item)}
+                                    onCancel={(item) => handleOpenAction('cancel', item)}
+                                />
+                            ) : (
+                                <PermissionTable
+                                    permissions={permissions}
+                                    isLoading={isLoading}
+                                    userNameById={userNameById}
+                                    canApprove={canApprove}
+                                    canReject={canReject}
+                                    canCancel={canCancel}
+                                    pagination={getPaginationProps(totalCount)}
+                                    onViewDetail={handleViewDetail}
+                                    onApprove={(item) => handleOpenAction('approve', item)}
+                                    onReject={(item) => handleOpenAction('reject', item)}
+                                    onCancel={(item) => handleOpenAction('cancel', item)}
+                                />
+                            )}
+                        </motion.div>
+                    </>
+                )}
             </Card>
 
-            {/* Create/Edit Modal */}
             <PermissionFormModal
                 isOpen={isModalOpen}
-                editingItem={editingItem}
-                confirmLoading={createPermission.isPending || updatePermission.isPending}
-                onClose={() => {
-                    setIsModalOpen(false);
-                    setEditingItem(null);
-                }}
-                onSubmit={handleCreateOrUpdate}
+                editingItem={null}
+                confirmLoading={createPermission.isPending}
+                onClose={() => setIsModalOpen(false)}
+                onSubmit={handleCreate}
             />
 
-            {/* Detail Drawer */}
             <PermissionDetailDrawer
                 isOpen={isDetailOpen}
                 item={detailItem}
-                canUpdate={canUpdate}
-                canDelete={canDelete}
+                canApprove={canApprove}
+                canReject={canReject}
+                canCancel={canCancel}
                 onClose={() => setIsDetailOpen(false)}
-                onEdit={(item) => {
-                    handleOpenEdit(item);
-                    setIsDetailOpen(false);
-                }}
-                onDelete={handleDelete}
+                onApprove={(item) => handleOpenAction('approve', item)}
+                onReject={(item) => handleOpenAction('reject', item)}
+                onCancel={(item) => handleOpenAction('cancel', item)}
             />
+
+            <Modal
+                title={actionTitle}
+                open={actionType !== null}
+                onCancel={() => {
+                    setActionType(null);
+                    setActionItem(null);
+                    setActionNote('');
+                }}
+                onOk={handleConfirmAction}
+                confirmLoading={actionLoading}
+                okText="Xác nhận"
+                cancelText="Hủy"
+                destroyOnClose
+            >
+                {actionItem && (
+                    <div className="mb-3 text-sm text-gray-600">
+                        Đơn #{actionItem.id} của {actionItem.user?.name || userNameById[actionItem.user_id] || `User #${actionItem.user_id}`} ({actionItem.category})
+                    </div>
+                )}
+                <Input.TextArea
+                    rows={3}
+                    value={actionNote}
+                    onChange={(e) => setActionNote(e.target.value)}
+                    placeholder={actionNoteLabel}
+                />
+            </Modal>
         </motion.div>
     );
 };

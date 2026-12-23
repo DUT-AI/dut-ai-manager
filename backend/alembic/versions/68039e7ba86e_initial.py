@@ -9,7 +9,6 @@ Create Date: 2026-01-07 15:09:00.196184
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -30,7 +29,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column(
             "hash_password",
-            sqlmodel.sql.sqltypes.AutoString(length=255),
+            sa.String(length=255),
             nullable=False,
         ),
         sa.PrimaryKeyConstraint("id"),
@@ -40,15 +39,15 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("name", sqlmodel.sql.sqltypes.AutoString(length=100), nullable=False),
+        sa.Column("name", sa.String(length=100), nullable=False),
         sa.Column(
-            "description", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=True
+            "description", sa.String(length=255), nullable=True
         ),
         sa.Column(
-            "resource", sqlmodel.sql.sqltypes.AutoString(length=100), nullable=False
+            "resource", sa.String(length=100), nullable=False
         ),
         sa.Column(
-            "action", sqlmodel.sql.sqltypes.AutoString(length=50), nullable=False
+            "action", sa.String(length=50), nullable=False
         ),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -61,9 +60,9 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("name", sqlmodel.sql.sqltypes.AutoString(length=100), nullable=False),
+        sa.Column("name", sa.String(length=100), nullable=False),
         sa.Column(
-            "description", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=True
+            "description", sa.String(length=255), nullable=True
         ),
         sa.PrimaryKeyConstraint("id"),
     )
@@ -102,12 +101,12 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("name", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=False),
+        sa.Column("name", sa.String(length=255), nullable=False),
         sa.Column(
-            "phone_number", sqlmodel.sql.sqltypes.AutoString(length=20), nullable=True
+            "phone_number", sa.String(length=20), nullable=True
         ),
         sa.Column(
-            "email", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=False
+            "email", sa.String(length=255), nullable=False
         ),
         sa.Column(
             "status", sa.Enum("ACTIVE", "INACTIVE", name="userstatus"), nullable=False

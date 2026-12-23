@@ -23,37 +23,15 @@ export const FundCode = {
 export type FundCode = (typeof FundCode)[keyof typeof FundCode];
 
 // OpenAPI Generated Schemas
-export type InvoiceItem = Schema<'InvoiceItemResponse'>;
-export type Invoice = Schema<'InvoiceResponse'> & {
-  // Client-compatible optional fields for UI components
-  fund_code?: string;
-  user_name?: string | null;
-  team_name?: string | null;
-  total_amount?: number;
-  invoice_code?: string;
-};
-
-export type InvoiceCreate = Omit<Schema<'InvoiceCreate'>, 'team_id'> & {
-  fund_code?: string;
-  team_id?: number | null;
-};
-export type InvoiceUpdate = Omit<Schema<'InvoiceUpdate'>, 'team_id'> & {
-  fund_code?: string;
-  team_id?: number | null;
-};
+export type InvoiceItem = Schema<'InvoiceItemDto'>;
+export type Invoice = Schema<'InvoiceResponseDto'>;
+export type InvoiceCreate = Schema<'InvoiceCreate'>;
+export type InvoiceUpdate = Schema<'InvoiceUpdate'>;
 export type InvoiceStatusUpdate = Schema<'InvoiceStatusUpdate'>;
-export type MonthlyInvoiceCreate = Omit<Schema<'MonthlyInvoiceCreate'>, 'team_id'> & {
-  fund_code?: string;
-  team_id?: number | null;
-};
-export type MonthlyInvoiceItemPreview = Schema<'MonthlyInvoiceItemPreview'> & {
-  extra_items_amount?: number;
-  items?: InvoiceItem[];
-};
-export type MonthlyInvoicePreviewResponse = Schema<'MonthlyInvoicePreviewResponse'> & {
-  total_users?: number;
-  total_amount?: number;
-};
+export type MonthlyInvoiceCreate = Schema<'MonthlyInvoiceCreate'>;
+export type MonthlyInvoiceItemPreview = Schema<'MonthlyInvoiceItemPreviewDto'>;
+export type MonthlyInvoicePreviewResponse = Schema<'MonthlyInvoicePreviewDto'>;
+export type BillingSummary = Schema<'BillingSummaryDto'>;
 
 // Form Values
 export interface CreateInvoiceFormValues {
@@ -85,9 +63,4 @@ export interface UpdateInvoiceFormValues {
 }
 
 export type InvoiceStatusType = InvoiceStatus;
-
-export interface BillingSummary {
-  total_amount: number;
-  paid_amount: number;
-  unpaid_amount: number;
-}
+export type BillingSummaryDto = BillingSummary;

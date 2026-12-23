@@ -4,10 +4,7 @@ export type LoginRequest = Schema<'LoginRequest'>;
 export type TokenResponse = Schema<'TokenResponse'>;
 export type RefreshTokenRequest = Schema<'RefreshTokenRequest'>;
 export type ChangePasswordRequest = Schema<'ChangePasswordRequest'>;
+export type UserReponseMe = Schema<'UserReponseMe'>;
+export type UserResponseMe = UserReponseMe;
 
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-  phone_number?: string;
-}
+

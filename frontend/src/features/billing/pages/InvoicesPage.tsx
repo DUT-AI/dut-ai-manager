@@ -25,7 +25,7 @@ import {
 import { useMyInvoices, useInvoiceDetail } from '@/features/billing/hooks/useBilling';
 import { useViolations } from '@/features/violations';
 import { InvoiceStatus } from '@/features/billing/types/billing.types';
-import type { InvoiceStatusType } from '@/features/billing/types/billing.types';
+import type { Invoice, InvoiceStatusType } from '@/features/billing/types/billing.types';
 import dayjs from 'dayjs';
 import { motion, type Variants } from 'motion/react';
 
@@ -81,7 +81,7 @@ const InvoicesPage = () => {
   const month = match ? parseInt(match[1]) : (detail ? dayjs(detail.created_at).month() + 1 : undefined);
   const year = match ? parseInt(match[2]) : (detail ? dayjs(detail.created_at).year() : undefined);
 
-  const hasViolation = detail?.items.some(item => item.item_type === 'VIOLATION');
+  const hasViolation = detail?.items?.some(item => item.item_type === 'VIOLATION');
 
   const { data: violationsResult, isLoading: isViolationsLoading } = useViolations({
     userId: detail?.user_id,
@@ -132,7 +132,7 @@ const InvoicesPage = () => {
     {
       title: 'Thao tác',
       key: 'action',
-      render: (_: any, record: any) => (
+      render: (_: unknown, record: Invoice) => (
         <Button
           type="primary"
           ghost
@@ -212,7 +212,7 @@ const InvoicesPage = () => {
             <Descriptions column={1} bordered size="small" className="mb-6">
               <Descriptions.Item label="Nội dung">{detail.description}</Descriptions.Item>
               <Descriptions.Item label="Số tiền">
-                <Title level={4} className="mb-0! text-blue-600">{(detail.amount ?? detail.total_amount ?? 0).toLocaleString()} VNĐ</Title>
+                <Title level={4} className="mb-0! text-blue-600">{(detail.amount ?? 0).toLocaleString()} VNĐ</Title>
               </Descriptions.Item>
               <Descriptions.Item label="Mã tham chiếu">
                 <Text copyable strong>{detail.reference_code}</Text>
@@ -251,11 +251,11 @@ const InvoicesPage = () => {
                   rowKey="id"
                   columns={[
                     {
-                      title: 'Ngày vi phạm',
-                      dataIndex: 'date',
-                      key: 'date',
+                      title: 'Thời gian vi phạm',
+                      dataIndex: 'occurred_at',
+                      key: 'occurred_at',
                       width: 140,
-                      render: (d) => dayjs(d).format('DD/MM/YYYY')
+                      render: (d) => dayjs(d).format('DD/MM/YYYY HH:mm')
                     },
                     {
                       title: 'Lý do',

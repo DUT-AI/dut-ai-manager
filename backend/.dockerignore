@@ -2,7 +2,32 @@
 __pycache__
 app.egg-info
 *.pyc
+
+# Never ship an ``__init__.py`` inside the Alembic migrations directory.
+# It is copied to /app/alembic and /app is on PYTHONPATH, so a regular package
+# there would shadow the installed ``alembic`` library and break
+# ``from alembic.config import main`` inside the container.
+alembic/__init__.py
 .mypy_cache
 .coverage
 htmlcov
 .venv
+.pytest_cache
+.ruff_cache
+
+# Environment & secrets
+.env
+.env.*
+!.env.*.example
+!.env.template
+
+# Tests & tooling
+tests/
+*.log
+
+# Docker
+Dockerfile
+.dockerignore
+
+# OS
+.DS_Store
