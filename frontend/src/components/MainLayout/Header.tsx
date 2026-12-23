@@ -14,10 +14,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { notificationService } from '@/features/notification/services/notification.service';
 import { DutaiWaffle } from '@/components/common/DutaiWaffle';
 import {
-    ChristmasHeaderDecor,
-    ChristmasRobotLogo,
-    SnowModeToggleButton,
-    useSeasonalTheme,
+    SeasonalBrandLogo,
+    SeasonalEffectToggle,
+    SeasonalHeaderDecor,
 } from '@/features/seasonal-theme';
 const { Header } = Layout;
 const { Title, Text } = Typography;
@@ -32,7 +31,6 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [unreadCount, setUnreadCount] = useState<number>(0);
-    const { isChristmasActive } = useSeasonalTheme();
 
     useEffect(() => {
         let isMounted = true;
@@ -85,7 +83,7 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
         >
             {/* Subtle shine effect */}
             <div className="absolute top-0 left-0 w-full h-full pointer-events-none bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.15),transparent_50%)]"></div>
-            {isChristmasActive && <ChristmasHeaderDecor />}
+            <SeasonalHeaderDecor />
 
             <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 relative z-10 min-w-0">
                 {showMenuButton && (
@@ -96,13 +94,12 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
                         className="mr-0.5 sm:mr-1 !p-0 flex items-center justify-center w-8 h-8 md:w-10 md:h-10 hover:bg-white/10 shrink-0"
                     />
                 )}
-                {isChristmasActive ? (
-                    <div className="hidden md:flex w-10 h-10 p-0.5 bg-white rounded-xl shadow-lg border border-white/25 items-center justify-center overflow-hidden shrink-0">
-                        <ChristmasRobotLogo />
-                    </div>
-                ) : (
-                    <img src={Logo} alt="Logo" className="hidden md:block w-8 h-8 md:w-auto md:h-10 bg-linear-to-br from-[#6366f1] via-[#818cf8] to-[#a855f7] rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30 border border-white/20" />
-                )}
+                <SeasonalBrandLogo
+                    variant="header"
+                    fallback={
+                        <img src={Logo} alt="Logo" className="hidden md:block w-8 h-8 md:w-auto md:h-10 bg-linear-to-br from-[#6366f1] via-[#818cf8] to-[#a855f7] rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30 border border-white/20" />
+                    }
+                />
 
                 <div className="flex flex-col leading-tight min-w-0">
                     <Title level={4} className="!m-0 font-bold tracking-tight drop-shadow-sm text-sm sm:text-base md:text-xl truncate" style={{ color: '#ffffff' }}>
@@ -113,7 +110,7 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 relative z-10 shrink-0">
-                {isChristmasActive && <SnowModeToggleButton />}
+                <SeasonalEffectToggle />
                 <Tooltip title="Thông báo">
                     <Badge count={unreadCount} size="small" offset={[-2, 4]}>
                         <Button

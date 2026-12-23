@@ -8,10 +8,10 @@ import type { LoginRequest } from '../types/auth.types';
 import logo from '@/assets/logo.jpg';
 import background from '@/assets/background.png';
 import {
-    ChristmasRobotLogo,
-    LoginWinterCornerScene,
-    LoginWreathOverlay,
-    useSeasonalTheme,
+    SeasonalBrandLogo,
+    SeasonalLoginBadge,
+    SeasonalLoginCardOverlay,
+    SeasonalLoginScene,
 } from '@/features/seasonal-theme';
 
 const { Title, Text } = Typography;
@@ -34,7 +34,6 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
 
 const LoginPage: React.FC = () => {
     const { login } = useAuth();
-    const { isChristmasActive } = useSeasonalTheme();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
@@ -91,9 +90,9 @@ const LoginPage: React.FC = () => {
                     backgroundRepeat: 'no-repeat'
                 }}
             >
-                {isChristmasActive && <LoginWinterCornerScene />}
+                <SeasonalLoginScene />
                 <div className="relative z-10 w-full max-w-[420px]">
-                    {isChristmasActive && <LoginWreathOverlay />}
+                    <SeasonalLoginCardOverlay />
                     <Card
                         className="w-full rounded-2xl shadow-2xl transition-all duration-300 hover:shadow-3xl border-none backdrop-blur-sm bg-white/90"
                         styles={{
@@ -103,17 +102,16 @@ const LoginPage: React.FC = () => {
                         <Flex vertical gap="large" className="w-full">
                             <div className="text-center">
                                 <div className="flex justify-center mb-4">
-                                    {isChristmasActive ? (
-                                        <div className="w-24 h-24 rounded-full bg-white p-1.5 shadow-lg flex items-center justify-center overflow-hidden">
-                                            <ChristmasRobotLogo />
-                                        </div>
-                                    ) : (
-                                        <img
-                                            src={logo}
-                                            alt="Logo"
-                                            className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
-                                        />
-                                    )}
+                                    <SeasonalBrandLogo
+                                        variant="login"
+                                        fallback={
+                                            <img
+                                                src={logo}
+                                                alt="Logo"
+                                                className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
+                                            />
+                                        }
+                                    />
                                 </div>
                                 <Title level={2} className="m-0 text-[#1a1a2e] font-bold tracking-tight">
                                     Welcome Back
@@ -121,14 +119,7 @@ const LoginPage: React.FC = () => {
                                 <Text className="text-gray-500 font-medium mt-2 block">
                                     Sign in to DUT AI Manager
                                 </Text>
-                                {isChristmasActive && (
-                                    <div className="mt-3 flex justify-center">
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
-                                            <span aria-hidden="true">🎄</span>
-                                            <span>Merry Christmas · DUT AI Club</span>
-                                        </span>
-                                    </div>
-                                )}
+                                <SeasonalLoginBadge />
                             </div>
 
                         <Form

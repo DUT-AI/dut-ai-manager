@@ -1,50 +1,51 @@
+export { SeasonalThemeProvider } from './context/SeasonalThemeContext';
+export { useSeasonalTheme } from './context/seasonalThemeContextState';
 export {
-  SeasonalThemeProvider,
-  useSeasonalTheme,
-} from './context/SeasonalThemeContext';
+  SeasonalBackdrop,
+  SeasonalHeaderDecor,
+  SeasonalBrandLogo,
+  SeasonalEffectToggle,
+  SeasonalSidebarCard,
+  SeasonalGreetingBadge,
+  SeasonalCardDecorator,
+  SeasonalLoginScene,
+  SeasonalLoginCardOverlay,
+  SeasonalLoginBadge,
+  SeasonalFabCompanion,
+  SeasonalFabAccent,
+} from './slots';
+export {
+  SEASONAL_THEMES,
+  resolveActiveTheme,
+} from './registry/seasonalThemes';
+export { getVietnamCalendarDate } from './utils/vietnamCalendar';
+export {
+  parseSeasonalConfigValue,
+  readEnvSeasonalConfigValue,
+} from './utils/seasonalConfig';
+export {
+  readStoredEffectMode,
+  writeStoredEffectMode,
+} from './utils/effectPreferenceStorage';
+export {
+  EFFECT_MODE_STORAGE_KEY,
+  LEGACY_SNOW_MODE_STORAGE_KEY,
+  DEFAULT_FAVICON_HREF,
+  DEFAULT_FAVICON_TYPE,
+  VALID_EFFECT_MODES,
+  EFFECT_MODE_CYCLE,
+  CALENDAR_REFRESH_INTERVAL_MS,
+} from './constants/seasonal.constants';
 export type {
-  SeasonalConfigMode,
-  SnowfallMode,
-  CountdownPhase,
   VietnamCalendarDate,
-  CountdownDisplay,
-  SnowmanWishItem,
+  AmbientEffectMode,
+  SeasonalConfigValue,
+  SeasonalFaviconConfig,
+  SeasonalBackdropProps,
+  SeasonalBrandLogoProps,
+  SeasonalFabCompanionProps,
+  SeasonalThemeSlots,
+  SeasonalThemeBundle,
+  SeasonalThemeDescriptor,
   SeasonalThemeState,
 } from './types/seasonal.types';
-export {
-  SNOW_MODE_STORAGE_KEY,
-  CHRISTMAS_FAVICON_HREF,
-  DEFAULT_FAVICON_HREF,
-  CHRISTMAS_WINDOW_START_MONTH,
-  CHRISTMAS_WINDOW_END_MONTH,
-  CHRISTMAS_WINDOW_END_DAY,
-  VALID_CONFIG_MODES,
-  VALID_SNOW_MODES,
-  SNOW_MODE_CYCLE,
-  SNOWMAN_WISHES,
-} from './constants/seasonal.constants';
-export {
-  parseSeasonalConfigMode,
-  getVietnamCalendarDate,
-  isInChristmasWindow,
-  resolveChristmasActive,
-  getChristmasCountdown,
-  readEnvSeasonalConfigMode,
-} from './utils/seasonalCalendar';
-export {
-  readStoredSnowMode,
-  writeStoredSnowMode,
-} from './utils/snowPreferenceStorage';
-export {
-  ChristmasRobotLogo,
-  SnowfallCanvas,
-  SnowModeToggleButton,
-  ChristmasHeaderDecor,
-  WinterCabinDioramaCard,
-  FestiveGreetingBadge,
-  PeekingReindeerOverlay,
-  SantaHatAccent,
-  WavingSnowmanWidget,
-  LoginWreathOverlay,
-  LoginWinterCornerScene,
-} from './components';

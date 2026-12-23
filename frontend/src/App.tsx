@@ -11,15 +11,13 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { useEffect } from 'react';
 import { PwaInstallBanner, PushBanner } from '@/features/pwa/components';
 import {
+  SeasonalBackdrop,
   SeasonalThemeProvider,
-  SnowfallCanvas,
-  useSeasonalTheme,
 } from '@/features/seasonal-theme';
 
 const AppContent = () => {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
-  const { isChristmasActive, snowMode } = useSeasonalTheme();
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -66,9 +64,7 @@ const AppContent = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {isChristmasActive && snowMode === 'full' && !isRobotRoute && (
-        <SnowfallCanvas variant="full" />
-      )}
+      <SeasonalBackdrop disabled={isRobotRoute} />
       <div className="w-full flex flex-col z-30">
         <PwaInstallBanner />
         {isAuthenticated && <PushBanner />}

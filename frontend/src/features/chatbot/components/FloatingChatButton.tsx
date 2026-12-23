@@ -2,16 +2,14 @@ import React, { useState } from 'react';
 import { BotIcon, XIcon, Maximize2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
-  SantaHatAccent,
-  WavingSnowmanWidget,
-  useSeasonalTheme,
+  SeasonalFabAccent,
+  SeasonalFabCompanion,
 } from '@/features/seasonal-theme';
 import { ChatWindow } from './ChatWindow';
 
 export const FloatingChatButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
-  const { isChristmasActive } = useSeasonalTheme();
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
@@ -60,12 +58,12 @@ export const FloatingChatButton: React.FC = () => {
         </div>
       )}
 
-      {/* Corner Snowman + Floating Action Button */}
+      {/* Seasonal Companion + Floating Action Button */}
       <div className="flex items-end gap-2">
-        {isChristmasActive && <WavingSnowmanWidget chatOpen={isOpen} />}
+        <SeasonalFabCompanion chatOpen={isOpen} />
 
         <div className="relative">
-          {isChristmasActive && !isOpen && <SantaHatAccent />}
+          <SeasonalFabAccent hidden={isOpen} />
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
