@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockAuthenticatedUser, mockUnauthenticated } from './helpers';
 
-const SNOW_MODE_STORAGE_KEY = 'dutai_christmas_snow_mode';
+const EFFECT_MODE_STORAGE_KEY = 'dutai_seasonal_effect_mode';
+const LEGACY_SNOW_MODE_STORAGE_KEY = 'dutai_christmas_snow_mode';
 
 const CHRISTMAS_DATES = {
     countdown: new Date('2026-12-23T10:00:00+07:00'),
@@ -224,7 +225,7 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         // Click 1: full -> header
         await toggle.click();
         await expect.poll(() =>
-            page.evaluate((key) => window.localStorage.getItem(key), SNOW_MODE_STORAGE_KEY),
+            page.evaluate((key) => window.localStorage.getItem(key), EFFECT_MODE_STORAGE_KEY),
         ).toBe('header');
         await expect(headerCanvas).toBeVisible();
         await expect(fullCanvas).toHaveCount(0);
@@ -232,7 +233,7 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         // Click 2: header -> off
         await toggle.click();
         await expect.poll(() =>
-            page.evaluate((key) => window.localStorage.getItem(key), SNOW_MODE_STORAGE_KEY),
+            page.evaluate((key) => window.localStorage.getItem(key), EFFECT_MODE_STORAGE_KEY),
         ).toBe('off');
         await expect(page.locator('canvas')).toHaveCount(0);
 
@@ -244,9 +245,47 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         // Click 3: off -> full
         await page.getByTestId('snow-mode-toggle').click();
         await expect.poll(() =>
-            page.evaluate((key) => window.localStorage.getItem(key), SNOW_MODE_STORAGE_KEY),
+            page.evaluate((key) => window.localStorage.getItem(key), EFFECT_MODE_STORAGE_KEY),
         ).toBe('full');
         await expect(fullCanvas).toBeVisible();
+    });
+
+    test('US2: reads legacy dutai_christmas_snow_mode fallback and migrates writes to dutai_seasonal_effect_mode', async ({
+        page,
+    }) => {
+        await page.addInitScript(
+            ({ legacyKey, primaryKey }) => {
+                if (window.localStorage.getItem(primaryKey) === null) {
+                    window.localStorage.setItem(legacyKey, 'header');
+                }
+            },
+            {
+                legacyKey: LEGACY_SNOW_MODE_STORAGE_KEY,
+                primaryKey: EFFECT_MODE_STORAGE_KEY,
+            },
+        );
+        await setupAuthenticatedDashboard(page, CHRISTMAS_DATES.countdown);
+        await page.goto('/dashboard');
+
+        const toggle = page.getByTestId('snow-mode-toggle');
+        const fullCanvas = page.locator('canvas.fixed');
+        const headerCanvas = page.locator('header canvas.absolute');
+
+        await expect(toggle).toBeVisible();
+        await expect(toggle).toHaveAttribute('aria-label', /Chỉ trong thanh tiêu đề/);
+        await expect(headerCanvas).toBeVisible();
+        await expect(fullCanvas).toHaveCount(0);
+        expect(
+            await page.evaluate((key) => window.localStorage.getItem(key), EFFECT_MODE_STORAGE_KEY),
+        ).toBeNull();
+
+        // Clicking once cycles header -> off and writes to the new neutral key.
+        await toggle.click();
+        await expect.poll(() =>
+            page.evaluate((key) => window.localStorage.getItem(key), EFFECT_MODE_STORAGE_KEY),
+        ).toBe('off');
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.locator('canvas')).toHaveCount(0);
     });
 
     test('US2: defaults snowfall to off when prefers-reduced-motion is reduce', async ({
@@ -341,6 +380,56 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         await expect(page.getByTestId('winter-cabin-diorama')).toHaveCount(0);
         await expect(page.getByTestId('snowman-widget-button')).toHaveCount(0);
         await expect(page.locator('canvas')).toHaveCount(0);
+    });
+
+    test('US1: loads zero lazy Christmas bundle/CSS assets and keeps defaults off-season (2026-06-15)', async ({
+        page,
+    }) => {
+        const forbiddenChristmasRequests: string[] = [];
+        page.on('request', (request) => {
+            const { pathname } = new URL(request.url());
+            // In Vite dev mode, the eager-safe descriptor metadata modules are served individually.
+            const isEagerDescriptorFile =
+                /^\/src\/features\/seasonal-theme\/themes\/christmas\/(descriptor|calendar|constants)\.ts$/.test(
+                    pathname,
+                );
+            const isLazyChristmasAsset =
+                (/\/themes\/christmas\//.test(pathname) && !isEagerDescriptorFile) ||
+                /christmas\.css$/.test(pathname) ||
+                /\/assets\/bundle-.*\.(js|css)$/.test(pathname);
+            if (isLazyChristmasAsset) {
+                forbiddenChristmasRequests.push(request.url());
+            }
+        });
+
+        await page.clock.install({ time: CHRISTMAS_DATES.outOfSeason });
+        await mockDashboardApis(page);
+        await mockUnauthenticated(page);
+
+        await page.goto('/login');
+        await expect(page).toHaveURL(/\/login\/?$/);
+        await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/logo.jpg');
+        await expect(page.getByTestId('winter-cabin-diorama')).toHaveCount(0);
+        await expect(page.getByTestId('snow-mode-toggle')).toHaveCount(0);
+        await expect(page.getByTestId('snowfall-canvas')).toHaveCount(0);
+        await expect(page.getByTestId('snowman-widget-button')).toHaveCount(0);
+        await expect(page.getByText('Merry Christmas · DUT AI Club')).toHaveCount(0);
+        await expect(page.locator('canvas')).toHaveCount(0);
+
+        await mockAuthenticatedUser(page);
+        await page.goto('/dashboard');
+        await expect(page).toHaveURL(/\/dashboard\/?$/);
+        await expect(page.getByText('Trạng thái')).toBeVisible();
+        await expect(page.getByText('ONLINE')).toBeVisible();
+        await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/logo.jpg');
+        await expect(page.getByTestId('winter-cabin-diorama')).toHaveCount(0);
+        await expect(page.getByTestId('snow-mode-toggle')).toHaveCount(0);
+        await expect(page.getByTestId('snowfall-canvas')).toHaveCount(0);
+        await expect(page.getByTestId('snowman-widget-button')).toHaveCount(0);
+        await expect(page.getByText('Merry Christmas · DUT AI Club')).toHaveCount(0);
+        await expect(page.locator('canvas')).toHaveCount(0);
+
+        expect(forbiddenChristmasRequests).toEqual([]);
     });
 
     test('US5: exempts /dashboard/robot route from all Christmas decorations', async ({
