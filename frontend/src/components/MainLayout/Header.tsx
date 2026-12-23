@@ -105,7 +105,7 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
                 )}
 
                 <div className="flex flex-col leading-tight min-w-0">
-                    <Title level={4} className="!m-0 font-bold tracking-tight drop-shadow-sm text-sm sm:text-base md:text-xl whitespace-nowrap" style={{ color: '#ffffff', fontSize: 'inherit' }}>
+                    <Title level={4} className="!m-0 font-bold tracking-tight drop-shadow-sm text-sm sm:text-base md:text-xl truncate" style={{ color: '#ffffff' }}>
                         DUT AI MANAGER
                     </Title>
                     <Text className="hidden md:block text-[9px] uppercase font-bold tracking-[0.2em] opacity-90" style={{ color: '#ffffff' }}>Management System</Text>
@@ -137,7 +137,7 @@ const HeaderLayout = ({ showMenuButton, onMenuClick }: HeaderLayoutProps) => {
                 <DutaiWaffle current="manage" />
 
                 <Dropdown menu={{ items: menuItems }} placement="bottomRight" arrow>
-                    <Space className="cursor-pointer hover:bg-white/5 px-1 sm:px-2 md:px-3 py-1 md:py-1.5 rounded-xl transition-all border border-transparent hover:border-white/10 group relative z-10">
+                    <Space size={0} className="cursor-pointer hover:bg-white/5 px-1 sm:px-2 md:px-3 py-1 md:py-1.5 md:gap-2 rounded-xl transition-all border border-transparent hover:border-white/10 group relative z-10">
                         <Avatar
                             className="bg-linear-to-br from-[#6366f1] to-[#a855f7] text-white shadow-md border-2 border-white/10 group-hover:border-white/30 transition-all font-bold"
                             size={{ xs: 32, sm: 32, md: 40, lg: 40, xl: 40, xxl: 40 }}

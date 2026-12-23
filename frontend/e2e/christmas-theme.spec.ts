@@ -385,8 +385,14 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
             );
             expect(dashboardOverflow).toBe(true);
 
-            // On mobile (375x812), opening the navigation drawer shows the winter cabin diorama.
+            // On mobile (375x812), verify header title doesn't overlap controls and drawer shows diorama.
             if (viewport.width === 375) {
+                const titleBox = await page.getByText('DUT AI MANAGER').boundingBox();
+                const toggleBox = await page.getByTestId('snow-mode-toggle').boundingBox();
+                expect(titleBox).not.toBeNull();
+                expect(toggleBox).not.toBeNull();
+                expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(toggleBox!.x);
+
                 const menuButton = page.locator('header button:has(.anticon-menu)');
                 await expect(menuButton).toBeVisible();
                 await menuButton.click();

@@ -105,7 +105,6 @@
 }
 
 .seasonal-fairy-bulb {
-  transform-box: fill-box;
   transform-origin: center;
   animation: fairy-breathe 3s ease-in-out infinite;
 }
