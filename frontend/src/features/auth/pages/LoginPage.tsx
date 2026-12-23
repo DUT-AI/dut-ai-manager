@@ -6,8 +6,19 @@ import { useAuth } from '../context/AuthContext';
 import type { LoginRequest } from '../types/auth.types';
 import logo from '@/assets/logo.jpg';
 import background from '@/assets/background.png';
+import { ChristmasRobotLogo, useSeasonalTheme } from '@/features/seasonal-theme';
 
 const { Title, Text } = Typography;
+
+function getApiErrorMessage(error: unknown, fallback: string): string {
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+        const response = (error as { response?: { data?: { message?: unknown } } }).response;
+        if (typeof response?.data?.message === 'string' && response.data.message) {
+            return response.data.message;
+        }
+    }
+    return fallback;
+}
 
 interface LoginPageProps {
     onLoginSuccess: () => void;
@@ -15,6 +26,7 @@ interface LoginPageProps {
 
 const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     const { login } = useAuth();
+    const { isChristmasActive } = useSeasonalTheme();
     const [loading, setLoading] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
@@ -33,9 +45,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             } else {
                 messageApi.error(response.message);
             }
-        } catch (error: any) {
-            const errorMessage = error.response?.data?.message || 'Login failed. Please try again.';
-            messageApi.error(errorMessage);
+        } catch (error: unknown) {
+            messageApi.error(getApiErrorMessage(error, 'Login failed. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -52,9 +63,8 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             } else {
                 messageApi.error(response.message || 'Có lỗi xảy ra khi khôi phục mật khẩu.');
             }
-        } catch (error: any) {
-            const errorMessage = error.response?.data?.message || 'Có lỗi xảy ra khi khôi phục mật khẩu.';
-            messageApi.error(errorMessage);
+        } catch (error: unknown) {
+            messageApi.error(getApiErrorMessage(error, 'Có lỗi xảy ra khi khôi phục mật khẩu.'));
         } finally {
             setForgotLoading(false);
         }
@@ -81,11 +91,17 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     <Flex vertical gap="large" className="w-full">
                         <div className="text-center">
                             <div className="flex justify-center mb-4">
-                                <img
-                                    src={logo}
-                                    alt="Logo"
-                                    className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
-                                />
+                                {isChristmasActive ? (
+                                    <div className="w-24 h-24 rounded-full bg-white p-1.5 shadow-lg flex items-center justify-center overflow-hidden">
+                                        <ChristmasRobotLogo />
+                                    </div>
+                                ) : (
+                                    <img
+                                        src={logo}
+                                        alt="Logo"
+                                        className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
+                                    />
+                                )}
                             </div>
                             <Title level={2} className="m-0 text-[#1a1a2e] font-bold tracking-tight">
                                 Welcome Back
