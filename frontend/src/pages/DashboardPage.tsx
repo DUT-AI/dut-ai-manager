@@ -5,6 +5,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { useAuth } from '@/features/auth/context/AuthContext';
 import HeaderLayout from '@/components/MainLayout/Header';
 import { FloatingChatButton } from '@/features/chatbot';
+import { WinterCabinDioramaCard, useSeasonalTheme } from '@/features/seasonal-theme';
 
 // Import cấu hình mới tạo
 import { sidebarMenuConfig } from '@/config/menu';
@@ -23,6 +24,7 @@ interface SidebarContentProps {
 
 const SidebarContent = ({ activeKey, sideMenuItems }: SidebarContentProps) => {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const { isChristmasActive } = useSeasonalTheme();
 
     useLayoutEffect(() => {
         if (scrollContainerRef.current && savedSidebarScrollTop > 0 && Math.abs(scrollContainerRef.current.scrollTop - savedSidebarScrollTop) > 2) {
@@ -52,16 +54,20 @@ const SidebarContent = ({ activeKey, sideMenuItems }: SidebarContentProps) => {
                 />
             </div>
             <div className="p-4 border-t border-gray-50 shrink-0">
-                <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <Text className="text-[10px] text-gray-400 font-bold uppercase block mb-2 px-1">Trạng thái</Text>
-                    <div className="flex items-center justify-between px-1">
-                        <Tag color="success" className="m-0 rounded-full px-3 text-[10px] font-bold">ONLINE</Tag>
-                        <span className="flex h-2 w-2 relative">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                        </span>
+                {isChristmasActive ? (
+                    <WinterCabinDioramaCard />
+                ) : (
+                    <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                        <Text className="text-[10px] text-gray-400 font-bold uppercase block mb-2 px-1">Trạng thái</Text>
+                        <div className="flex items-center justify-between px-1">
+                            <Tag color="success" className="m-0 rounded-full px-3 text-[10px] font-bold">ONLINE</Tag>
+                            <span className="flex h-2 w-2 relative">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                            </span>
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );

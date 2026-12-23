@@ -6,7 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import type { LoginRequest } from '../types/auth.types';
 import logo from '@/assets/logo.jpg';
 import background from '@/assets/background.png';
-import { ChristmasRobotLogo, useSeasonalTheme } from '@/features/seasonal-theme';
+import {
+    ChristmasRobotLogo,
+    LoginWinterCornerScene,
+    LoginWreathOverlay,
+    useSeasonalTheme,
+} from '@/features/seasonal-theme';
 
 const { Title, Text } = Typography;
 
@@ -74,7 +79,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         <>
             {contextHolder}
             <div
-                className="min-h-screen flex items-center justify-start p-5 md:pl-32"
+                className="relative overflow-hidden min-h-screen flex items-center justify-start p-5 md:pl-32"
                 style={{
                     backgroundImage: `url(${background})`,
                     backgroundSize: 'cover',
@@ -82,34 +87,45 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                     backgroundRepeat: 'no-repeat'
                 }}
             >
-                <Card
-                    className="w-full max-w-[420px] rounded-2xl shadow-2xl transition-all duration-300 hover:shadow-3xl border-none backdrop-blur-sm bg-white/90"
-                    styles={{
-                        body: { padding: '40px' }
-                    }}
-                >
-                    <Flex vertical gap="large" className="w-full">
-                        <div className="text-center">
-                            <div className="flex justify-center mb-4">
-                                {isChristmasActive ? (
-                                    <div className="w-24 h-24 rounded-full bg-white p-1.5 shadow-lg flex items-center justify-center overflow-hidden">
-                                        <ChristmasRobotLogo />
+                {isChristmasActive && <LoginWinterCornerScene />}
+                <div className="relative z-10 w-full max-w-[420px]">
+                    {isChristmasActive && <LoginWreathOverlay />}
+                    <Card
+                        className="w-full rounded-2xl shadow-2xl transition-all duration-300 hover:shadow-3xl border-none backdrop-blur-sm bg-white/90"
+                        styles={{
+                            body: { padding: '40px' }
+                        }}
+                    >
+                        <Flex vertical gap="large" className="w-full">
+                            <div className="text-center">
+                                <div className="flex justify-center mb-4">
+                                    {isChristmasActive ? (
+                                        <div className="w-24 h-24 rounded-full bg-white p-1.5 shadow-lg flex items-center justify-center overflow-hidden">
+                                            <ChristmasRobotLogo />
+                                        </div>
+                                    ) : (
+                                        <img
+                                            src={logo}
+                                            alt="Logo"
+                                            className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
+                                        />
+                                    )}
+                                </div>
+                                <Title level={2} className="m-0 text-[#1a1a2e] font-bold tracking-tight">
+                                    Welcome Back
+                                </Title>
+                                <Text className="text-gray-500 font-medium mt-2 block">
+                                    Sign in to DUT AI Manager
+                                </Text>
+                                {isChristmasActive && (
+                                    <div className="mt-3 flex justify-center">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                                            <span aria-hidden="true">🎄</span>
+                                            <span>Merry Christmas · DUT AI Club</span>
+                                        </span>
                                     </div>
-                                ) : (
-                                    <img
-                                        src={logo}
-                                        alt="Logo"
-                                        className="w-24 h-24 rounded-full object-cover shadow-lg animate-bounce-subtle"
-                                    />
                                 )}
                             </div>
-                            <Title level={2} className="m-0 text-[#1a1a2e] font-bold tracking-tight">
-                                Welcome Back
-                            </Title>
-                            <Text className="text-gray-500 font-medium mt-2 block">
-                                Sign in to DUT AI Manager
-                            </Text>
-                        </div>
 
                         <Form
                             name="login"
@@ -168,8 +184,9 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                                 </Button>
                             </Form.Item>
                         </Form>
-                    </Flex>
-                </Card>
+                        </Flex>
+                    </Card>
+                </div>
             </div>
 
             <Modal

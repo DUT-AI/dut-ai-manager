@@ -28,4 +28,11 @@ export {
   SnowfallCanvas,
   SnowModeToggleButton,
   ChristmasHeaderDecor,
+  WinterCabinDioramaCard,
+  FestiveGreetingBadge,
+  PeekingReindeerOverlay,
+  SantaHatAccent,
+  WavingSnowmanWidget,
+  LoginWreathOverlay,
+  LoginWinterCornerScene,
 } from './components';
