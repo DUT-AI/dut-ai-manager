@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from loguru import logger
 from sqlalchemy import text
@@ -37,6 +37,18 @@ class AsyncNotificationChannel(Protocol):
 
     async def send(
         self, user: NotificationRecipient, payload: NotificationPayload
+    ) -> ChannelDeliveryResult: ...
+
+
+@runtime_checkable
+class AsyncRoomNotificationChannel(Protocol):
+    """Async channel adapter capable of posting to a shared room/channel."""
+
+    @property
+    def channel_type(self) -> ChannelType: ...
+
+    async def send_room(
+        self, room_id: str, payload: NotificationPayload
     ) -> ChannelDeliveryResult: ...
 
 
@@ -165,11 +177,11 @@ class AsyncNotificationDispatcher:
     ) -> ChannelDeliveryResult:
         """Send a notification embed to a shared Discord room with fault isolation."""
         for channel in self._channels:
-            if channel.channel_type == ChannelType.DISCORD and callable(
-                getattr(channel, "send_room", None)
+            if channel.channel_type == ChannelType.DISCORD and isinstance(
+                channel, AsyncRoomNotificationChannel
             ):
                 try:
-                    return await channel.send_room(room_id, payload)  # type: ignore[attr-defined]
+                    return await channel.send_room(room_id, payload)
                 except Exception as exc:
                     logger.error(
                         f"AsyncNotificationDispatcher: discord room {room_id} failed: {exc}"
@@ -195,5 +207,6 @@ __all__ = [
     "AsyncInAppNotificationStore",
     "AsyncNotificationChannel",
     "AsyncNotificationDispatcher",
+    "AsyncRoomNotificationChannel",
     "SqlAlchemyAsyncInAppNotificationStore",
 ]
