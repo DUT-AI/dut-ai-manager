@@ -288,7 +288,7 @@ async def test_backfill_homework_exercises_command_handler(
     )
     await in_memory_homework_repo.add(
         HomeworkEntity(
-            id=2, title="No Slug", slug=None, link=None, requires_coding=True
+            id=2, title="No Slug", slug=None, requires_coding=True
         )
     )
     fake_quiz_api.set_lesson_exercises("ok-slug", [{"id": "ex-ok", "title": "Ex OK"}])

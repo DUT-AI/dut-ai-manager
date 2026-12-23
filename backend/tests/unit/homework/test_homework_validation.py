@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.core.config import settings
 from app.homework.application.commands import (
     CreateHomeworkCommandHandler,
     UpdateHomeworkCommandHandler,
@@ -219,7 +220,7 @@ async def test_create_homework_success_initializes_official_exercises(
     data = HomeworkCreate(
         title="UNet Project",
         deadline=dl,
-        link="https://quiz.dutai.site/lessons/unet-01",
+        slug="unet-01",
         requires_coding=True,
         requires_game=True,
         assignee_ids=[1, 2, 3],
@@ -229,6 +230,7 @@ async def test_create_homework_success_initializes_official_exercises(
 
     assert saved.title == "UNet Project"
     assert saved.slug == "unet-01"
+    assert saved.link == f"{settings.QUIZ_API_URL.rstrip('/')}/lessons/unet-01"
     assert saved.last_synced_at is not None
     assert await in_memory_assignee_repo.get_assigned_user_ids(saved.id) == {1, 2, 3}
     active_exs = await in_memory_exercise_repo.get_active_by_homework(saved.id)

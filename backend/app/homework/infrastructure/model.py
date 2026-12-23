@@ -79,7 +79,6 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), index=True)
-    link: Mapped[str | None] = mapped_column(String(500), default=None, nullable=True)
     slug: Mapped[str | None] = mapped_column(String(255), default=None, nullable=True)
     deadline: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -113,7 +112,6 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
         return HomeworkEntity(
             id=self.id,
             title=self.title,
-            link=self.link,
             slug=self.slug,
             deadline=self.deadline,
             selection_mode=self.selection_mode,
@@ -131,7 +129,6 @@ class HomeworkModel(SQLAlchemyAuditTimestampMixin, Base):
         return cls(
             id=entity.id,
             title=entity.title,
-            link=entity.link,
             slug=entity.slug,
             deadline=entity.deadline,
             selection_mode=entity.selection_mode,

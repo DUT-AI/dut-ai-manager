@@ -70,7 +70,6 @@ class UpdateHomeworkCommandHandler:
         updated = existing.model_copy(
             update={
                 "title": data.title if data.title is not None else existing.title,
-                "link": data.link if data.link is not None else existing.link,
                 "slug": extracted_slug,
                 "deadline": new_common_deadline,
                 "selection_mode": effective_selection_mode,
@@ -114,15 +113,14 @@ class UpdateHomeworkCommandHandler:
                 "Vui lòng chọn ít nhất một yêu cầu cho bài tập: "
                 "'Làm bài tập coding' hoặc 'Làm game'."
             )
-        effective_link = data.link if data.link is not None else existing.link
-        effective_slug = data.slug if data.slug is not None else existing.slug
-        extracted_slug = Homework.extract_slug(effective_link, effective_slug)
-        if not extracted_slug:
+        effective_slug = (
+            data.slug if data.slug is not None else existing.slug or ""
+        ).strip()
+        if not effective_slug:
             raise ValidationDomainError(
-                "Bài tập bắt buộc phải có slug (hoặc đường dẫn Quiz URL hợp lệ "
-                "chứa slug) để theo dõi nộp bài trên Quiz API."
+                "Bài tập bắt buộc phải có slug để theo dõi nộp bài trên LMS."
             )
-        return effective_coding, effective_game, extracted_slug
+        return effective_coding, effective_game, effective_slug
 
     @staticmethod
     def _resolve_selection_mode(existing: Homework, data: HomeworkUpdate) -> str:

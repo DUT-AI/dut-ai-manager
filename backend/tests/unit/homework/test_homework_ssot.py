@@ -48,24 +48,15 @@ class FakeUserQuery:
 
 
 def test_homework_extract_slug_and_effective_slug():
-    """Entity Homework là SSOT chịu trách nhiệm trích xuất slug hiệu lực."""
-    hw1 = Homework(
-        title="HW 1",
-        slug="  bai-hoc-1  ",
-        link="https://quiz.ai/lessons/bai-hoc-cu",
-    )
+    """Entity Homework sử dụng slug làm SSOT."""
+    hw1 = Homework(title="HW 1", slug="  bai-hoc-1  ")
     assert hw1.effective_slug == "bai-hoc-1"
-    assert Homework.extract_slug(hw1.link, hw1.slug) == "bai-hoc-1"
 
-    hw2 = Homework(
-        title="HW 2",
-        slug="",
-        link="https://example.com/homeworks/bai-tap-oop?tab=1#top",
-    )
-    assert hw2.effective_slug == "bai-tap-oop"
+    hw2 = Homework(title="HW 2", slug="   ")
+    assert hw2.effective_slug is None
 
-    hw3 = Homework(title="HW 3", link="https://quiz.example.com/game/quiz-01/")
-    assert hw3.effective_slug == "quiz-01"
+    hw3 = Homework(title="HW 3", slug=None)
+    assert hw3.effective_slug is None
 
 
 @pytest.mark.asyncio

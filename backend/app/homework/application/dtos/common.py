@@ -11,7 +11,6 @@ class _FrozenModel(BaseModel):
 
 class HomeworkBase(_FrozenModel):
     title: str
-    link: str | None = None
     slug: str | None = None
     requires_coding: bool = False
     requires_game: bool = False

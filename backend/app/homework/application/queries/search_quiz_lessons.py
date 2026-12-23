@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+from app.core.config import settings
 from app.homework.application.dtos.homework_dtos import (
     QuizExerciseItemDto,
     QuizLessonCatalogDto,
@@ -27,15 +28,18 @@ class SearchQuizLessonsQueryHandler:
         raw = await self._quiz_api.search_lessons(
             search=search, page=page, page_size=page_size
         )
+        base_url = settings.QUIZ_API_URL.rstrip("/")
         items: list[QuizLessonDto] = []
         for row in raw.get("data", []):
             if not isinstance(row, dict) or not row.get("slug"):
                 continue
+            raw_url = row.get("url") or f"/lessons/{row['slug']}"
+            full_url = f"{base_url}{raw_url}" if str(raw_url).startswith("/") else str(raw_url)
             items.append(
                 QuizLessonDto(
                     slug=str(row["slug"]),
                     name=str(row.get("name") or row.get("title") or row["slug"]),
-                    url=row.get("url") or f"/lessons/{row['slug']}",
+                    url=full_url,
                     has_coding=bool(row.get("has_coding", False)),
                     coding_count=int(row.get("coding_count", 0) or 0),
                     has_game=bool(row.get("has_game", False)),
@@ -73,10 +77,13 @@ class GetQuizLessonCatalogQueryHandler:
                     order_index=int(ex.get("order_index") or (idx + 1)),
                 )
             )
+        base_url = settings.QUIZ_API_URL.rstrip("/")
+        raw_url = metadata.get("url") or f"/lessons/{slug}"
+        full_url = f"{base_url}{raw_url}" if str(raw_url).startswith("/") else str(raw_url)
         return QuizLessonCatalogDto(
             slug=str(metadata.get("slug") or slug),
             name=str(metadata.get("name") or slug),
-            url=metadata.get("url") or f"/lessons/{slug}",
+            url=full_url,
             has_coding=bool(metadata.get("has_coding", len(exercises) > 0)),
             coding_count=int(metadata.get("coding_count", len(exercises)) or 0),
             has_game=bool(metadata.get("has_game", False)),

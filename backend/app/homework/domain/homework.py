@@ -33,7 +33,6 @@ class Homework(AggregateRoot[int]):
     """Domain model containing assignment details and SSOT completion rules."""
 
     title: str
-    link: str | None = None
     slug: str | None = None
     deadline: datetime = Field(default_factory=lambda: datetime.now(UTC))
     selection_mode: str = "SELECTED"
@@ -71,15 +70,15 @@ class Homework(AggregateRoot[int]):
 
     @property
     def effective_slug(self) -> str | None:
-        """Slug hiệu lực của bài tập, trích xuất từ slug hoặc link."""
-        return self.extract_slug(self.link, self.slug)
+        """Slug hiệu lực của bài tập."""
+        cleaned = (self.slug or "").strip()
+        return cleaned or None
 
     @classmethod
     def create(
         cls,
         *,
         title: str,
-        link: str | None = None,
         slug: str | None = None,
         deadline: datetime | None = None,
         selection_mode: str = "SELECTED",
@@ -96,11 +95,10 @@ class Homework(AggregateRoot[int]):
                 "Vui lòng chọn ít nhất một yêu cầu cho bài tập: "
                 "'Làm bài tập coding' hoặc 'Làm game'."
             )
-        extracted_slug = cls.extract_slug(link, slug)
-        if not extracted_slug:
+        cleaned_slug = (slug or "").strip()
+        if not cleaned_slug:
             raise ValidationDomainError(
-                "Bài tập bắt buộc phải có slug (hoặc đường dẫn Quiz URL hợp lệ "
-                "chứa slug) để theo dõi nộp bài trên Quiz API."
+                "Bài tập bắt buộc phải có slug để theo dõi nộp bài trên LMS."
             )
         normalized_mode = selection_mode.upper() if selection_mode else "SELECTED"
         if normalized_mode not in ("SELECTED", "ALL"):
@@ -109,8 +107,7 @@ class Homework(AggregateRoot[int]):
             )
         return cls(
             title=cleaned_title,
-            link=link,
-            slug=extracted_slug,
+            slug=cleaned_slug,
             deadline=ensure_utc(deadline) if deadline is not None else datetime.now(UTC),
             selection_mode=normalized_mode,
             requires_coding=requires_coding,

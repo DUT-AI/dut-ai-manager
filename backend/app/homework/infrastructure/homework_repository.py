@@ -100,7 +100,6 @@ class HomeworkRepository(HomeworkRepositoryPort):
         if model is None:
             return None
         model.title = homework.title
-        model.link = homework.link
         model.slug = homework.slug
         model.deadline = homework.deadline
         model.selection_mode = homework.selection_mode

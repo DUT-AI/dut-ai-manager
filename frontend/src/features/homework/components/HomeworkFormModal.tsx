@@ -53,7 +53,6 @@ interface Props {
 interface HomeworkFormValues {
     title: string;
     deadline?: dayjs.Dayjs;
-    link?: string;
     slug?: string;
     requires_coding?: boolean;
     requires_game?: boolean;
@@ -84,7 +83,6 @@ export const HomeworkFormModal = ({
     const isEditing = !!editingItem;
 
     const watchedSlug = Form.useWatch('slug', form);
-    const watchedLink = Form.useWatch('link', form);
     const watchedRequiresCoding = Form.useWatch('requires_coding', form) ?? true;
     const watchedRequiresGame = Form.useWatch('requires_game', form) ?? false;
 
@@ -142,7 +140,6 @@ export const HomeworkFormModal = ({
                 form.setFieldsValue({
                     title: editingItem.title,
                     deadline: editingItem.deadline ? dayjs(editingItem.deadline) : undefined,
-                    link: editingItem.link || '',
                     slug: editingItem.slug || '',
                     requires_coding: editingItem.requires_coding ?? false,
                     requires_game: editingItem.requires_game ?? false,
@@ -167,17 +164,10 @@ export const HomeworkFormModal = ({
 
     const handleSelectQuizLesson = (lesson: QuizLesson) => {
         const currentTitle = form.getFieldValue('title');
-        const currentLink = form.getFieldValue('link');
-        const lessonUrl = 'url' in lesson && typeof lesson.url === 'string' && lesson.url.trim()
-            ? lesson.url.trim()
-            : '';
-        const quizBaseUrl = (import.meta.env.VITE_QUIZ_URL as string | undefined)?.replace(/\/+$/, '');
-        const resolvedLink = lessonUrl || (quizBaseUrl ? `${quizBaseUrl}/lessons/${lesson.slug}` : '');
 
         form.setFieldsValue({
             slug: lesson.slug,
             ...(!isEditing && !currentTitle ? { title: lesson.name } : {}),
-            ...(resolvedLink && (!isEditing || !currentLink) ? { link: resolvedLink } : {}),
             requires_coding: lesson.has_coding,
             requires_game: lesson.has_game,
         });
@@ -279,7 +269,6 @@ export const HomeworkFormModal = ({
             const basePayload = {
                 title: values.title.trim(),
                 deadline: values.deadline ? values.deadline.toISOString() : '',
-                link: values.link?.trim() || '',
                 slug: values.slug?.trim() || null,
                 requires_coding: !!values.requires_coding,
                 requires_game: !!values.requires_game,
@@ -329,11 +318,8 @@ export const HomeworkFormModal = ({
             styles={{ body: { maxHeight: '76vh', overflowY: 'auto', paddingRight: 8 } }}
         >
             <Form form={form} layout="vertical" onFinish={handleFinish} className="mt-2 space-y-1">
-                {/* Hidden slug & link fields populated automatically from QuizLessonSelector */}
+                {/* Hidden slug field populated automatically from QuizLessonSelector */}
                 <Form.Item name="slug" hidden>
-                    <Input />
-                </Form.Item>
-                <Form.Item name="link" hidden>
                     <Input />
                 </Form.Item>
 
@@ -421,10 +407,10 @@ export const HomeworkFormModal = ({
                     </Form.Item>
                 </div>
 
-                {watchedLink && (
+                {(activeCatalog?.url || editingItem?.link) && (
                     <div className="flex items-center justify-end mb-2">
                         <a
-                            href={watchedLink}
+                            href={activeCatalog?.url || editingItem?.link || undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700"

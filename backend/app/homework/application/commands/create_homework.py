@@ -55,7 +55,6 @@ class CreateHomeworkCommandHandler:
         common_deadline = ensure_utc(data.deadline)
         homework = Homework(
             title=data.title,
-            link=data.link,
             slug=extracted_slug,
             deadline=common_deadline,
             selection_mode=effective_selection_mode,
@@ -84,13 +83,12 @@ class CreateHomeworkCommandHandler:
                 "Vui lòng chọn ít nhất một yêu cầu cho bài tập: "
                 "'Làm bài tập coding' hoặc 'Làm game'."
             )
-        extracted_slug = Homework.extract_slug(data.link, data.slug)
-        if not extracted_slug:
+        cleaned_slug = (data.slug or "").strip()
+        if not cleaned_slug:
             raise ValidationDomainError(
-                "Bài tập bắt buộc phải có slug (hoặc đường dẫn Quiz URL hợp lệ "
-                "chứa slug) để theo dõi nộp bài trên Quiz API."
+                "Bài tập bắt buộc phải có slug để theo dõi nộp bài trên LMS."
             )
-        return extracted_slug
+        return cleaned_slug
 
     async def _validate_quiz_metadata(
         self, slug: str, requires_coding: bool, requires_game: bool

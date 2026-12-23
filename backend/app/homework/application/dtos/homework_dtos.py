@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from app.core.config import settings
 from app.homework.application.dtos.common import (
     ExerciseSummaryDTO,
     HomeworkBase,
@@ -65,10 +66,16 @@ class HomeworkCreate(HomeworkBase):
     assignee_ids: list[int] = Field(default_factory=list)
 
 
+def _build_lesson_link(slug: str | None) -> str | None:
+    cleaned = (slug or "").strip()
+    if not cleaned:
+        return None
+    return f"{settings.QUIZ_API_URL.rstrip('/')}/lessons/{cleaned}"
+
+
 class HomeworkUpdate(_FrozenModel):
     title: str | None = None
     deadline: UtcDateTime | None = None
-    link: str | None = None
     slug: str | None = None
     requires_coding: bool | None = None
     requires_game: bool | None = None
@@ -80,6 +87,7 @@ class HomeworkUpdate(_FrozenModel):
 
 class HomeworkResponse(HomeworkBase):
     id: int
+    link: str | None = None
     deadline: datetime | None = None
     selection_mode: str = "SELECTED"
     last_synced_at: datetime | None = None
@@ -114,7 +122,7 @@ class HomeworkResponse(HomeworkBase):
             title=hw.title,
             deadline=deadline if deadline is not None else hw.deadline,
             selection_mode=hw.selection_mode,
-            link=hw.link,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
@@ -139,7 +147,7 @@ class HomeworkResponse(HomeworkBase):
             title=hw.title,
             deadline=deadline if deadline is not None else hw.deadline,
             selection_mode=hw.selection_mode,
-            link=hw.link,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
@@ -184,7 +192,7 @@ class HomeworkResponseDetail(HomeworkResponse):
             title=hw.title,
             deadline=deadline if deadline is not None else hw.deadline,
             selection_mode=hw.selection_mode,
-            link=hw.link,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
