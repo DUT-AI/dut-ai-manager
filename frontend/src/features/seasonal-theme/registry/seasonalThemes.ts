@@ -1,3 +1,4 @@
+import { christmasThemeDescriptor } from '../themes/christmas/descriptor';
 import type {
   SeasonalConfigValue,
   SeasonalThemeDescriptor,
@@ -8,7 +9,9 @@ import type {
  * Eagerly registered seasonal theme descriptors.
  * Theme plugins register here without importing their lazy bundles or CSS.
  */
-export const SEASONAL_THEMES: readonly SeasonalThemeDescriptor[] = [];
+export const SEASONAL_THEMES: readonly SeasonalThemeDescriptor[] = [
+  christmasThemeDescriptor,
+];
 
 /**
  * Resolves the active seasonal theme descriptor from config value and date.
