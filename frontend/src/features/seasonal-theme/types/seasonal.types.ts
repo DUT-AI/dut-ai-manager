@@ -1,11 +1,4 @@
-/** System-wide seasonal theme mode configured via VITE_SEASONAL_THEME. */
-export type SeasonalConfigMode = 'auto' | 'christmas' | 'off';
-
-/** User-controlled snowfall effect intensity mode. */
-export type SnowfallMode = 'full' | 'header' | 'off';
-
-/** Christmas countdown milestone phase in Vietnam timezone (UTC+7). */
-export type CountdownPhase = 'countdown' | 'christmas_eve' | 'christmas_day' | 'year_end';
+import type { ComponentType } from 'react';
 
 /** Calendar date projected to Asia/Ho_Chi_Minh timezone. */
 export interface VietnamCalendarDate {
@@ -14,26 +7,75 @@ export interface VietnamCalendarDate {
   day: number;
 }
 
-/** Computed countdown text and phase for the winter cabin card. */
-export interface CountdownDisplay {
-  phase: CountdownPhase;
-  label: string;
-  daysRemaining: number | null;
+/** User-controlled ambient effect intensity mode (e.g. snowfall, petals). */
+export type AmbientEffectMode = 'full' | 'header' | 'off';
+
+/** Normalized value of VITE_SEASONAL_THEME environment configuration. */
+export type SeasonalConfigValue = 'auto' | 'off' | (string & {});
+
+/** Dynamic favicon descriptor applied while a seasonal theme is active. */
+export interface SeasonalFaviconConfig {
+  href: string;
+  type: string;
 }
 
-/** Friendly club wish item displayed in the waving snowman speech bubble. */
-export interface SnowmanWishItem {
+/** Props passed to a theme's ambient backdrop slot component. */
+export interface SeasonalBackdropProps {
+  variant: 'full' | 'header';
+}
+
+/** Props passed to a theme's brand logo slot component. */
+export interface SeasonalBrandLogoProps {
+  variant: 'header' | 'login';
+}
+
+/** Props passed to a theme's floating chat companion slot component. */
+export interface SeasonalFabCompanionProps {
+  chatOpen: boolean;
+}
+
+/** Optional UI slot components provided by a lazy-loaded seasonal theme bundle. */
+export interface SeasonalThemeSlots {
+  Backdrop?: ComponentType<SeasonalBackdropProps>;
+  HeaderDecor?: ComponentType;
+  BrandLogo?: ComponentType<SeasonalBrandLogoProps>;
+  EffectToggle?: ComponentType;
+  SidebarCard?: ComponentType;
+  GreetingBadge?: ComponentType;
+  CardDecoratorOverlay?: ComponentType;
+  cardDecoratorWrapperClassName?: string;
+  LoginScene?: ComponentType;
+  LoginCardOverlay?: ComponentType;
+  LoginBadge?: ComponentType;
+  FabCompanion?: ComponentType<SeasonalFabCompanionProps>;
+  FabAccent?: ComponentType;
+}
+
+/** Lazy-loaded seasonal theme bundle containing its slot implementations. */
+export interface SeasonalThemeBundle {
+  slots: SeasonalThemeSlots;
+}
+
+/** Lightweight eagerly registered metadata describing a seasonal theme plugin. */
+export interface SeasonalThemeDescriptor {
   id: string;
-  text: string;
+  name: string;
+  priority: number;
+  favicon: SeasonalFaviconConfig;
+  supportsAmbientEffect: boolean;
+  isActive: (date: VietnamCalendarDate) => boolean;
+  loadBundle: () => Promise<SeasonalThemeBundle>;
 }
 
 /** Public seasonal theme state exposed through SeasonalThemeContext. */
 export interface SeasonalThemeState {
-  configMode: SeasonalConfigMode;
-  isChristmasActive: boolean;
-  snowMode: SnowfallMode;
+  configValue: SeasonalConfigValue;
+  activeTheme: SeasonalThemeDescriptor | null;
+  activeSlots: SeasonalThemeSlots | null;
+  isThemeBundleLoaded: boolean;
+  calendarDate: VietnamCalendarDate;
+  effectMode: AmbientEffectMode;
   prefersReducedMotion: boolean;
-  countdown: CountdownDisplay;
-  cycleSnowMode: () => void;
-  setSnowMode: (mode: SnowfallMode) => void;
+  cycleEffectMode: () => void;
+  setEffectMode: (mode: AmbientEffectMode) => void;
 }
