@@ -14,6 +14,11 @@ import { reportService } from "../features/academic-report/services/report.servi
 import type { DashboardOverviewResponse } from "../features/academic-report/types/report.types";
 import { useAuth } from "../features/auth/context/authContextState";
 import { CATEGORY_LABELS } from "../features/rbac/components/permissions/constants";
+import {
+    FestiveGreetingBadge,
+    PeekingReindeerOverlay,
+    useSeasonalTheme,
+} from "../features/seasonal-theme";
 
 const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] => {
     const items: AttentionItem[] = [];
@@ -69,6 +74,7 @@ const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] =
 
 const HomePage = () => {
     const { user } = useAuth();
+    const { isChristmasActive } = useSeasonalTheme();
     const [month, setMonth] = useState(() => dayjs().startOf("month"));
 
     const overviewQuery = useQuery({
@@ -96,12 +102,25 @@ const HomePage = () => {
             : `${monthLabel} · không có mục nào cần xem`
         : monthLabel;
 
+    const monthSummaryCard = (
+        <MonthSummaryCard
+            bonusPoints={data?.bonus_points?.length ?? 0}
+            violations={data?.violations?.length ?? 0}
+            permissionRequests={data?.permission_requests?.length ?? 0}
+            unsubmittedHomeworks={data?.unsubmitted_homeworks?.length ?? 0}
+            isLoading={!overviewQuery.isSuccess}
+        />
+    );
+
     return (
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 md:py-8">
             <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
                 <div className="flex flex-col gap-1">
-                    <h1 className="m-0 text-2xl font-bold text-gray-900">
-                        Xin chào, <span className="text-indigo-700">{user?.name}</span>
+                    <h1 className="m-0 flex items-center gap-2 flex-wrap text-2xl font-bold text-gray-900">
+                        <span>
+                            Xin chào, <span className="text-indigo-700">{user?.name}</span>
+                        </span>
+                        {isChristmasActive && <FestiveGreetingBadge />}
                     </h1>
                     <p className="m-0 text-sm text-gray-500">{subtitle}</p>
                 </div>
@@ -138,13 +157,11 @@ const HomePage = () => {
                         activeDates={activeDates}
                     />
                 </div>
-                <MonthSummaryCard
-                    bonusPoints={data?.bonus_points?.length ?? 0}
-                    violations={data?.violations?.length ?? 0}
-                    permissionRequests={data?.permission_requests?.length ?? 0}
-                    unsubmittedHomeworks={data?.unsubmitted_homeworks?.length ?? 0}
-                    isLoading={!overviewQuery.isSuccess}
-                />
+                {isChristmasActive ? (
+                    <PeekingReindeerOverlay>{monthSummaryCard}</PeekingReindeerOverlay>
+                ) : (
+                    monthSummaryCard
+                )}
             </div>
         </div>
     );

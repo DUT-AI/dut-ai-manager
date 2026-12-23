@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { BotIcon, XIcon, Maximize2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import {
+  SantaHatAccent,
+  WavingSnowmanWidget,
+  useSeasonalTheme,
+} from '@/features/seasonal-theme';
 import { ChatWindow } from './ChatWindow';
 
 export const FloatingChatButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const { isChristmasActive } = useSeasonalTheme();
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
@@ -54,19 +60,26 @@ export const FloatingChatButton: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Action Button */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xl hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        aria-label={isOpen ? 'Đóng cửa sổ trò chuyện' : 'Mở trợ lý ảo'}
-      >
-        {isOpen ? (
-          <XIcon className="size-6 transition-transform group-hover:rotate-90 duration-200" />
-        ) : (
-          <BotIcon className="size-6 animate-pulse" />
-        )}
-      </button>
+      {/* Corner Snowman + Floating Action Button */}
+      <div className="flex items-end gap-2">
+        {isChristmasActive && <WavingSnowmanWidget chatOpen={isOpen} />}
+
+        <div className="relative">
+          {isChristmasActive && !isOpen && <SantaHatAccent />}
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xl hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label={isOpen ? 'Đóng cửa sổ trò chuyện' : 'Mở trợ lý ảo'}
+          >
+            {isOpen ? (
+              <XIcon className="size-6 transition-transform group-hover:rotate-90 duration-200" />
+            ) : (
+              <BotIcon className="size-6 animate-pulse" />
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

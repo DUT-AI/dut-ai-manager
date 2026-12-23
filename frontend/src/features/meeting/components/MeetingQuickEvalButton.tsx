@@ -19,7 +19,7 @@ export const MeetingQuickEvalButton: React.FC<Props> = ({ meeting, onEvaluate, c
     return (meeting.trainers ?? []).some(
       (t) => Number(t.id) === Number(user.id)
     );
-  }, [meeting, user?.id]);
+  }, [meeting, user]);
 
   const { data: existing } = useMeetingOverallEvaluation(meeting.id, canEvaluate);
 

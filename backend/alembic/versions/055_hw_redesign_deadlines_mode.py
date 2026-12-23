@@ -19,29 +19,46 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "homeworks",
-        sa.Column(
-            "deadline",
-            sa.DateTime(timezone=True),
-            nullable=True,
-        ),
-    )
-    op.execute(
-        """
-        UPDATE homeworks
-        SET deadline = COALESCE(
-            (
-                SELECT MIN(ha.deadline)
-                FROM homework_assignees ha
-                WHERE ha.homework_id = homeworks.id
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    existing_tables = set(inspector.get_table_names())
+    homework_columns = {col["name"] for col in inspector.get_columns("homeworks")}
+
+    if "deadline" not in homework_columns:
+        op.add_column(
+            "homeworks",
+            sa.Column(
+                "deadline",
+                sa.DateTime(timezone=True),
+                nullable=True,
             ),
-            homeworks.created_at,
-            NOW()
         )
-        WHERE deadline IS NULL
-        """
-    )
+
+    if "homework_assignees" in existing_tables:
+        op.execute(
+            """
+            UPDATE homeworks
+            SET deadline = COALESCE(
+                (
+                    SELECT MIN(ha.deadline)
+                    FROM homework_assignees ha
+                    WHERE ha.homework_id = homeworks.id
+                ),
+                homeworks.created_at,
+                NOW()
+            )
+            WHERE deadline IS NULL
+            """
+        )
+    else:
+        op.execute(
+            """
+            UPDATE homeworks
+            SET deadline = COALESCE(homeworks.created_at, NOW())
+            WHERE deadline IS NULL
+            """
+        )
+
     op.alter_column(
         "homeworks",
         "deadline",
@@ -49,15 +66,16 @@ def upgrade() -> None:
         nullable=False,
     )
 
-    op.add_column(
-        "homeworks",
-        sa.Column(
-            "selection_mode",
-            sa.String(length=20),
-            nullable=False,
-            server_default=sa.text("'ALL'"),
-        ),
-    )
+    if "selection_mode" not in homework_columns:
+        op.add_column(
+            "homeworks",
+            sa.Column(
+                "selection_mode",
+                sa.String(length=20),
+                nullable=False,
+                server_default=sa.text("'ALL'"),
+            ),
+        )
 
     op.alter_column(
         "homework_submissions",
