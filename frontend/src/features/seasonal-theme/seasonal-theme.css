@@ -149,12 +149,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .seasonal-fairy-bulb,
-  .seasonal-sleigh-fly,
   .seasonal-smoke-puff,
   .seasonal-snowman-arm,
   .seasonal-twinkle,
   .seasonal-peeking-reindeer:hover .seasonal-rudolph-nose,
   .seasonal-snowman-hop {
+    animation: none;
+  }
+
+  .seasonal-sleigh-fly {
+    display: none;
     animation: none;
   }
 }

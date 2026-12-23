@@ -4,7 +4,7 @@
 export function LoginWreathOverlay() {
   return (
     <div
-      className="absolute -top-6 -left-6 w-14 h-14 sm:w-16 sm:h-16 pointer-events-none z-30 drop-shadow-md"
+      className="absolute -top-6 -left-4 md:-left-6 w-14 h-14 sm:w-16 sm:h-16 pointer-events-none z-30 drop-shadow-md"
       aria-hidden="true"
     >
       <svg viewBox="0 0 80 80" className="w-full h-full" aria-hidden="true">

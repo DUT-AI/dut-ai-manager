@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -70,6 +71,11 @@ export function SeasonalThemeProvider({ children }: SeasonalThemeProviderProps) 
   const [snowMode, setSnowModeState] = useState<SnowfallMode>(() =>
     getInitialSnowMode(getInitialReducedMotion()),
   );
+  const snowModeRef = useRef<SnowfallMode>(snowMode);
+
+  useEffect(() => {
+    snowModeRef.current = snowMode;
+  }, [snowMode]);
   const [calendarDate, setCalendarDate] = useState<VietnamCalendarDate>(() =>
     getVietnamCalendarDate(),
   );
@@ -164,18 +170,20 @@ export function SeasonalThemeProvider({ children }: SeasonalThemeProviderProps) 
   }, [isChristmasActive]);
 
   const setSnowMode = useCallback((mode: SnowfallMode) => {
+    snowModeRef.current = mode;
     setSnowModeState(mode);
     writeStoredSnowMode(mode);
   }, []);
 
   const cycleSnowMode = useCallback(() => {
-    const currentIndex = SNOW_MODE_CYCLE.indexOf(snowMode);
+    const currentIndex = SNOW_MODE_CYCLE.indexOf(snowModeRef.current);
     const nextIndex =
       currentIndex === -1 ? 0 : (currentIndex + 1) % SNOW_MODE_CYCLE.length;
     const nextMode = SNOW_MODE_CYCLE[nextIndex];
+    snowModeRef.current = nextMode;
     setSnowModeState(nextMode);
     writeStoredSnowMode(nextMode);
-  }, [snowMode]);
+  }, []);
 
   const value = useMemo<SeasonalThemeState>(
     () => ({

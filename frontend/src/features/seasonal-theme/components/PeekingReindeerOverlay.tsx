@@ -14,7 +14,7 @@ export function PeekingReindeerOverlay({
   return (
     <div className="relative mt-6 lg:mt-0">
       <div
-        className="absolute -top-9 right-4 w-16 h-12 z-20 cursor-pointer seasonal-peeking-reindeer"
+        className="absolute -top-9 right-4 w-16 h-12 z-20 seasonal-peeking-reindeer"
         aria-hidden="true"
       >
         <svg

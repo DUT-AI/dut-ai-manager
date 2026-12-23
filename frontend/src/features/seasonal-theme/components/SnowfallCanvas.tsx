@@ -162,6 +162,16 @@ export function SnowfallCanvas({ variant }: SnowfallCanvasProps) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
+        if (p.x > width) {
+          p.x = Math.random() * width;
+        }
+        if (p.y > height) {
+          p.y = Math.random() * height;
+        }
+      }
     };
 
     const tick = (timestamp: number) => {

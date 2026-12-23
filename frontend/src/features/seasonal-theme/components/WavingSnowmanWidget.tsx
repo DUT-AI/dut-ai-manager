@@ -26,6 +26,9 @@ export function WavingSnowmanWidget({ chatOpen }: WavingSnowmanWidgetProps) {
     !chatOpen && wishIndex !== null ? SNOWMAN_WISHES[wishIndex] : null;
 
   const handleClick = () => {
+    if (chatOpen) {
+      return;
+    }
     setIsHopping(true);
     setWishIndex((prev) => {
       if (prev === null) {
@@ -52,9 +55,12 @@ export function WavingSnowmanWidget({ chatOpen }: WavingSnowmanWidgetProps) {
         type="button"
         data-testid="snowman-widget-button"
         aria-label="Mở lời chúc Giáng sinh từ người tuyết"
+        disabled={chatOpen}
         onClick={handleClick}
         onAnimationEnd={() => setIsHopping(false)}
-        className={`w-11 h-13 sm:w-12 sm:h-14 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:scale-105 transition-transform shrink-0 ${
+        className={`w-11 h-13 sm:w-12 sm:h-14 ${
+          chatOpen ? 'cursor-default' : 'cursor-pointer hover:scale-105'
+        } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-transform shrink-0 ${
           isHopping ? 'seasonal-snowman-hop' : ''
         }`}
       >

@@ -10,6 +10,7 @@ const FAIRY_BULBS = Array.from({ length: FAIRY_BULB_COUNT }, (_, index) => {
   const nextX = (index + 1) * step;
   const color = FAIRY_BULB_COLORS[index % FAIRY_BULB_COLORS.length];
   const delay = `${((index * 0.35) % 3).toFixed(2)}s`;
+  const duration = `${(2.6 + (index % 3) * 0.4).toFixed(1)}s`;
 
   return {
     index,
@@ -17,6 +18,7 @@ const FAIRY_BULBS = Array.from({ length: FAIRY_BULB_COUNT }, (_, index) => {
     nextX,
     color,
     delay,
+    duration,
   };
 });
 
@@ -131,17 +133,22 @@ export function ChristmasHeaderDecor() {
             stroke="rgba(148,163,184,0.45)"
             strokeWidth="1.2"
           />
-          {FAIRY_BULBS.map((bulb) => (
-            <g
-              key={bulb.index}
-              className="seasonal-fairy-bulb"
-              style={{ animationDelay: bulb.delay }}
-            >
-              <circle cx={bulb.cx} cy="10.5" r="5.5" fill={bulb.color} opacity="0.22" />
-              <circle cx={bulb.cx} cy="10.5" r="2.6" fill={bulb.color} />
-            </g>
-          ))}
         </svg>
+        {FAIRY_BULBS.map((bulb) => (
+          <span
+            key={bulb.index}
+            aria-hidden="true"
+            className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full seasonal-fairy-bulb"
+            style={{
+              left: `${(bulb.cx / 1000) * 100}%`,
+              top: '52.5%',
+              background: `radial-gradient(circle, ${bulb.color} 0%, ${bulb.color} 38%, ${bulb.color}40 62%, transparent 100%)`,
+              boxShadow: `0 0 6px ${bulb.color}80`,
+              animationDelay: bulb.delay,
+              animationDuration: bulb.duration,
+            }}
+          />
+        ))}
       </div>
     </>
   );

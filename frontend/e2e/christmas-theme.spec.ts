@@ -57,12 +57,23 @@ async function mockDashboardApis(page: Page): Promise<void> {
         }
     });
 
-    // External workspace waffle script is irrelevant to seasonal UI tests.
+    // Stub workspace waffle custom element at 40x40 to mirror production Header width.
     await page.route('https://workspace.dutai.io.vn/**', async (route) => {
         await route.fulfill({
             status: 200,
             contentType: 'application/javascript',
-            body: '',
+            body: `
+if (!customElements.get('dutai-waffle')) {
+  class DutaiWaffleStub extends HTMLElement {
+    constructor() {
+      super();
+      const shadow = this.attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<button class="waffle-btn" type="button" aria-label="Workspace Apps" style="width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;"></button>';
+    }
+  }
+  customElements.define('dutai-waffle', DutaiWaffleStub);
+}
+            `.trim(),
         });
     });
 
@@ -203,11 +214,12 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         await expect(fullCanvas).toHaveCSS('pointer-events', 'none');
         await expect(headerCanvas).toHaveCount(0);
 
-        // Verify full-page snowfall canvas never blocks clicks on dashboard controls.
-        const nextMonthButton = page.locator('aside, .ant-layout-sider').getByText('Tổng quan').first();
-        await expect(nextMonthButton).toBeVisible();
-        await nextMonthButton.click();
-        await expect(page).toHaveURL(/\/dashboard/);
+        // Verify full-page snowfall canvas never blocks clicks on interactive dashboard controls.
+        await expect(page.getByText('Tháng 12/2026').first()).toBeVisible();
+        const prevMonthButton = page.getByRole('button', { name: 'Tháng trước' });
+        await expect(prevMonthButton).toBeVisible();
+        await prevMonthButton.click();
+        await expect(page.getByText('Tháng 11/2026').first()).toBeVisible();
 
         // Click 1: full -> header
         await toggle.click();
@@ -251,6 +263,7 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
             await expect(toggle).toBeVisible();
             await expect(toggle).toHaveAttribute('aria-pressed', 'false');
             await expect(page.locator('canvas')).toHaveCount(0);
+            await expect(page.locator('.seasonal-sleigh-fly')).toBeHidden();
         } finally {
             await context.close();
         }
@@ -299,8 +312,13 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         expect(secondWish.length).toBeGreaterThan(0);
         expect(secondWish).not.toBe(firstWish);
 
-        // Opening the chat popover automatically dismisses the wish bubble.
+        // Opening the chat popover automatically dismisses the wish bubble and disables snowman clicks.
         await page.getByRole('button', { name: 'Mở trợ lý ảo' }).click();
+        await expect(wishBubble).toHaveCount(0);
+        await expect(snowmanButton).toBeDisabled();
+        await snowmanButton.click({ force: true });
+        await page.getByRole('button', { name: 'Đóng cửa sổ trò chuyện' }).click();
+        await expect(snowmanButton).toBeEnabled();
         await expect(wishBubble).toHaveCount(0);
 
         // Verify desktop wreath and winter corner scene on /login.
@@ -316,6 +334,8 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         await setupAuthenticatedDashboard(page, CHRISTMAS_DATES.outOfSeason);
         await page.goto('/dashboard');
 
+        await expect(page).toHaveURL(/\/dashboard\/?$/);
+        await expect(page.getByText('ONLINE')).toBeVisible();
         await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/logo.jpg');
         await expect(page.getByTestId('snow-mode-toggle')).toHaveCount(0);
         await expect(page.getByTestId('winter-cabin-diorama')).toHaveCount(0);
@@ -329,6 +349,8 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         await setupAuthenticatedDashboard(page, CHRISTMAS_DATES.countdown);
         await page.goto('/dashboard/robot');
 
+        await expect(page).toHaveURL(/\/dashboard\/robot/);
+        await expect(page.getByRole('heading', { name: 'HR Robot' })).toBeVisible();
         await expect(page.locator('canvas')).toHaveCount(0);
         await expect(page.getByTestId('snow-mode-toggle')).toHaveCount(0);
         await expect(page.getByTestId('snowman-widget-button')).toHaveCount(0);

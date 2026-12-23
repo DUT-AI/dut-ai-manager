@@ -32,7 +32,7 @@ export function SnowModeToggleButton() {
         aria-pressed={snowMode !== 'off'}
         data-testid="snow-mode-toggle"
         icon={<Snowflake className="w-4 h-4" />}
-        className={`flex items-center justify-center w-10 h-10 rounded-full border transition-all ${SNOW_MODE_BUTTON_STYLES[snowMode]}`}
+        className={`flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full border transition-all ${SNOW_MODE_BUTTON_STYLES[snowMode]}`}
       />
     </Tooltip>
   );
