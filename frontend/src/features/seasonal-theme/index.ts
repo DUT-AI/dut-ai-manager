@@ -24,6 +24,18 @@ export {
   SNOWMAN_WISHES,
 } from './constants/seasonal.constants';
 export {
+  parseSeasonalConfigMode,
+  getVietnamCalendarDate,
+  isInChristmasWindow,
+  resolveChristmasActive,
+  getChristmasCountdown,
+  readEnvSeasonalConfigMode,
+} from './utils/seasonalCalendar';
+export {
+  readStoredSnowMode,
+  writeStoredSnowMode,
+} from './utils/snowPreferenceStorage';
+export {
   ChristmasRobotLogo,
   SnowfallCanvas,
   SnowModeToggleButton,
