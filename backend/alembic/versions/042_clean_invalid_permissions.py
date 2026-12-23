@@ -18,32 +18,34 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # Xóa các đơn xin phép không hợp lệ (thiếu dữ liệu bắt buộc trong payload JSON)
+    # Xóa các đơn xin phép không hợp lệ (thiếu dữ liệu bắt buộc trong payload JSON).
+    # So sánh ``category::text`` để revision chạy được trên database mà enum
+    # ``requestcategory`` không có (hoặc đã bỏ) nhãn ``CHANGE_MEETING``.
     op.execute(
         """
         DELETE FROM permission_requests
         WHERE
             -- Đơn vắng thiếu meeting_id
-            (category = 'ABSENCE' AND (
+            (category::text = 'ABSENCE' AND (
                 payload->>'meeting_id' IS NULL
                 OR payload->>'meeting_id' = 'null'
             ))
             -- Đơn đi trễ thiếu meeting_id hoặc start_time
-            OR (category = 'LATE' AND (
+            OR (category::text = 'LATE' AND (
                 payload->>'meeting_id' IS NULL
                 OR payload->>'meeting_id' = 'null'
                 OR payload->>'start_time' IS NULL
                 OR payload->>'start_time' = 'null'
             ))
             -- Đơn hoãn bài tập thiếu homework_id hoặc start_time
-            OR (category = 'POSTPONE' AND (
+            OR (category::text = 'POSTPONE' AND (
                 payload->>'homework_id' IS NULL
                 OR payload->>'homework_id' = 'null'
                 OR payload->>'start_time' IS NULL
                 OR payload->>'start_time' = 'null'
             ))
             -- Đơn đổi ca thiếu meeting_id hoặc old_meeting_id
-            OR (category = 'CHANGE_MEETING' AND (
+            OR (category::text = 'CHANGE_MEETING' AND (
                 payload->>'meeting_id' IS NULL
                 OR payload->>'meeting_id' = 'null'
                 OR payload->>'old_meeting_id' IS NULL

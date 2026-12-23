@@ -8,18 +8,15 @@ dependencies = [
     "aiohttp>=3.13.3",
     "aioboto3>=13.4.0",
     "alembic>=1.17.2",
-    "apscheduler>=3.11.2",
-    "asyncpg>=0.31.0",
     "bcrypt<4.0.0",
     "fastapi>=0.128.0",
     "gunicorn>=24.1.1",
+    "greenlet>=3.0.0",
     "loguru>=0.7.3",
     "openpyxl>=3.1.5",
     "pandas>=3.0.0",
     "passlib>=1.7.4",
-    "psycopg>=3.3.2",
-    "psycopg-binary>=3.3.2",
-    "psycopg2-binary>=2.9.11",
+    "psycopg[binary]>=3.3.2",
     "pydantic-settings>=2.12.0",
     "pydantic[email]>=2.12.5",
     "pyjwt>=2.10.1",
@@ -27,10 +24,14 @@ dependencies = [
     "python-zalo-bot>=0.1.9",
     "uvicorn[standard]>=0.40.0",
     "dishka>=1.9.1",
-    "sqlmodel>=0.0.38",
     "pywebpush>=2.0.0",
     "redis>=5.0.0",
+    "arq>=0.26.1",
 ]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
 
 [tool.pylint.main]
 extension-pkg-allow-list = ["jwt"]
@@ -44,9 +45,7 @@ dev = [
     "pytest-asyncio>=0.23.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.15.12",
-    "selenium>=4.43.0",
     "ty>=0.0.29",
-    "webdriver-manager>=4.0.2",
 ]
 
 
@@ -64,6 +63,7 @@ select = [
     "B",   # flake8-bugbear
     "UP",  # pyupgrade
     "DTZ", # flake8-datetimez (Enterprise UTC requirement: bans naive datetimes)
+    "ASYNC", # flake8-async (bans blocking calls inside async code)
 ]
 ignore = [
     "B008", # do not perform function calls in argument defaults (common in FastAPI)
@@ -83,6 +83,7 @@ line-ending = "auto"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
+pythonpath = [".", "../worker"]
 markers = [
     "unit: Unit tests (fast, isolated, mocked)",
     "integration: Integration tests (services, webhooks, databases)",

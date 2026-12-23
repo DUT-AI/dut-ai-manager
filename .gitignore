@@ -13,6 +13,12 @@ build/
 .env.prod
 .env.test
 .env.*.local
+.env.dev
+.env.dev.*
+.env.prod
+.env.prod.*
+!.env.*.example
+!.env.template
 checkin-esp32/main/secrets.h
 **/secrets.h
 **/secret.h

@@ -10,6 +10,10 @@ import {
     CarryOutOutlined,
     VideoCameraOutlined,
     BellOutlined,
+    WarningOutlined,
+    TrophyOutlined,
+    CreditCardOutlined,
+    FileTextOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
@@ -31,11 +35,16 @@ const categoryConfig: Record<NotificationCategory, { label: string; color: strin
     HOMEWORK: { label: 'Bài tập', color: 'blue', icon: <BookOutlined /> },
     DUTY: { label: 'Trực nhật', color: 'cyan', icon: <CarryOutOutlined /> },
     MEETING: { label: 'Cuộc họp', color: 'purple', icon: <VideoCameraOutlined /> },
+    VIOLATION: { label: 'Vi phạm', color: 'red', icon: <WarningOutlined /> },
+    BONUS_POINT: { label: 'Điểm cộng', color: 'green', icon: <TrophyOutlined /> },
+    BILLING: { label: 'Hóa đơn', color: 'gold', icon: <CreditCardOutlined /> },
+    PERMISSION_REQUEST: { label: 'Đơn phép', color: 'blue', icon: <FileTextOutlined /> },
     SYSTEM: { label: 'Hệ thống', color: 'default', icon: <BellOutlined /> },
 };
 
 const levelConfig: Record<NotificationLevel, { label: string; color: string }> = {
     INFO: { label: 'Thông tin', color: 'blue' },
+    SUCCESS: { label: 'Thành công', color: 'green' },
     WARNING: { label: 'Cảnh báo', color: 'orange' },
     CRITICAL: { label: 'Khẩn cấp', color: 'red' },
 };

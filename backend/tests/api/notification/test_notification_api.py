@@ -10,42 +10,46 @@ Tests endpoints:
 - 401 Unauthorized for unauthenticated requests
 """
 
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
 import pytest
 
 from app.reminder.domain.entity import (
-    Notification,
     NotificationCategory,
     NotificationLevel,
 )
-from app.reminder.infrastructure.repository import NotificationRepository
+from app.reminder.infrastructure.model import NotificationModel
 
 
 @pytest.fixture
 def test_notification(db_session, mock_current_user):
     """Tạo thông báo mẫu cho user hiện tại và dọn dẹp sau test."""
-    repo = NotificationRepository(session=db_session)
-    notif = Notification(
+    model = NotificationModel(
         user_id=mock_current_user.id,
         title="Nhắc nhở kiểm thử API",
         content="Nội dung kiểm thử API thông báo",
-        category=NotificationCategory.HOMEWORK,
-        level=NotificationLevel.WARNING,
+        category=NotificationCategory.HOMEWORK.value,
+        level=NotificationLevel.WARNING.value,
         action_url="/dashboard/my-homeworks",
         is_read=False,
+        created_at=datetime.now(UTC),
     )
-    saved = repo.add(notif)
+    db_session.add(model)
     db_session.commit()
+    notif_id = model.id
 
-    yield saved
+    yield model
 
-    # Cleanup (Hard delete)
-    repo.hard_delete(saved.id)
-    db_session.commit()
+    existing = db_session.get(NotificationModel, notif_id)
+    if existing is not None:
+        db_session.delete(existing)
+        db_session.commit()
 
 
 def test_get_my_notifications_api(admin_client, test_notification):
     """Kiểm tra API lấy danh sách thông báo của tôi kèm phân trang và lọc."""
-    # 1. Lấy tất cả
     res = admin_client.get("/api/v1/notifications/my?page=1&page_size=10")
     assert res.status_code == 200
     body = res.json()
@@ -55,12 +59,12 @@ def test_get_my_notifications_api(admin_client, test_notification):
     assert "pagination" in body
     assert body["pagination"]["page"] == 1
 
-    # 2. Lọc theo category khớp
     res_cat = admin_client.get("/api/v1/notifications/my?category=HOMEWORK")
     assert res_cat.status_code == 200
-    assert any(item["id"] == test_notification.id for item in res_cat.json()["data"])
+    assert any(
+        item["id"] == test_notification.id for item in res_cat.json()["data"]
+    )
 
-    # 3. Lọc theo category khác -> không chứa
     res_other = admin_client.get("/api/v1/notifications/my?category=DUTY")
     assert res_other.status_code == 200
     assert not any(
@@ -80,7 +84,9 @@ def test_get_unread_count_api(admin_client, test_notification):
 
 def test_mark_as_read_api(admin_client, test_notification):
     """Kiểm tra API đánh dấu 1 thông báo đã đọc."""
-    res = admin_client.patch(f"/api/v1/notifications/{test_notification.id}/read")
+    res = admin_client.patch(
+        f"/api/v1/notifications/{test_notification.id}/read"
+    )
     assert res.status_code == 200
     body = res.json()
     assert body["is_success"] is True

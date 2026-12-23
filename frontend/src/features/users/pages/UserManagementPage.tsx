@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FileExcelOutlined, LockOutlined, PlusOutlined, UserOutlined } from '@ant-design/icons';
 import { Button, Card, Grid, message, Space, Typography } from 'antd';
 import { motion, type Variants } from 'motion/react';
-import { useAuth } from '../../auth/context/AuthContext';
+import { useAuth } from '../../auth/context/authContextState';
 import { useRoles } from '@/features/rbac';
 import { UserPermission } from '../../rbac/types/rbac.types';
 import {
@@ -19,7 +19,7 @@ import {
     UserMobileList,
     UserTable,
 } from '../components';
-import { type UserResponse } from '../types/user.types';
+import { type UserCreate, type UserResponse, type UserUpdate } from '../types/user.types';
 import { useTablePagination } from '@/hooks';
 
 const { Title, Text } = Typography;
@@ -131,10 +131,10 @@ const UserManagementPage = () => {
     const handleCreateOrUpdate = async (values: Record<string, unknown>) => {
         try {
             if (editingUser) {
-                await updateUser.mutateAsync({ id: editingUser.id, data: values as any });
+                await updateUser.mutateAsync({ id: editingUser.id, data: values as unknown as UserUpdate });
                 message.success('User updated successfully');
             } else {
-                await createUser.mutateAsync(values as any);
+                await createUser.mutateAsync(values as unknown as UserCreate);
                 message.success('User created successfully');
             }
             dispatch({ type: 'CLOSE_USER_MODAL' });

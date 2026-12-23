@@ -1,262 +1,133 @@
-"""
-Billing Repository — data access layer.
-"""
+"""Async SQL repository for the ``billing`` invoice aggregate."""
 
-from datetime import date
+from __future__ import annotations
 
-from sqlalchemy import desc, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.billing.application.ports import InvoiceRepositoryPort
 from app.billing.domain.entity import Invoice
 from app.billing.infrastructure.model import InvoiceItemModel, InvoiceModel
-from app.shared.infrastructure.base_repository import BaseRepository
+from app.shared.domain.exceptions import (
+    EntityNotFoundError,
+    ResourceConflictError,
+)
 
 
-class InvoiceRepository(BaseRepository[InvoiceModel, Invoice]):
-    """Concrete repository for Invoices."""
+class AsyncInvoiceRepository(InvoiceRepositoryPort):
+    """Transactional repository bound to a request-scoped ``AsyncSession``."""
 
-    def __init__(self, session: Session):
-        super().__init__(session, InvoiceModel)
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
 
-    def get_by_id(self, invoice_id: int) -> Invoice | None:
-        """Find an invoice by ID with relationships."""
-        statement = (
+    async def add(self, invoice: Invoice) -> Invoice:
+        model = InvoiceModel.from_entity(invoice)
+        self.session.add(model)
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            raise ResourceConflictError(
+                "Mã tham chiếu hoặc mã giao dịch hóa đơn đã tồn tại",
+                details={"reference_code": invoice.reference_code},
+            ) from exc
+        if model.id is not None:
+            invoice.assign_id(model.id)
+            for item in invoice.items:
+                item_model = InvoiceItemModel.from_entity(item)
+                item_model.invoice_id = model.id
+                self.session.add(item_model)
+                await self.session.flush()
+                if item_model.id is not None:
+                    item.id = item_model.id
+        return invoice
+
+    async def update(self, invoice: Invoice) -> Invoice:
+        if invoice.id is None:
+            return await self.add(invoice)
+        stmt = (
             select(InvoiceModel)
-            .where(InvoiceModel.id == invoice_id)
-            .where(InvoiceModel.is_deleted == False)  # noqa: E712
-            .options(
-                joinedload(InvoiceModel.items),
-                joinedload(InvoiceModel.user_rel),
-                joinedload(InvoiceModel.team_rel),
+            .where(InvoiceModel.id == invoice.id)
+            .options(selectinload(InvoiceModel.items))
+        )
+        model = (await self.session.scalars(stmt)).first()
+        if model is None:
+            raise EntityNotFoundError(
+                "Hóa đơn không tồn tại", details={"invoice_id": invoice.id}
+            )
+        model.fund_code = invoice.fund_code
+        model.team_id = invoice.team_id
+        model.amount = invoice.amount
+        model.status = invoice.status.value
+        model.description = invoice.description
+        model.reference_code = invoice.reference_code
+        model.payment_method = invoice.payment_method
+        model.transaction_id = invoice.transaction_id
+        model.billing_period = invoice.billing_period
+        model.updated_at = invoice.updated_at
+        model.created_by = invoice.created_by
+        model.updated_by = invoice.updated_by
+        model.is_deleted = invoice.is_deleted
+        await self.session.execute(
+            delete(InvoiceItemModel).where(
+                InvoiceItemModel.invoice_id == invoice.id
             )
         )
-        result = self.session.scalars(statement).unique().first()
-        return result.to_entity() if result else None
+        for item in invoice.items:
+            item_model = InvoiceItemModel.from_entity(item)
+            item_model.invoice_id = invoice.id
+            self.session.add(item_model)
+            await self.session.flush()
+            if item_model.id is not None:
+                item.id = item_model.id
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            raise ResourceConflictError(
+                "Mã tham chiếu hoặc mã giao dịch hóa đơn đã tồn tại",
+                details={"reference_code": invoice.reference_code},
+            ) from exc
+        return invoice
 
-    def get_by_reference_code(self, reference_code: str) -> Invoice | None:
-        """Find an invoice by its unique reference code."""
-        statement = (
+    async def get_by_id(self, invoice_id: int) -> Invoice | None:
+        stmt = (
             select(InvoiceModel)
-            .where(InvoiceModel.reference_code == reference_code)
-            .options(
-                joinedload(InvoiceModel.items),
-                joinedload(InvoiceModel.user_rel),
-                joinedload(InvoiceModel.team_rel),
-            )
+            .where(InvoiceModel.id == invoice_id, InvoiceModel.is_deleted.is_(False))
+            .options(selectinload(InvoiceModel.items))
         )
-        result = self.session.scalars(statement).unique().first()
-        return result.to_entity() if result else None
+        model = (await self.session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
 
-    def get_by_user_id(self, user_id: int) -> list[Invoice]:
-        """Get all invoices for a specific user."""
-        statement = (
+    async def get_by_reference_code_for_update(
+        self, reference_code: str
+    ) -> Invoice | None:
+        stmt = (
             select(InvoiceModel)
-            .where(InvoiceModel.user_id == user_id)
-            .where(InvoiceModel.is_deleted == False)  # noqa: E712
-            .options(
-                joinedload(InvoiceModel.items),
-                joinedload(InvoiceModel.user_rel),
-                joinedload(InvoiceModel.team_rel),
+            .where(
+                InvoiceModel.reference_code == reference_code,
+                InvoiceModel.is_deleted.is_(False),
             )
-            .order_by(desc(InvoiceModel.created_at))
+            .with_for_update(of=InvoiceModel)
+            .options(selectinload(InvoiceModel.items))
         )
-        return [m.to_entity() for m in self.session.scalars(statement).unique().all()]
+        model = (await self.session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
 
-    def get_all_active(
-        self,
-        user_id: int | None = None,
-        status: str | None = None,
-        billing_period: date | None = None,
-        team_id: int | None = None,
-        fund_code: str | None = None,
-        skip: int = 0,
-        limit: int = 100,
-    ) -> list[Invoice]:
-        """Get all active invoices with items, user, team and optional filters."""
-        statement = (
-            select(InvoiceModel).where(InvoiceModel.is_deleted == False)  # noqa: E712
+    async def exists_by_transaction_id(self, transaction_id: str) -> bool:
+        stmt = select(InvoiceModel.id).where(
+            InvoiceModel.transaction_id == transaction_id
         )
+        stmt = stmt.limit(1)
+        return (await self.session.scalar(stmt)) is not None
 
-        if user_id is not None:
-            statement = statement.where(InvoiceModel.user_id == user_id)
-        if fund_code is not None:
-            statement = statement.where(InvoiceModel.fund_code == fund_code)
-        if team_id is not None:
-            statement = statement.where(InvoiceModel.team_id == team_id)
-        if status is not None:
-            statement = statement.where(InvoiceModel.status == status)
-        if billing_period is not None:
-            statement = statement.where(InvoiceModel.billing_period == billing_period)
+    async def delete(self, invoice_id: int) -> bool:
+        model = await self.session.get(InvoiceModel, invoice_id)
+        if model is None or model.is_deleted:
+            return False
+        model.is_deleted = True
+        await self.session.flush()
+        return True
 
-        statement = (
-            statement.options(
-                joinedload(InvoiceModel.items),
-                joinedload(InvoiceModel.user_rel),
-                joinedload(InvoiceModel.team_rel),
-            )
-            .order_by(desc(InvoiceModel.created_at))
-            .offset(skip)
-            .limit(limit)
-        )
-        return [m.to_entity() for m in self.session.scalars(statement).unique().all()]
 
-    def get_paged_active(
-        self,
-        user_id: int | None = None,
-        status: str | None = None,
-        billing_period: date | None = None,
-        team_id: int | None = None,
-        fund_code: str | None = None,
-        search: str | None = None,
-        page: int = 1,
-        page_size: int = 20,
-    ) -> tuple[list[Invoice], int]:
-        from sqlalchemy import func
-
-        count_stmt = select(func.count(InvoiceModel.id)).where(
-            InvoiceModel.is_deleted.is_(False)
-        )
-        if user_id is not None:
-            count_stmt = count_stmt.where(InvoiceModel.user_id == user_id)
-        if fund_code is not None:
-            count_stmt = count_stmt.where(InvoiceModel.fund_code == fund_code)
-        if team_id is not None:
-            count_stmt = count_stmt.where(InvoiceModel.team_id == team_id)
-        if status is not None:
-            count_stmt = count_stmt.where(InvoiceModel.status == status)
-        if billing_period is not None:
-            count_stmt = count_stmt.where(InvoiceModel.billing_period == billing_period)
-        if search:
-            count_stmt = count_stmt.where(
-                InvoiceModel.reference_code.ilike(f"%{search.strip()}%")
-            )
-        total = self.session.scalar(count_stmt) or 0
-
-        statement = select(InvoiceModel).where(InvoiceModel.is_deleted.is_(False))
-        if user_id is not None:
-            statement = statement.where(InvoiceModel.user_id == user_id)
-        if fund_code is not None:
-            statement = statement.where(InvoiceModel.fund_code == fund_code)
-        if team_id is not None:
-            statement = statement.where(InvoiceModel.team_id == team_id)
-        if status is not None:
-            statement = statement.where(InvoiceModel.status == status)
-        if billing_period is not None:
-            statement = statement.where(InvoiceModel.billing_period == billing_period)
-        if search:
-            statement = statement.where(
-                InvoiceModel.reference_code.ilike(f"%{search.strip()}%")
-            )
-
-        offset = (page - 1) * page_size
-        statement = (
-            statement.options(
-                joinedload(InvoiceModel.items),
-                joinedload(InvoiceModel.user_rel),
-                joinedload(InvoiceModel.team_rel),
-            )
-            .order_by(desc(InvoiceModel.created_at))
-            .offset(offset)
-            .limit(page_size)
-        )
-        return [
-            m.to_entity() for m in self.session.scalars(statement).unique().all()
-        ], total
-
-    def get_matrix_report(
-        self,
-        start_date: date,
-        end_date: date,
-        user_ids: list[int] | None = None,
-    ) -> list[Invoice]:
-        """Get invoices for report filtering by billing period date and users."""
-        statement = (
-            select(InvoiceModel)
-            .where(InvoiceModel.is_deleted == False)  # noqa: E712
-            .where(InvoiceModel.billing_period >= start_date)
-            .where(InvoiceModel.billing_period <= end_date)
-            .options(joinedload(InvoiceModel.items))
-        )
-        if user_ids:
-            statement = statement.where(InvoiceModel.user_id.in_(user_ids))
-
-        statement = statement.order_by(
-            InvoiceModel.user_id, InvoiceModel.billing_period
-        )
-        return [m.to_entity() for m in self.session.scalars(statement).unique().all()]
-
-    def get_summary(
-        self,
-        billing_period: date | None = None,
-        team_id: int | None = None,
-        fund_code: str | None = None,
-        user_id: int | None = None,
-    ) -> dict[str, int]:
-        """Calculate total, paid, and unpaid fund amounts across all matching invoices."""
-        from sqlalchemy import func
-
-        stmt = select(
-            InvoiceModel.status,
-            func.coalesce(func.sum(InvoiceModel.amount), 0),
-        ).where(InvoiceModel.is_deleted.is_(False))
-
-        if billing_period is not None:
-            stmt = stmt.where(InvoiceModel.billing_period == billing_period)
-        if fund_code is not None:
-            stmt = stmt.where(InvoiceModel.fund_code == fund_code)
-        if team_id is not None:
-            stmt = stmt.where(InvoiceModel.team_id == team_id)
-        if user_id is not None:
-            stmt = stmt.where(InvoiceModel.user_id == user_id)
-
-        stmt = stmt.group_by(InvoiceModel.status)
-        results = self.session.execute(stmt).all()
-
-        summary = {"total_amount": 0, "paid_amount": 0, "unpaid_amount": 0}
-        for status_val, total_amt in results:
-            amt = int(total_amt)
-            if status_val == "PAID":
-                summary["paid_amount"] += amt
-            elif status_val == "PENDING":
-                summary["unpaid_amount"] += amt
-            summary["total_amount"] += amt
-
-        return summary
-
-    def save_invoice(self, invoice: Invoice) -> Invoice:
-        """
-        Save invoice and its items.
-        """
-        if invoice.id:
-            # Update existing
-            db_model = self.session.get(InvoiceModel, invoice.id)
-            if not db_model:
-                raise ValueError(f"Invoice {invoice.id} not found")
-
-            # Update fields
-            db_model.status = invoice.status
-            db_model.transaction_id = invoice.transaction_id
-            db_model.description = invoice.description
-            db_model.amount = invoice.amount
-            db_model.billing_period = invoice.billing_period
-
-            # Replace items
-            db_model.items = [
-                InvoiceItemModel.from_entity(item) for item in invoice.items
-            ]
-
-            self.session.add(db_model)
-            self.session.flush()
-            self.session.refresh(db_model)
-            return db_model.to_entity()
-        else:
-            # Create new
-            db_model = InvoiceModel.from_entity(invoice)
-            db_model.items = [
-                InvoiceItemModel.from_entity(item) for item in invoice.items
-            ]
-
-            self.session.add(db_model)
-            self.session.flush()
-            self.session.refresh(db_model)
-            return db_model.to_entity()
+__all__ = ["AsyncInvoiceRepository"]

@@ -79,7 +79,7 @@ const AppContent = () => {
             <Route
               path="/login"
               element={
-                isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage onLoginSuccess={() => { }} />
+                isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
               }
             />
             <Route
@@ -102,11 +102,6 @@ const AppContent = () => {
 };
 
 function App() {
-  const basename =
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/manage')
-      ? '/manage'
-      : '/';
-
   return (
     <QueryClientProvider client={queryClient}>
       <ConfigProvider
@@ -118,7 +113,7 @@ function App() {
           },
         }}
       >
-        <BrowserRouter basename={basename}>
+        <BrowserRouter>
           <AuthProvider>
             <CapacityProvider>
               <SeasonalThemeProvider>

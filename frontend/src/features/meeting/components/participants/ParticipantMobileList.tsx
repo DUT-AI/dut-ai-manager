@@ -17,6 +17,7 @@ import type {
 } from '../../types/meeting.types';
 import { ParticipantRole } from '../../types/meeting.types';
 import { ParticipantStatusTag } from '../ParticipantStatusTag';
+import { CheckInMethodBadge } from '../CheckInMethodBadge';
 import { ParticipantActionButtons } from '../ParticipantActionButtons';
 
 const { Text } = Typography;
@@ -27,7 +28,9 @@ interface Props {
   trainees?: ParticipantResponse[];
   participants?: ParticipantResponse[];
   currentUserId?: number;
-  isTrainer: boolean;
+  canManage: boolean;
+  isAssignedTrainer: boolean;
+  canViewEvaluationSummary: boolean;
   isEnded: boolean;
   traineeEvalsByReviewerId: Map<number, EvaluationResponse>;
   onEditStatus: (participant: ParticipantResponse) => void;
@@ -42,8 +45,9 @@ export const ParticipantMobileList: React.FC<Props> = ({
   trainees,
   participants,
   currentUserId,
-  isTrainer,
-  isEnded,
+  canManage,
+  isAssignedTrainer,
+  canViewEvaluationSummary,
   traineeEvalsByReviewerId,
   onEditStatus,
   onOpenOverallEvaluation,
@@ -102,64 +106,74 @@ export const ParticipantMobileList: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="shrink-0 text-right">
-            <ParticipantStatusTag status={record.status} />
+          <div className="shrink-0 text-right flex flex-col items-end gap-1">
+            <ParticipantStatusTag
+              attendanceStatus={record.attendance_status}
+              punctualityStatus={record.punctuality_status}
+              isManualOverride={record.is_manual_override}
+              expectedArrivalTime={record.excused_late_until}
+            />
+            <CheckInMethodBadge method={record.check_in_method} />
           </div>
         </div>
 
         {/* Middle Section: Evaluation Scores & Card Image */}
-        <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between text-xs gap-2">
-          {meeting.enable_evaluation ? (
-            <div className="flex items-center gap-2 flex-wrap">
-              {!isTrainerItem && (
-                traineeEval ? (
-                  <Tag
-                    color={traineeEval.is_anonymous ? 'purple' : 'cyan'}
-                    className={`m-0 text-[11px] py-0 px-1.5 rounded flex items-center gap-1 ${
-                      onViewEvaluation ? 'cursor-pointer active:opacity-75' : ''
-                    }`}
-                    onClick={() => onViewEvaluation && onViewEvaluation(traineeEval)}
-                  >
-                    <CheckCircleOutlined />{' '}
-                    {traineeEval.is_anonymous ? 'Đã gửi (Ẩn danh)' : 'Đã đánh giá'}
-                    {record.user_id === currentUserId || isTrainer
-                      ? ` (⭐ ${traineeEval.average_score.toFixed(1)})`
-                      : ''}
-                  </Tag>
-                ) : (
-                  <Tag color="default" className="m-0 text-[11px] py-0 px-1.5 rounded text-gray-400">
-                    Chưa đánh giá
-                  </Tag>
-                )
-              )}
-            </div>
-          ) : (
-            <div />
-          )}
+        {((meeting.enable_evaluation && canViewEvaluationSummary && !isTrainerItem) || record.link_image) && (
+          <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between text-xs gap-2">
+            {meeting.enable_evaluation && canViewEvaluationSummary ? (
+              <div className="flex items-center gap-2 flex-wrap">
+                {!isTrainerItem && (
+                  traineeEval ? (
+                    <Tag
+                      color={traineeEval.is_anonymous ? 'purple' : 'cyan'}
+                      className={`m-0 text-[11px] py-0 px-1.5 rounded flex items-center gap-1 ${
+                        onViewEvaluation ? 'cursor-pointer active:opacity-75' : ''
+                      }`}
+                      onClick={() => onViewEvaluation && onViewEvaluation(traineeEval)}
+                    >
+                      <CheckCircleOutlined />{' '}
+                      {traineeEval.is_anonymous ? 'Đã gửi (Ẩn danh)' : 'Đã đánh giá'}
+                      {record.user_id === currentUserId || canViewEvaluationSummary
+                        ? ` (⭐ ${traineeEval.average_score.toFixed(1)})`
+                        : ''}
+                    </Tag>
+                  ) : (
+                    <Tag color="default" className="m-0 text-[11px] py-0 px-1.5 rounded text-gray-400">
+                      Chưa đánh giá
+                    </Tag>
+                  )
+                )}
+              </div>
+            ) : (
+              <div />
+            )}
 
-          {record.link_image && (
-            <div className="shrink-0 flex items-center gap-1">
-              <Image
-                src={record.link_image}
-                alt="Checkin"
-                width={28}
-                height={28}
-                className="rounded-md object-cover border border-gray-100"
-                preview={{ mask: <span className="text-[9px]">Xem</span> }}
-              />
-            </div>
-          )}
-        </div>
+            {record.link_image && (
+              <div className="shrink-0 flex items-center gap-1">
+                <Image
+                  src={record.link_image}
+                  alt="Checkin"
+                  width={28}
+                  height={28}
+                  className="rounded-md object-cover border border-gray-100"
+                  preview={{ mask: <span className="text-[9px]">Xem</span> }}
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Footer: Actions */}
-        <div className="mt-2.5 pt-2 border-t border-gray-100 flex justify-end">
-          <ParticipantActionButtons
-            meetingId={meeting.id}
-            record={record}
-            isTrainer={isTrainer}
-            onEditStatus={onEditStatus}
-          />
-        </div>
+        {canManage && (
+          <div className="mt-2.5 pt-2 border-t border-gray-100 flex justify-end">
+            <ParticipantActionButtons
+              meetingId={meeting.id}
+              record={record}
+              canManage={canManage}
+              onEditStatus={onEditStatus}
+            />
+          </div>
+        )}
       </Card>
     );
   };
@@ -192,7 +206,7 @@ export const ParticipantMobileList: React.FC<Props> = ({
               Học viên ({actualTrainees.length})
             </span>
           </div>
-          {meeting.enable_evaluation && isTrainer && onOpenOverallEvaluation && (
+          {meeting.enable_evaluation && isAssignedTrainer && onOpenOverallEvaluation && (
             <Button
               type="primary"
               size="small"

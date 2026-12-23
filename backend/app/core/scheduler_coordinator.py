@@ -1,5 +1,6 @@
 import asyncio
-from typing import TYPE_CHECKING
+from collections.abc import Awaitable
+from typing import TYPE_CHECKING, cast
 
 from loguru import logger
 from redis.asyncio import Redis
@@ -33,7 +34,7 @@ end
 
 
 class RedisSchedulerCoordinator:
-    """Coordinates APScheduler execution across multiple worker processes using Redis Leader Election."""
+    """Coordinates cron leader election across multiple worker processes using a Redis leader lock."""
 
     def __init__(
         self,
@@ -101,11 +102,14 @@ class RedisSchedulerCoordinator:
             return False
 
         try:
-            result = await self.redis_client.eval(
-                RELEASE_LOCK_LUA_SCRIPT,
-                1,
-                self.lock_key,
-                self.worker_id,
+            result = await cast(
+                Awaitable[str],
+                self.redis_client.eval(
+                    RELEASE_LOCK_LUA_SCRIPT,
+                    1,
+                    self.lock_key,
+                    self.worker_id,
+                ),
             )
             self.state.role = LeaderRole.STANDBY
             if result == 1:
@@ -124,12 +128,15 @@ class RedisSchedulerCoordinator:
     async def _renew_leadership(self) -> bool:
         """Renew lock TTL using Lua script."""
         try:
-            result = await self.redis_client.eval(
-                RENEW_LOCK_LUA_SCRIPT,
-                1,
-                self.lock_key,
-                self.worker_id,
-                self.lock_ttl,
+            result = await cast(
+                Awaitable[str],
+                self.redis_client.eval(
+                    RENEW_LOCK_LUA_SCRIPT,
+                    1,
+                    self.lock_key,
+                    self.worker_id,
+                    str(self.lock_ttl),
+                ),
             )
             return result == 1
         except Exception as e:
@@ -137,6 +144,10 @@ class RedisSchedulerCoordinator:
                 f"⚠️ [SchedulerCoordinator] Error renewing Redis lock TTL: {e}"
             )
             return False
+
+    async def renew_leadership(self) -> bool:
+        """Public heartbeat hook used by :class:`WorkerCronCoordinator`."""
+        return await self._renew_leadership()
 
     async def _heartbeat_loop(self) -> None:
         """Background task for leader: renew lock TTL every heartbeat_interval seconds."""
@@ -154,9 +165,6 @@ class RedisSchedulerCoordinator:
                     logger.warning(
                         f"⚠️ [SchedulerCoordinator] Leader {self.worker_id} lost lock ownership! Demoting to STANDBY..."
                     )
-                    from app.core.scheduler import shutdown_scheduler
-
-                    await shutdown_scheduler()
                     self.state.role = LeaderRole.STANDBY
                     # Switch to standby polling
                     if self.state.is_running:
@@ -185,11 +193,8 @@ class RedisSchedulerCoordinator:
                 acquired = await self.acquire_leadership()
                 if acquired:
                     logger.info(
-                        f"👑 [SchedulerCoordinator] Worker {self.worker_id} successfully promoted to LEADER! Starting scheduler..."
+                        f"👑 [SchedulerCoordinator] Worker {self.worker_id} successfully promoted to LEADER! Cron jobs will now run on this worker."
                     )
-                    from app.core.scheduler import start_scheduler
-
-                    await start_scheduler(self.dishka_container)
                     self.state.heartbeat_task = asyncio.create_task(
                         self._heartbeat_loop()
                     )
@@ -207,15 +212,15 @@ class RedisSchedulerCoordinator:
         acquired = await self.acquire_leadership()
 
         if acquired:
-            from app.core.scheduler import start_scheduler
-
-            await start_scheduler(self.dishka_container)
+            logger.info(
+                "👑 [SchedulerCoordinator] Cron leader lock acquired; this worker will run cron jobs."
+            )
             self.state.heartbeat_task = asyncio.create_task(self._heartbeat_loop())
         else:
             self.state.standby_task = asyncio.create_task(self._standby_poll_loop())
 
     async def stop(self) -> None:
-        """Stop coordinator, cancel tasks, shut down scheduler, and release lock."""
+        """Stop coordinator, cancel background tasks, and release cron leadership."""
         logger.info(f"🛑 [SchedulerCoordinator] Stopping worker {self.worker_id}...")
         self.state.is_running = False
 
@@ -225,7 +230,7 @@ class RedisSchedulerCoordinator:
             self.state.standby_task.cancel()
 
         if self.is_leader:
-            from app.core.scheduler import shutdown_scheduler
-
-            await shutdown_scheduler()
+            logger.info(
+                f"🔓 [SchedulerCoordinator] Worker {self.worker_id} is releasing cron leadership..."
+            )
             await self.release_leadership()

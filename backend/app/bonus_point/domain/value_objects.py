@@ -1,18 +1,22 @@
+"""Pure value objects for the ``bonus_point`` ledger."""
+
 from enum import StrEnum
 
 
-class BonusPointType(StrEnum):
-    """Phân loại điểm cộng trong hệ thống (2 loại: CLUB_ACTIVITY và OTHER)."""
+class BonusEntryType(StrEnum):
+    """Immutable ledger entry kinds."""
 
-    CLUB_ACTIVITY = "CLUB_ACTIVITY"  # Điểm hoạt động tại CLB / Lab
-    OTHER = "OTHER"  # Điểm cộng khác (sinh hoạt, khen thưởng,...)
+    AWARD = "AWARD"
+    REVERSAL = "REVERSAL"
 
 
-def infer_bonus_point_type(reason: str | None) -> BonusPointType:
-    """Tự động suy luận loại điểm cộng từ chuỗi lý do (reason)."""
-    if not reason:
-        return BonusPointType.OTHER
-    r = reason.strip().lower()
-    if "hoạt động tại clb" in r or "clb" in r or "lab" in r or "rèn luyện" in r:
-        return BonusPointType.CLUB_ACTIVITY
-    return BonusPointType.OTHER
+class BonusSourceType(StrEnum):
+    """Origin of a bonus ledger entry."""
+
+    MANUAL = "MANUAL"
+    ACTIVITY_CALCULATION = "ACTIVITY_CALCULATION"
+    ADMIN_REVERSAL = "ADMIN_REVERSAL"
+    LEGACY_IMPORT = "LEGACY_IMPORT"
+
+
+__all__ = ["BonusEntryType", "BonusSourceType"]

@@ -1,38 +1,53 @@
-from datetime import datetime
+"""Frozen command DTOs and ledger DTO mapper for ``bonus_point``."""
 
-from pydantic import BaseModel
+from __future__ import annotations
 
-from app.bonus_point.domain.value_objects import BonusPointType
-from app.shared.domain.value_objects import UserRef
+from pydantic import BaseModel, ConfigDict, Field
 
-
-class BonusPointBase(BaseModel):
-    points: int
-    reason: str
-    date: datetime
-    type: BonusPointType | None = None
+from app.bonus_point.contracts import BonusLedgerEntryDto
+from app.bonus_point.domain.entity import BonusLedgerEntry
+from app.shared.domain.datetime_types import UtcDateTime
+from app.shared.domain.exceptions import ValidationDomainError
 
 
-class BonusPointCreate(BonusPointBase):
-    user_ids: list[int]
+class _FrozenDto(BaseModel):
+    model_config = ConfigDict(frozen=True)
 
 
-class BonusPointUpdate(BaseModel):
-    points: int | None = None
-    reason: str | None = None
-    date: datetime | None = None
-    type: BonusPointType | None = None
+class BonusAwardCreate(_FrozenDto):
+    user_ids: list[int] = Field(min_length=1)
+    points: int = Field(gt=0)
+    activity_type: str = Field(min_length=1, max_length=50)
+    reason: str = Field(min_length=1, max_length=500)
+    occurred_at: UtcDateTime
 
 
-class BonusPointResponse(BonusPointBase):
-    id: int
-    user_id: int
-    type: BonusPointType = BonusPointType.OTHER
-    owner: UserRef | None = None
-    creator: UserRef | None = None
-    updater: UserRef | None = None
-    created_at: datetime
-    updated_at: datetime
+class BonusReverseRequest(_FrozenDto):
+    reason: str = Field(min_length=1, max_length=500)
 
-    class Config:
-        from_attributes = True
+
+class CalculateActivityRequest(_FrozenDto):
+    since: UtcDateTime | None = None
+
+
+def to_bonus_dto(entity: BonusLedgerEntry) -> BonusLedgerEntryDto:
+    if entity.id is None:
+        raise ValidationDomainError("Bút toán điểm thưởng phải có ID trước khi trả DTO")
+    return BonusLedgerEntryDto(
+        id=entity.id,
+        user_id=entity.user_id,
+        entry_type=entity.entry_type.value,
+        points=entity.points,
+        activity_type=entity.activity_type,
+        reference_entry_id=entity.reference_entry_id,
+        reason=entity.reason,
+        occurred_at=entity.occurred_at,
+    )
+
+
+__all__ = [
+    "BonusAwardCreate",
+    "BonusReverseRequest",
+    "CalculateActivityRequest",
+    "to_bonus_dto",
+]

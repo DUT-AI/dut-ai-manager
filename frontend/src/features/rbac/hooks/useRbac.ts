@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { rbacService } from '@/features/rbac/services/rbac.service';
-import type { RoleCreate, RoleUpdate, PermissionCreate, PermissionUpdate } from '@/features/rbac/types/rbac.types';
+import type { RoleCreate, RoleUpdate } from '@/features/rbac/types/rbac.types';
 
 // Query Keys
 const rbacKeys = {
@@ -63,8 +63,9 @@ export const useUpdateRole = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: RoleUpdate }) =>
       rbacService.updateRole(id, data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.roles });
+      queryClient.invalidateQueries({ queryKey: rbacKeys.role(variables.id) });
     },
   });
 };
@@ -80,61 +81,13 @@ export const useDeleteRole = () => {
   });
 };
 
-// Permission Mutations
-export const useCreatePermission = () => {
+// Role-Permission assignment (atomic bulk replace)
+export const useSetRolePermissions = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: PermissionCreate) => rbacService.createPermission(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions });
-    },
-  });
-};
-
-export const useUpdatePermission = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: PermissionUpdate }) =>
-      rbacService.updatePermission(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions });
-    },
-  });
-};
-
-export const useDeletePermission = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (id: number) => rbacService.deletePermission(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.permissions });
-    },
-  });
-};
-
-// Role-Permission Linking
-export const useAddPermissionToRole = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ roleId, permId }: { roleId: number; permId: number }) =>
-      rbacService.addPermissionToRole(roleId, permId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: rbacKeys.roles });
-      queryClient.invalidateQueries({ queryKey: rbacKeys.role(variables.roleId) });
-    },
-  });
-};
-
-export const useRemovePermissionFromRole = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ roleId, permId }: { roleId: number; permId: number }) =>
-      rbacService.removePermissionFromRole(roleId, permId),
+    mutationFn: ({ roleId, permissionIds }: { roleId: number; permissionIds: number[] }) =>
+      rbacService.setRolePermissions(roleId, permissionIds),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: rbacKeys.roles });
       queryClient.invalidateQueries({ queryKey: rbacKeys.role(variables.roleId) });

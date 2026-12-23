@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Checkbox, Grid, List, message, Modal, Spin, Transfer, Typography } from 'antd';
-import type { TransferProps } from 'antd';
-import {
-    useAddPermissionToRole,
-    usePermissions,
-    useRemovePermissionFromRole,
-    useRole,
-} from '../hooks/useRbac';
+import { useMemo, useState } from 'react';
+import { Alert, Button, Checkbox, Divider, Grid, message, Modal, Spin, Tag, Typography } from 'antd';
+import { SaveOutlined } from '@ant-design/icons';
+import { usePermissions, useRole, useSetRolePermissions } from '../hooks/useRbac';
+import type { PermissionResponse } from '../types/rbac.types';
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
 
 interface RolePermissionModalProps {
     open: boolean;
     roleId: number | null;
     roleName?: string;
     onClose: () => void;
+}
+
+interface PermissionGroup {
+    resource: string;
+    permissions: PermissionResponse[];
 }
 
 export const RolePermissionModal = ({
@@ -28,81 +29,102 @@ export const RolePermissionModal = ({
     // Lazy load role with permissions only when modal is open
     const { data: roleDetail, isLoading: roleLoading } = useRole(roleId, open);
     const { data: permissions = [], isLoading: permsLoading } = usePermissions(open);
+    const setRolePermissions = useSetRolePermissions();
 
-    const addPermissionToRole = useAddPermissionToRole();
-    const removePermissionFromRole = useRemovePermissionFromRole();
+    // Draft keyed by role so reopening the modal always reflects server state.
+    const [draft, setDraft] = useState<{ roleId: number; ids: number[] } | null>(null);
 
-    const [targetKeys, setTargetKeys] = useState<string[]>([]);
-    const [actionLoading, setActionLoading] = useState(false);
+    const serverSelectedIds = useMemo(
+        () => (roleDetail?.permissions ?? []).map((p) => p.id),
+        [roleDetail]
+    );
+    const selectedIds =
+        draft && draft.roleId === roleId ? draft.ids : serverSelectedIds;
+    const setSelectedIds = (ids: number[]) => {
+        if (roleId === null) return;
+        setDraft({ roleId, ids });
+    };
 
-    useEffect(() => {
-        if (open && roleDetail?.permissions) {
-            setTargetKeys(roleDetail.permissions.map((p) => p.id.toString()));
-        } else if (!open) {
-            setTargetKeys([]);
+    const groups = useMemo<PermissionGroup[]>(() => {
+        const byResource = new Map<string, PermissionResponse[]>();
+        for (const permission of permissions) {
+            const bucket = byResource.get(permission.resource) ?? [];
+            bucket.push(permission);
+            byResource.set(permission.resource, bucket);
         }
-    }, [open, roleDetail]);
+        return Array.from(byResource.entries())
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([resource, items]) => ({
+                resource,
+                permissions: [...items].sort((a, b) => a.action.localeCompare(b.action)),
+            }));
+    }, [permissions]);
 
-    const handlePermTransfer: TransferProps['onChange'] = async (
-        nextTargetKeys,
-        direction,
-        moveKeys
+    const handleClose = () => {
+        setDraft(null);
+        onClose();
+    };
+
+    const toggleGroup = (group: PermissionGroup, checked: boolean) => {
+        const groupIds = group.permissions.map((p) => p.id);
+        setSelectedIds(
+            checked
+                ? Array.from(new Set([...selectedIds, ...groupIds]))
+                : selectedIds.filter((id) => !groupIds.includes(id))
+        );
+    };
+
+    // Checkbox.Group only reports the IDs of its own resource group, so the
+    // selections of every other group must be merged back in explicitly.
+    const applyGroupValues = (
+        group: PermissionGroup,
+        values: Array<string | number | boolean>
     ) => {
-        if (!roleId) return;
+        const groupIds = new Set(group.permissions.map((p) => p.id));
+        const otherGroupSelections = selectedIds.filter((id) => !groupIds.has(id));
+        const nextGroupSelections = values.map(Number);
+        setSelectedIds([...otherGroupSelections, ...nextGroupSelections]);
+    };
 
+    const handleSave = async () => {
+        if (!roleId) return;
         try {
-            setActionLoading(true);
-            for (const key of moveKeys) {
-                const permId = parseInt(key as string);
-                if (direction === 'right') {
-                    await addPermissionToRole.mutateAsync({ roleId, permId });
-                } else {
-                    await removePermissionFromRole.mutateAsync({ roleId, permId });
-                }
-            }
-            message.success('Permissions updated successfully');
-            setTargetKeys(nextTargetKeys as string[]);
+            await setRolePermissions.mutateAsync({ roleId, permissionIds: selectedIds });
+            message.success('Cập nhật quyền hạn thành công');
+            handleClose();
         } catch (error: unknown) {
             const err = error as { response?: { data?: { message?: string } } };
-            message.error(err?.response?.data?.message || 'Failed to update permissions');
-        } finally {
-            setActionLoading(false);
+            message.error(err?.response?.data?.message || 'Không thể cập nhật quyền hạn');
         }
     };
 
-    const handleMobilePermToggle = async (permId: number, checked: boolean) => {
-        if (!roleId) return;
-        try {
-            setActionLoading(true);
-            if (checked) {
-                await addPermissionToRole.mutateAsync({ roleId, permId });
-            } else {
-                await removePermissionFromRole.mutateAsync({ roleId, permId });
-            }
-            const newKeys = checked
-                ? [...targetKeys, permId.toString()]
-                : targetKeys.filter((k) => k !== permId.toString());
-            setTargetKeys(newKeys);
-            message.success('Permission updated successfully');
-        } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string } } };
-            message.error(err?.response?.data?.message || 'Failed to update permission');
-        } finally {
-            setActionLoading(false);
-        }
-    };
-
-    const isOverallLoading = roleLoading || permsLoading || actionLoading;
+    const isSuperuser = roleDetail?.is_superuser === true;
+    const isLoading = roleLoading || permsLoading;
+    const isSaving = setRolePermissions.isPending;
 
     return (
         <Modal
-            title={`Permissions: ${(roleName || roleDetail?.name || '').toUpperCase()}`}
+            title={`Quyền hạn: ${(roleName || roleDetail?.name || '').toUpperCase()}`}
             open={open}
-            onCancel={onClose}
-            width={screens.md ? 700 : '95%'}
-            footer={null}
+            onCancel={handleClose}
+            width={screens.md ? 760 : '95%'}
             centered
             destroyOnHidden
+            footer={[
+                <Button key="cancel" onClick={handleClose} disabled={isSaving}>
+                    Hủy
+                </Button>,
+                <Button
+                    key="save"
+                    type="primary"
+                    icon={<SaveOutlined />}
+                    loading={isSaving}
+                    disabled={isSuperuser || isLoading}
+                    onClick={handleSave}
+                >
+                    Lưu thay đổi
+                </Button>,
+            ]}
             styles={{
                 body: {
                     maxHeight: '70vh',
@@ -111,53 +133,83 @@ export const RolePermissionModal = ({
                 },
             }}
         >
-            <Spin spinning={isOverallLoading}>
-                <div className="mt-2">
-                    {screens.md ? (
-                        <div className="flex justify-center">
-                            <Transfer
-                                dataSource={permissions.map((p) => ({
-                                    key: p.id.toString(),
-                                    title: `${p.resource}:${p.action}`,
-                                    description: p.description || '',
-                                }))}
-                                titles={['Available', 'Assigned']}
-                                targetKeys={targetKeys}
-                                onChange={handlePermTransfer}
-                                render={(item) => item.title}
-                                disabled={actionLoading}
-                                listStyle={{
-                                    width: 300,
-                                    height: 400,
-                                }}
-                            />
-                        </div>
-                    ) : (
-                        <List
-                            dataSource={permissions}
-                            renderItem={(p) => (
-                                <List.Item className="!px-0">
+            <Spin spinning={isLoading}>
+                {isSuperuser && (
+                    <Alert
+                        type="warning"
+                        showIcon
+                        className="mb-4"
+                        message="Vai trò toàn quyền (Superuser)"
+                        description="Vai trò này có toàn quyền truy cập mọi chức năng mà không phụ thuộc danh sách quyền bên dưới. Không thể chỉnh sửa quyền hạn."
+                    />
+                )}
+
+                <div className="flex flex-col gap-4 mt-2">
+                    {groups.map((group) => {
+                        const groupIds = group.permissions.map((p) => p.id);
+                        const checkedCount = groupIds.filter((id) =>
+                            selectedIds.includes(id)
+                        ).length;
+                        const allChecked =
+                            groupIds.length > 0 && checkedCount === groupIds.length;
+                        const indeterminate =
+                            checkedCount > 0 && checkedCount < groupIds.length;
+
+                        return (
+                            <div
+                                key={group.resource}
+                                className="rounded-lg border border-gray-200 p-3"
+                            >
+                                <div className="flex items-center justify-between mb-2">
+                                    <Title level={5} className="m-0 uppercase">
+                                        {group.resource}
+                                        <Tag className="ml-2">{groupIds.length}</Tag>
+                                    </Title>
                                     <Checkbox
-                                        checked={targetKeys.includes(p.id.toString())}
-                                        onChange={(e) => handleMobilePermToggle(p.id, e.target.checked)}
-                                        className="w-full"
-                                        disabled={actionLoading}
+                                        checked={allChecked}
+                                        indeterminate={indeterminate}
+                                        disabled={isSuperuser}
+                                        onChange={(e) =>
+                                            toggleGroup(group, e.target.checked)
+                                        }
                                     >
-                                        <div className="flex flex-col ml-2">
-                                            <Text strong>
-                                                {p.resource}:{p.action}
-                                            </Text>
-                                            {p.description && (
-                                                <Text type="secondary" className="text-xs">
-                                                    {p.description}
-                                                </Text>
-                                            )}
-                                        </div>
+                                        Chọn tất cả
                                     </Checkbox>
-                                </List.Item>
-                            )}
-                        />
-                    )}
+                                </div>
+                                <Divider className="!my-2" />
+                                <Checkbox.Group
+                                    value={
+                                        isSuperuser ? groupIds : selectedIds
+                                    }
+                                    disabled={isSuperuser}
+                                    onChange={(values) =>
+                                        applyGroupValues(group, values)
+                                    }
+                                    className="flex flex-col gap-2 w-full"
+                                >
+                                    {group.permissions.map((permission) => (
+                                        <Checkbox
+                                            key={permission.id}
+                                            value={permission.id}
+                                            className="w-full items-start"
+                                        >
+                                            <div className="flex flex-col ml-2">
+                                                <Text strong>{permission.name}</Text>
+                                                {permission.description && (
+                                                    <Text
+                                                        type="secondary"
+                                                        className="text-xs"
+                                                    >
+                                                        {permission.description}
+                                                    </Text>
+                                                )}
+                                            </div>
+                                        </Checkbox>
+                                    ))}
+                                </Checkbox.Group>
+                            </div>
+                        );
+                    })}
                 </div>
             </Spin>
         </Modal>

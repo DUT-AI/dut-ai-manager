@@ -51,7 +51,7 @@ const TeamManagementPage = () => {
 
     // TanStack Query hooks
     const { data, isLoading } = useTeams();
-    const teams = data || [];
+    const teams = useMemo(() => data || [], [data]);
     const createTeam = useCreateTeam();
     const updateTeam = useUpdateTeam();
     const deleteTeam = useDeleteTeam();
@@ -100,7 +100,7 @@ const TeamManagementPage = () => {
         setEditingItem(item);
         form.setFieldsValue({
             team_name: item.team_name,
-            member_ids: item.members.map(m => m.user_id)
+            member_ids: (item.members ?? []).map(m => m.user_id)
         });
         setIsModalOpen(true);
     };

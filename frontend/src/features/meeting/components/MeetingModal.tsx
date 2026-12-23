@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import { useUserOptions } from '@/features/users/hooks/useUsers';
 import { teamService } from '@/features/teams/services/team.service';
 import type { TeamResponse } from '@/features/teams/types/team.types';
-import type { MeetingResponse, MeetingDetailResponse } from '@/features/meeting/types/meeting.types';
+import type { MeetingCreate, MeetingDetailResponse, MeetingResponse, ParticipantResponse, UserRef } from '@/features/meeting/types/meeting.types';
 
 const { TextArea } = Input;
 const { RangePicker } = DatePicker;
@@ -17,8 +17,19 @@ interface Props {
     editingItem?: MeetingResponse | MeetingDetailResponse | null;
     initialDate?: Dayjs;
     confirmLoading?: boolean;
-    onSubmit: (values: any) => void;
+    onSubmit: (values: MeetingCreate) => void;
     onCancel: () => void;
+}
+
+interface MeetingFormValues {
+    title: string;
+    content?: string;
+    time_range: [Dayjs, Dayjs];
+    require_check_in?: boolean;
+    enable_evaluation?: boolean;
+    trainer_ids?: number[];
+    team_ids?: number[];
+    trainee_ids?: number[];
 }
 
 export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, onSubmit, onCancel }: Props) => {
@@ -85,9 +96,12 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
         if (!open) return;
 
         if (editingItem) {
-            const detailItem = editingItem as Partial<MeetingDetailResponse>;
-            const trainers = (detailItem.trainers || []).map((p: any) => p.user_id ?? p.id);
-            const trainees = (detailItem.trainees || []).map((p: any) => p.user_id ?? p.id);
+            const getParticipantUserId = (p: ParticipantResponse | UserRef) =>
+                'user_id' in p ? p.user_id : p.id;
+            const trainers = (editingItem.trainers || []).map(getParticipantUserId);
+            const trainees = ('trainees' in editingItem ? editingItem.trainees || [] : []).map(
+                getParticipantUserId
+            );
 
             const matchedTeams = detectMatchingTeams(trainees);
             setSelectedTeamIds(matchedTeams);
@@ -105,7 +119,7 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
                 trainee_ids: trainees,
             });
         } else {
-            const baseDate = initialDate || dayjs();
+            const baseDate = initialDateKey ? dayjs(initialDateKey, 'YYYY-MM-DD') : dayjs();
             setSelectedTeamIds([]);
             setSelectedTrainerIds([]);
             setSelectedTraineeIds([]);
@@ -123,7 +137,7 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
                 trainee_ids: [],
             });
         }
-    }, [open, editingItem?.id, initialDateKey, detectMatchingTeams, form]);
+    }, [open, editingItem, initialDateKey, detectMatchingTeams, form]);
 
     const fetchTeams = async () => {
         setLoadingTeams(true);
@@ -228,7 +242,7 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
         });
     };
 
-    const handleFinish = (values: any) => {
+    const handleFinish = (values: MeetingFormValues) => {
         const [start, end] = values.time_range;
         const trainerIds = values.trainer_ids || [];
         const traineeIds = values.trainee_ids || [];
@@ -238,7 +252,7 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
             return;
         }
 
-        const formattedValues = {
+        const formattedValues: MeetingCreate = {
             title: values.title.trim(),
             content: values.content?.trim() || '',
             start_time: start.toISOString(),
@@ -365,7 +379,7 @@ export const MeetingModal = ({ open, editingItem, initialDate, confirmLoading, o
                             allowClear
                             value={selectedTeamIds}
                             onChange={handleTeamChange}
-                            filterOption={(input: string, option: any) =>
+                            filterOption={(input: string, option?: { label?: string; value?: number }) =>
                                 (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                             }
                             options={teams.map(t => ({

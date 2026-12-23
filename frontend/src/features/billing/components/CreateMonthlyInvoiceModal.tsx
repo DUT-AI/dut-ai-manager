@@ -27,6 +27,7 @@ import { useTeams } from '@/features/teams';
 import { useCreateMonthlyInvoices } from '@/features/billing/hooks/useBilling';
 import { InvoiceItemType, FundCode } from '@/features/billing/types/billing.types';
 import type { MonthlyInvoiceItemPreview } from '@/features/billing/types/billing.types';
+import { getErrorMessage } from '../utils/getErrorMessage';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -71,12 +72,13 @@ const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyI
       };
 
       const response = await createMonthly.mutateAsync(payload);
-      const data = response.data as any;
-      setPreviewData(data.items || []);
+      const data = response.data;
+      const items = data && !Array.isArray(data) ? data.items : [];
+      setPreviewData(items || []);
       message.success('Đã làm mới bản xem trước');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      message.error(error?.response?.data?.message || 'Có lỗi khi lấy bản xem trước');
+      message.error(getErrorMessage(error, 'Có lỗi khi lấy bản xem trước'));
     } finally {
       setIsPreviewing(false);
     }
@@ -104,8 +106,8 @@ const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyI
       onCancel();
       form.resetFields();
       setPreviewData([]);
-    } catch (error: any) {
-      message.error(error?.response?.data?.message || 'Có lỗi xảy ra khi tạo hóa đơn');
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, 'Có lỗi xảy ra khi tạo hóa đơn'));
     }
   };
 
@@ -119,7 +121,7 @@ const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyI
     {
       title: 'Vi phạm',
       key: 'violations',
-      render: (_: any, record: MonthlyInvoiceItemPreview) => (
+      render: (_: unknown, record: MonthlyInvoiceItemPreview) => (
         <Space direction="vertical" size={0}>
           <Text>{record.violation_count} lỗi</Text>
           <Text type="secondary" style={{ fontSize: 12 }}>({record.violation_amount.toLocaleString()} đ)</Text>
@@ -253,11 +255,11 @@ const CreateMonthlyInvoiceModal = ({ open, onCancel, onSuccess }: CreateMonthlyI
                     size="small"
                     className="p-0 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
                     onClick={() => {
-                      const memberIds = currentTeam.members.map(m => m.user_id);
+                      const memberIds = (currentTeam.members ?? []).map(m => m.user_id);
                       form.setFieldsValue({ user_ids: memberIds });
                     }}
                   >
-                    ⚡ Chọn cả team ({currentTeam.members.length})
+                    ⚡ Chọn cả team ({currentTeam.members?.length ?? 0})
                   </Button>
                 )}
                 {selectedUserIds.length > 0 && (

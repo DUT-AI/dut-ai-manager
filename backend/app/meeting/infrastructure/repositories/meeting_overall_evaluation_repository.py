@@ -1,61 +1,59 @@
+"""Async repository for ``MeetingOverallEvaluation`` (T004)."""
+
+from __future__ import annotations
+
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.meeting.domain.evaluation import (
-    MeetingOverallEvaluation as DomainOverallEvaluation,
-)
-from app.meeting.infrastructure.model import (
-    MeetingOverallEvaluation as ORMOverallEvaluation,
-)
-from app.shared.infrastructure.base_repository import BaseRepository
+from app.meeting.application.ports import MeetingOverallEvaluationRepositoryPort
+from app.meeting.domain.evaluation import MeetingOverallEvaluation
+from app.meeting.infrastructure.model import MeetingOverallEvaluationModel
 
 
-class MeetingOverallEvaluationRepository(
-    BaseRepository[ORMOverallEvaluation, DomainOverallEvaluation]
-):
-    """Repository quản lý đánh giá tổng thể buổi học từ Trainer (Quan hệ 1-1)."""
+class AsyncMeetingOverallEvaluationRepository(MeetingOverallEvaluationRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def __init__(self, session: Session):
-        super().__init__(session, ORMOverallEvaluation)
-
-    def save(self, entity: DomainOverallEvaluation) -> DomainOverallEvaluation:
-        """Lưu hoặc cập nhật đánh giá tổng thể buổi học (quan hệ 1 - 1)."""
-        existing = self.session.scalars(
-            select(ORMOverallEvaluation).where(
-                ORMOverallEvaluation.meeting_id == entity.meeting_id,
+    async def save(
+        self, evaluation: MeetingOverallEvaluation
+    ) -> MeetingOverallEvaluation:
+        model = (
+            await self._session.scalars(
+                select(MeetingOverallEvaluationModel).where(
+                    MeetingOverallEvaluationModel.meeting_id == evaluation.meeting_id
+                )
             )
         ).first()
-        if existing:
-            existing.scores = [s.model_dump() for s in entity.scores]
-            existing.average_score = entity.average_score
-            existing.general_feedback = entity.general_feedback
-            existing.trainer_id = entity.trainer_id
-            orm = existing
+
+        if model is None:
+            model = MeetingOverallEvaluationModel.from_entity(evaluation)
+            self._session.add(model)
         else:
-            orm = ORMOverallEvaluation.from_entity(entity)
+            model.trainer_id = evaluation.trainer_id
+            model.scores = [score.model_dump() for score in evaluation.scores]
+            model.average_score = evaluation.average_score
+            model.general_feedback = evaluation.general_feedback
 
-        self.session.add(orm)
-        self.session.flush()
-        return orm.to_entity()
+        await self._session.flush()
+        return model.to_entity()
 
-    def get_by_meeting_id(self, meeting_id: int) -> DomainOverallEvaluation | None:
-        """Lấy đánh giá tổng thể của buổi học kèm thông tin Trainer."""
-        stmt = (
-            select(ORMOverallEvaluation)
-            .where(
-                ORMOverallEvaluation.meeting_id == meeting_id,
+    async def get_by_meeting_id(
+        self, meeting_id: int
+    ) -> MeetingOverallEvaluation | None:
+        model = (
+            await self._session.scalars(
+                select(MeetingOverallEvaluationModel).where(
+                    MeetingOverallEvaluationModel.meeting_id == meeting_id
+                )
             )
-            .options(joinedload(ORMOverallEvaluation.trainer))
+        ).first()
+        return model.to_entity() if model is not None else None
+
+    async def exists_for_meeting(self, meeting_id: int) -> bool:
+        stmt = select(func.count(MeetingOverallEvaluationModel.id)).where(
+            MeetingOverallEvaluationModel.meeting_id == meeting_id
         )
-        orm = self.session.scalars(stmt).first()
-        return orm.to_entity() if orm else None
-
-    def exists_for_meeting(self, meeting_id: int) -> bool:
-        """Kiểm tra buổi học đã có đánh giá tổng thể từ Trainer hay chưa."""
-        stmt = select(func.count(ORMOverallEvaluation.id)).where(
-            ORMOverallEvaluation.meeting_id == meeting_id,
-        )
-        return (self.session.scalar(stmt) or 0) > 0
+        return int((await self._session.scalar(stmt)) or 0) > 0
 
 
-__all__ = ["MeetingOverallEvaluationRepository"]
+__all__ = ["AsyncMeetingOverallEvaluationRepository"]

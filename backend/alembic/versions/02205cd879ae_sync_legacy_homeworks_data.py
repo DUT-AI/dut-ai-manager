@@ -62,13 +62,21 @@ def _extract_slug(link: str | None, slug: str | None) -> str | None:
 def upgrade() -> None:
     """Automatic legacy homework data sync & cleanup for production database."""
     bind = op.get_bind()
+    existing_tables = set(sa.inspect(bind).get_table_names())
 
     # 1. Soft-delete old erroneous homework violations created by faulty fallback
-    bind.execute(
-        sa.text(
-            "UPDATE violations SET is_deleted = true WHERE is_deleted = false AND (reason ILIKE '%bài tập%' OR reason ILIKE '%homework%')"
+    if "violations" in existing_tables:
+        bind.execute(
+            sa.text(
+                "UPDATE violations SET is_deleted = true WHERE is_deleted = false AND (reason ILIKE '%bài tập%' OR reason ILIKE '%homework%')"
+            )
         )
-    )
+
+    # The legacy ``homework_assignees`` / ``homework_teams`` tables only exist on
+    # databases that predate this revision. A database created from scratch never
+    # had them, so there is nothing to backfill and the tables must not be queried.
+    if not {"homeworks", "homework_assignees", "homework_teams"} <= existing_tables:
+        return
 
     # 2. Find legacy homeworks missing assignees & teams
     legacy_rows = bind.execute(

@@ -1,15 +1,7 @@
 import axios from 'axios';
 import { message } from 'antd';
 
-const getApiBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/manage')) {
-    return '/manage/api/v1';
-  }
-  return '/api/v1';
-};
-
-const API_BASE_URL = getApiBaseUrl();
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -49,9 +41,13 @@ const handleSessionExpired = (error: unknown) => {
   }
 
   // Bỏ qua nếu lỗi là do thiếu token (người dùng chưa từng đăng nhập / khách vãng lai)
+  const axiosError = error as {
+    response?: { data?: { message?: string } };
+    message?: string;
+  };
   const isMissingToken =
-    (error as any)?.response?.data?.message?.toLowerCase()?.includes('missing') ||
-    (error as any)?.message?.toLowerCase()?.includes('missing');
+    axiosError?.response?.data?.message?.toLowerCase()?.includes('missing') ||
+    axiosError?.message?.toLowerCase()?.includes('missing');
 
   if (isMissingToken) {
     return;

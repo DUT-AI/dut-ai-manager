@@ -1,18 +1,18 @@
-"""
-User Import Parser Service — application layer parser for file uploads.
-"""
+"""User import file parser (application layer, no web-framework imports)."""
+
+from __future__ import annotations
 
 from io import BytesIO
 from typing import cast
 
 import pandas as pd
-from fastapi import HTTPException, UploadFile
 
+from app.shared.domain.exceptions import ValidationDomainError
 from app.user.domain.value_objects import NormalizedEmail, PhoneNumber, UserImportRow
 
 
 class UserImportParser:
-    """Parses Excel/CSV files into domain UserImportRow models."""
+    """Parses Excel/CSV bytes into domain ``UserImportRow`` models."""
 
     COLUMN_MAPPING = {
         "name": ["name", "họ và tên", "họ tên", "tên", "full_name", "fullname"],
@@ -29,13 +29,13 @@ class UserImportParser:
 
     REQUIRED_COLUMNS = ["name", "email"]
 
-    async def parse_file(self, file: UploadFile) -> list[UserImportRow]:
-        """Reads and parses the uploaded file into domain UserImportRow instances."""
-        content = await file.read()
-        df = self._read_content(content, file.filename)
-
+    def parse_file(
+        self, filename: str | None, content: bytes
+    ) -> list[UserImportRow]:
+        """Read and parse uploaded bytes into domain import rows."""
+        df = self._read_content(content, filename)
         if df is None or df.empty:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty")
+            raise ValidationDomainError("Uploaded file is empty")
 
         df = self._map_columns(df)
         self._validate_required_columns(df)
@@ -43,13 +43,10 @@ class UserImportParser:
         rows: list[UserImportRow] = []
         for index, raw_row in df.iterrows():
             row_num = cast(int, index) + 2
-            parsed_row = self._parse_row(row_num, raw_row)
-            rows.append(parsed_row)
-
+            rows.append(self._parse_row(row_num, raw_row))
         return rows
 
     def _read_content(self, content: bytes, filename: str | None) -> pd.DataFrame:
-        """Reads raw bytes into a pandas DataFrame."""
         try:
             if filename and filename.lower().endswith(".csv"):
                 try:
@@ -59,39 +56,33 @@ class UserImportParser:
                 except Exception:
                     return pd.read_csv(BytesIO(content), dtype=str)
             return pd.read_excel(BytesIO(content), dtype=str)
-        except Exception as e:
-            raise HTTPException(
-                status_code=400, detail=f"Invalid file format: {str(e)}"
-            ) from e
+        except Exception as exc:
+            raise ValidationDomainError(
+                f"Invalid file format: {exc}"
+            ) from exc
 
     def _map_columns(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Cleans and standardizes column names."""
         df.columns = [
             str(col).strip().lower().replace("\ufeff", "") for col in df.columns
         ]
-
-        rename_dict = {}
+        rename_dict: dict[str, str] = {}
         for std_col, aliases in self.COLUMN_MAPPING.items():
             for col in df.columns:
                 if col in aliases and col != std_col:
                     rename_dict[col] = std_col
                     break
-
         if rename_dict:
             df = df.rename(columns=rename_dict)
-
         return df
 
     def _validate_required_columns(self, df: pd.DataFrame) -> None:
-        """Ensures all required columns exist."""
         missing = [col for col in self.REQUIRED_COLUMNS if col not in df.columns]
         if missing:
-            raise HTTPException(
-                status_code=400, detail=f"Missing columns: {', '.join(missing)}"
+            raise ValidationDomainError(
+                f"Missing columns: {', '.join(missing)}"
             )
 
     def _parse_row(self, row_num: int, raw_row: pd.Series) -> UserImportRow:
-        """Parses a single row and applies domain validation."""
         raw_name = raw_row.get("name", "")
         raw_email = raw_row.get("email", "")
         raw_phone = raw_row.get("phone_number", None)

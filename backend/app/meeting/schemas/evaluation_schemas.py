@@ -1,3 +1,8 @@
+"""Frozen Pydantic V2 schemas for meeting evaluations."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -6,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.meeting.domain.value_objects import (
     CriteriaBreakdownSummary,
     EvaluationCriterion,
+    UserRef,
 )
 
 from .meeting_schemas import UserRefDto
@@ -15,47 +21,53 @@ if TYPE_CHECKING:
         MeetingEvaluation,
         MeetingOverallEvaluation,
     )
+    from app.user.contracts import UserSummaryDto
+
+
+def _ref_for(
+    user_id: int,
+    users: Mapping[int, UserSummaryDto] | None,
+    fallback: UserRef | None = None,
+) -> UserRefDto | None:
+    if users and user_id in users:
+        summary = users[user_id]
+        return UserRefDto(
+            id=user_id, name=summary.name, avatar_url=summary.avatar_url
+        )
+    if fallback is not None:
+        return UserRefDto(
+            id=user_id,
+            name=fallback.name,
+            avatar_url=fallback.avatar_url,
+        )
+    return None
 
 
 class EvaluationScoreItemDto(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
-    criteria_code: str = Field(..., description="Mã tiêu chí đánh giá")
-    criteria_name: str = Field(
-        ..., description="Tên hiển thị của tiêu chí (Bắt buộc, không được null)"
-    )
-    criteria_description: str = Field(
-        ..., description="Mô tả chi tiết của tiêu chí (Bắt buộc, không được null)"
-    )
-    score: int = Field(..., ge=1, le=5, description="Điểm đánh giá từ 1 đến 5 sao")
+    criteria_code: str
+    criteria_name: str
+    criteria_description: str
+    score: int = Field(..., ge=1, le=5)
 
 
 class EvaluationScoreItemSubmitDto(BaseModel):
-    """DTO cho request submit đánh giá từ client (chỉ cần mã tiêu chí và điểm)"""
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
-    model_config = ConfigDict(from_attributes=True)
-
-    criteria_code: str = Field(..., description="Mã tiêu chí đánh giá")
-    score: int = Field(..., ge=1, le=5, description="Điểm đánh giá từ 1 đến 5 sao")
+    criteria_code: str
+    score: int = Field(..., ge=1, le=5)
 
 
 class SubmitMeetingOverallEvaluationRequest(BaseModel):
-    """Request DTO để Trainer gửi đánh giá tổng thể buổi học (quan hệ 1 - 1)"""
+    model_config = ConfigDict(frozen=True)
 
-    scores: list[EvaluationScoreItemSubmitDto] = Field(
-        ...,
-        min_length=1,
-        description="Danh sách điểm 4 tiêu chí chuẩn hóa của buổi học",
-    )
-    general_feedback: str | None = Field(
-        None, max_length=2000, description="Nhận xét tổng thể về buổi học"
-    )
+    scores: list[EvaluationScoreItemSubmitDto] = Field(..., min_length=1)
+    general_feedback: str | None = Field(None, max_length=2000)
 
 
 class MeetingOverallEvaluationResponse(BaseModel):
-    """Response DTO cho đánh giá tổng thể buổi học của Trainer"""
-
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     meeting_id: int
@@ -68,30 +80,22 @@ class MeetingOverallEvaluationResponse(BaseModel):
 
     @classmethod
     def from_domain(
-        cls, e: "MeetingOverallEvaluation"
-    ) -> "MeetingOverallEvaluationResponse":
-        scores_dtos = []
+        cls,
+        e: MeetingOverallEvaluation,
+        users: Mapping[int, UserSummaryDto] | None = None,
+    ) -> MeetingOverallEvaluationResponse:
+        scores_dtos: list[EvaluationScoreItemDto] = []
         for s in e.scores:
-            code = s.criteria_code
-            criterion = EvaluationCriterion.from_code(code)
+            criterion = EvaluationCriterion.from_code(s.criteria_code)
             scores_dtos.append(
                 EvaluationScoreItemDto(
-                    criteria_code=code,
+                    criteria_code=s.criteria_code,
                     criteria_name=criterion.name,
                     criteria_description=criterion.description,
                     score=s.score,
                 )
             )
-
-        trainer_dto = None
-        if e.trainer is not None:
-            t = e.trainer
-            trainer_dto = UserRefDto(
-                id=t.id,
-                name=t.name,
-                avatar_url=t.avatar_url,
-            )
-
+        trainer_dto = _ref_for(e.trainer_id, users, e.trainer)
         return cls(
             id=e.id or 0,
             meeting_id=e.meeting_id,
@@ -105,23 +109,16 @@ class MeetingOverallEvaluationResponse(BaseModel):
 
 
 class TraineeSubmitEvaluationRequest(BaseModel):
-    target_user_id: int | None = Field(
-        None,
-        description="ID Trainer nhận đánh giá (mặc định người tạo buổi học)",
-    )
-    is_anonymous: bool = Field(
-        False, description="Tùy chọn gửi ẩn danh (không hiện tên với Trainer)"
-    )
-    scores: list[EvaluationScoreItemSubmitDto] = Field(
-        ..., min_length=1, description="Danh sách điểm tiêu chí"
-    )
-    feedback_text: str | None = Field(
-        None, max_length=2000, description="Góp ý cho Trainer"
-    )
+    model_config = ConfigDict(frozen=True)
+
+    target_user_id: int | None = None
+    is_anonymous: bool = False
+    scores: list[EvaluationScoreItemSubmitDto] = Field(..., min_length=1)
+    feedback_text: str | None = Field(None, max_length=2000)
 
 
 class EvaluationResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(frozen=True, from_attributes=True)
 
     id: int
     meeting_id: int
@@ -138,15 +135,17 @@ class EvaluationResponse(BaseModel):
 
     @classmethod
     def from_domain(
-        cls, e: "MeetingEvaluation", current_user_id: int | None = None
-    ) -> "EvaluationResponse":
-        scores_dtos = []
+        cls,
+        e: MeetingEvaluation,
+        current_user_id: int | None = None,
+        users: Mapping[int, UserSummaryDto] | None = None,
+    ) -> EvaluationResponse:
+        scores_dtos: list[EvaluationScoreItemDto] = []
         for s in e.scores:
-            code = s.criteria_code
-            criterion = EvaluationCriterion.from_code(code)
+            criterion = EvaluationCriterion.from_code(s.criteria_code)
             scores_dtos.append(
                 EvaluationScoreItemDto(
-                    criteria_code=code,
+                    criteria_code=s.criteria_code,
                     criteria_name=criterion.name,
                     criteria_description=criterion.description,
                     score=s.score,
@@ -154,41 +153,21 @@ class EvaluationResponse(BaseModel):
             )
 
         is_anon = e.is_anonymous
-        actual_reviewer_id = e.reviewer_id
-        is_owner = current_user_id is not None and actual_reviewer_id == current_user_id
+        is_owner = current_user_id is not None and e.reviewer_id == current_user_id
 
         reviewer_dto = None
-        if (not is_anon or is_owner) and e.reviewer is not None:
-            rev = e.reviewer
-            reviewer_dto = UserRefDto(
-                id=rev.id,
-                name=rev.name,
-                avatar_url=rev.avatar_url,
-            )
+        if not is_anon or is_owner:
+            reviewer_dto = _ref_for(e.reviewer_id, users, e.reviewer)
 
-        masked_reviewer_id = None if (is_anon and not is_owner) else actual_reviewer_id
-
-        target_dto = None
-        if e.target_user is not None:
-            tgt = e.target_user
-            target_dto = UserRefDto(
-                id=tgt.id,
-                name=tgt.name,
-                avatar_url=tgt.avatar_url,
-            )
-
-        eval_type = (
-            e.evaluation_type.value
-            if hasattr(e.evaluation_type, "value")
-            else str(e.evaluation_type)
-        )
+        masked_reviewer_id = None if (is_anon and not is_owner) else e.reviewer_id
+        target_dto = _ref_for(e.target_user_id, users, e.target_user)
 
         return cls(
             id=e.id or 0,
             meeting_id=e.meeting_id,
             reviewer_id=masked_reviewer_id,
             target_user_id=e.target_user_id,
-            evaluation_type=str(eval_type),
+            evaluation_type=e.evaluation_type.value,
             is_anonymous=is_anon,
             scores=scores_dtos,
             average_score=e.average_score,
@@ -200,6 +179,8 @@ class EvaluationResponse(BaseModel):
 
 
 class CriteriaAverageScoreDto(BaseModel):
+    model_config = ConfigDict(frozen=True, from_attributes=True)
+
     criteria_code: str
     criteria_name: str
     criteria_description: str
@@ -210,21 +191,20 @@ class CriteriaAverageScoreDto(BaseModel):
     @classmethod
     def from_summary(
         cls, summary: CriteriaBreakdownSummary
-    ) -> "CriteriaAverageScoreDto":
-        """Khởi tạo DTO trực tiếp từ Domain Value Object CriteriaBreakdownSummary."""
-        etype = summary.evaluation_type
-        etype_str = etype.value if hasattr(etype, "value") else str(etype)
+    ) -> CriteriaAverageScoreDto:
         return cls(
             criteria_code=summary.criteria_code,
             criteria_name=summary.criteria_name,
             criteria_description=summary.criteria_description,
             average_score=summary.average_score,
             count=summary.count,
-            evaluation_type=etype_str,
+            evaluation_type=summary.evaluation_type.value,
         )
 
 
 class MeetingEvaluationSummaryResponse(BaseModel):
+    model_config = ConfigDict(frozen=True, from_attributes=True)
+
     meeting_id: int
     total_evaluations: int
     overall_average_score: float

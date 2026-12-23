@@ -1,34 +1,30 @@
-from app.permission_request.application.strategies.base import PermissionStrategy
-from app.permission_request.domain.payloads import (
-    AbsencePayload,
-    ChangeMeetingPayload,
-    LatePayload,
-    OtherPayload,
-    PostponePayload,
-)
-from app.permission_request.domain.value_objects import RequestCategory
+"""Registry mapping ``PermissionCategory`` to its strategy instance."""
 
-type StrategyInstance = (
-    PermissionStrategy[AbsencePayload]
-    | PermissionStrategy[LatePayload]
-    | PermissionStrategy[PostponePayload]
-    | PermissionStrategy[ChangeMeetingPayload]
-    | PermissionStrategy[OtherPayload]
-)
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from app.permission_request.application.strategies.base import PermissionStrategy
+from app.permission_request.domain.value_objects import PermissionCategory
+from app.shared.domain.exceptions import ValidationDomainError
 
 
 class PermissionStrategyRegistry:
-    """Registry pattern holding strategy instances keyed by RequestCategory."""
+    """Hold one strategy per category and resolve by category."""
 
-    def __init__(self, strategies: list[StrategyInstance]) -> None:
-        self._strategies: dict[RequestCategory, StrategyInstance] = {}
+    def __init__(self, strategies: Sequence[PermissionStrategy]) -> None:
+        self._strategies: dict[PermissionCategory, PermissionStrategy] = {}
         for strategy in strategies:
             self._strategies[strategy.category] = strategy
 
-    def get(self, category: RequestCategory) -> StrategyInstance:
+    def get(self, category: PermissionCategory) -> PermissionStrategy:
         strategy = self._strategies.get(category)
-        if not strategy:
-            raise ValueError(
-                f"No permission strategy registered for category: {category}"
+        if strategy is None:
+            raise ValidationDomainError(
+                f"Không có chiến lược cho loại đơn {category.value}",
+                details={"category": category.value},
             )
         return strategy
+
+
+__all__ = ["PermissionStrategyRegistry"]

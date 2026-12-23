@@ -21,7 +21,7 @@ import {
     Legend
 } from 'recharts';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -42,17 +42,30 @@ const itemVariants: Variants = {
     },
 };
 
-const CustomChartTooltip = ({ active, payload, label }: any) => {
+interface ChartTooltipPayloadItem {
+    dataKey?: string | number;
+    color?: string;
+    name?: string;
+    value?: number | string;
+}
+
+interface CustomChartTooltipProps {
+    active?: boolean;
+    payload?: ChartTooltipPayloadItem[];
+    label?: string | number;
+}
+
+const CustomChartTooltip = ({ active, payload, label }: CustomChartTooltipProps) => {
     if (!active || !payload?.length) return null;
 
-    const uniquePayload = payload.filter((entry: any, index: number, self: any[]) =>
-        index === self.findIndex((e: any) => e.dataKey === entry.dataKey)
+    const uniquePayload = payload.filter((entry, index, self) =>
+        index === self.findIndex((e) => e.dataKey === entry.dataKey)
     );
 
     return (
         <div className="bg-white p-3 rounded-xl shadow-lg border border-gray-100">
             <Text strong className="text-xs block mb-2">{label}</Text>
-            {uniquePayload.map((entry: any, idx: number) => (
+            {uniquePayload.map((entry, idx) => (
                 <div key={idx} className="flex items-center gap-2 text-xs">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
                     <span className="text-gray-500">{entry.name}:</span>
@@ -63,26 +76,49 @@ const CustomChartTooltip = ({ active, payload, label }: any) => {
     );
 };
 
-const CustomOffsetDot = (props: any) => {
+interface CustomOffsetDotProps {
+    cx?: number;
+    cy?: number;
+    stroke?: string;
+    value?: number | string | null;
+    offset: number;
+    r?: number;
+    fill?: string;
+    strokeWidth?: number;
+}
+
+const CustomOffsetDot = (props: CustomOffsetDotProps) => {
     const { cx, cy, stroke, value, offset, r, fill, strokeWidth } = props;
-    if (value === null || value === undefined) return null;
+    if (value === null || value === undefined || cx === undefined || cy === undefined) return null;
     return (
         <circle cx={cx + offset} cy={cy} r={r || 4} stroke={stroke} strokeWidth={strokeWidth || 2} fill={fill || "white"} />
     );
 };
 
-const ActivityTrendPage = () => {
+interface ActivityTrendPageProps {
+    month?: number;
+    year?: number;
+    refreshKey?: number;
+}
+
+const ActivityTrendPage = ({
+    month,
+    year,
+    refreshKey = 0,
+}: ActivityTrendPageProps) => {
     const [allData, setAllData] = useState<ActivityTrendItem[]>([]);
     const [loading, setLoading] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
 
+    const targetMonth = month ?? dayjs().month() + 1;
+    const targetYear = year ?? dayjs().year();
+
     const fetchTrend = useCallback(async () => {
         setLoading(true);
         try {
-            const now = dayjs();
             const data = await reportService.getActivityTrend(
-                now.month() + 1,
-                now.year(),
+                targetMonth,
+                targetYear,
                 'week'
             );
             setAllData(data || []);
@@ -91,11 +127,11 @@ const ActivityTrendPage = () => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [targetMonth, targetYear]);
 
     useEffect(() => {
         fetchTrend();
-    }, [fetchTrend]);
+    }, [fetchTrend, refreshKey]);
 
     // Drag to paginate logic
     const [offset, setOffset] = useState(0);

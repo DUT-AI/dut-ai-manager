@@ -37,7 +37,7 @@ export const userService = {
   },
 
   updateSettings: async (data: UserSettingsUpdate) => {
-    const response = await axiosInstance.put<ApiResponse<UserResponse>>('/users/me/settings', data);
+    const response = await axiosInstance.put<ApiResponse<UserResponse>>('/users/me', data);
     return response.data;
   },
 
@@ -78,7 +78,7 @@ export const userService = {
   },
 
   deleteUser: async (id: number) => {
-    const response = await axiosInstance.delete<ApiResponse<null>>(`/users/${id}`);
+    const response = await axiosInstance.delete<ApiResponse<boolean>>(`/users/${id}`);
     return response.data;
   },
 };

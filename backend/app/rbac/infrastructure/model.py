@@ -1,27 +1,21 @@
-"""
-RBAC ORM Models — SQLAlchemy 2.0, infrastructure layer.
-"""
+"""Isolated RBAC ORM models — no cross-module relationships/imports."""
+
+from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.rbac.domain.entity import Permission, Role, RoleApiKey, RolePermission
+from app.rbac.domain.entity import Permission, Role, RoleApiKey
 from app.shared.infrastructure.base_model import (
     Base,
     SQLAlchemyAuditTimestampMixin,
     SQLAlchemyTimestampMixin,
 )
 
-if TYPE_CHECKING:
-    from app.user.infrastructure.model import UserModel
-
 
 class PermissionModel(SQLAlchemyAuditTimestampMixin, Base):
-    """Database ORM mapping to 'permissions' table."""
-
     __tablename__ = "permissions"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -30,7 +24,7 @@ class PermissionModel(SQLAlchemyAuditTimestampMixin, Base):
     resource: Mapped[str] = mapped_column(String(100), index=True)
     action: Mapped[str] = mapped_column(String(50))
 
-    role_permissions: Mapped[list["RolePermissionModel"]] = relationship(
+    role_permissions: Mapped[list[RolePermissionModel]] = relationship(
         back_populates="permission"
     )
 
@@ -46,7 +40,7 @@ class PermissionModel(SQLAlchemyAuditTimestampMixin, Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: Any) -> "PermissionModel":
+    def from_entity(cls, entity: Permission) -> PermissionModel:
         return cls(
             id=entity.id,
             name=entity.name,
@@ -59,8 +53,6 @@ class PermissionModel(SQLAlchemyAuditTimestampMixin, Base):
 
 
 class RoleApiKeyModel(SQLAlchemyTimestampMixin, Base):
-    """Database ORM mapping to 'role_api_keys' table."""
-
     __tablename__ = "role_api_keys"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
@@ -70,15 +62,9 @@ class RoleApiKeyModel(SQLAlchemyTimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), index=True)
 
-    role: Mapped["RoleModel"] = relationship(back_populates="api_keys")
+    role: Mapped[RoleModel] = relationship(back_populates="api_keys")
 
     def to_entity(self) -> RoleApiKey:
-        # Only include role if it's already loaded to avoid N+1
-        role_entity = None
-        if "role" in self.__dict__:
-            if self.role:
-                role_entity = self.role.to_entity()
-
         return RoleApiKey(
             id=self.id,
             name=self.name,
@@ -86,14 +72,13 @@ class RoleApiKeyModel(SQLAlchemyTimestampMixin, Base):
             prefix=self.prefix,
             is_active=self.is_active,
             role_id=self.role_id,
-            role=role_entity,
             created_at=self.created_at,
             updated_at=self.updated_at,
             is_deleted=self.is_deleted,
         )
 
     @classmethod
-    def from_entity(cls, entity: Any) -> "RoleApiKeyModel":
+    def from_entity(cls, entity: RoleApiKey) -> RoleApiKeyModel:
         return cls(
             id=entity.id,
             name=entity.name,
@@ -108,93 +93,85 @@ class RoleApiKeyModel(SQLAlchemyTimestampMixin, Base):
 
 
 class RolePermissionModel(SQLAlchemyTimestampMixin, Base):
-    """Database ORM for the many-to-many relationship."""
-
     __tablename__ = "role_permissions"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"), index=True)
-    permission_id: Mapped[int] = mapped_column(ForeignKey("permissions.id"), index=True)
+    permission_id: Mapped[int] = mapped_column(
+        ForeignKey("permissions.id"), index=True
+    )
 
-    role: Mapped["RoleModel"] = relationship(back_populates="role_permissions")
-    permission: Mapped["PermissionModel"] = relationship(
+    role: Mapped[RoleModel] = relationship(back_populates="role_permissions")
+    permission: Mapped[PermissionModel] = relationship(
         back_populates="role_permissions"
     )
 
-    def to_entity(self) -> RolePermission:
-        # Only include permission if it's already loaded to avoid N+1
-        perm_entity = None
-        if "permission" in self.__dict__:
-            if self.permission:
-                perm_entity = self.permission.to_entity()
-
-        return RolePermission(
-            id=self.id,
-            role_id=self.role_id,
-            permission_id=self.permission_id,
-            permission=perm_entity,
-            created_at=self.created_at,
-            updated_at=self.updated_at,
-            is_deleted=self.is_deleted,
-        )
-
-    @classmethod
-    def from_entity(cls, entity: Any) -> "RolePermissionModel":
-        return cls(
-            id=entity.id,
-            role_id=entity.role_id,
-            permission_id=entity.permission_id,
-            created_at=entity.created_at or datetime.now(UTC),
-            updated_at=entity.updated_at or datetime.now(UTC),
-            is_deleted=entity.is_deleted or False,
-        )
 
 
 class RoleModel(SQLAlchemyAuditTimestampMixin, Base):
-    """Database ORM mapping to 'roles' table."""
-
     __tablename__ = "roles"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     description: Mapped[str | None] = mapped_column(String(255), default=None)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_superuser: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
-    users: Mapped[list["UserModel"]] = relationship(
-        secondary="user_roles",
-        primaryjoin="RoleModel.id == UserRoleModel.role_id",
-        secondaryjoin="UserModel.id == UserRoleModel.user_id",
-        back_populates="roles",
-    )
-    role_permissions: Mapped[list["RolePermissionModel"]] = relationship(
+    role_permissions: Mapped[list[RolePermissionModel]] = relationship(
         back_populates="role"
     )
-    api_keys: Mapped[list["RoleApiKeyModel"]] = relationship(back_populates="role")
+    api_keys: Mapped[list[RoleApiKeyModel]] = relationship(back_populates="role")
 
-    def to_entity(self) -> Role:
-        role_permissions = []
-        if "role_permissions" in self.__dict__:
-            role_permissions = [rp.to_entity() for rp in self.role_permissions]
-
-        api_keys = []
-        if "api_keys" in self.__dict__:
-            api_keys = [k.to_entity() for k in self.api_keys]
-
+    def to_entity(self, permission_ids: set[int] | None = None) -> Role:
+        resolved_permissions = (
+            set(permission_ids)
+            if permission_ids is not None
+            else {
+                link.permission_id
+                for link in self.role_permissions
+                if not link.is_deleted
+            }
+        )
         return Role(
             id=self.id,
             name=self.name,
             description=self.description,
-            role_permissions=role_permissions,
-            api_keys=api_keys,
+            permission_ids=resolved_permissions,
+            is_system=self.is_system,
+            is_superuser=self.is_superuser,
             created_at=self.created_at,
             updated_at=self.updated_at,
         )
 
     @classmethod
-    def from_entity(cls, entity: Any) -> "RoleModel":
+    def from_entity(cls, entity: Role) -> RoleModel:
         return cls(
             id=entity.id,
             name=entity.name,
             description=entity.description,
+            is_system=entity.is_system,
+            is_superuser=entity.is_superuser,
             created_at=entity.created_at or datetime.now(UTC),
             updated_at=entity.updated_at or datetime.now(UTC),
         )
+
+
+class UserRoleModel(SQLAlchemyAuditTimestampMixin, Base):
+    """Junction table ``user_roles`` owned by the ``rbac`` module."""
+
+    __tablename__ = "user_roles"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    role_id: Mapped[int] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), index=True
+    )
+
+
+__all__ = [
+    "PermissionModel",
+    "RoleApiKeyModel",
+    "RoleModel",
+    "RolePermissionModel",
+    "UserRoleModel",
+]

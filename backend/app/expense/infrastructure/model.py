@@ -1,29 +1,27 @@
-"""
-Expense ORM Models — SQLAlchemy 2.0, infrastructure layer.
-"""
+"""Isolated expense ORM model — no cross-module relationships/imports."""
 
-import uuid
+from __future__ import annotations
+
 from datetime import UTC, date, datetime
-from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from sqlalchemy import Date, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
-from app.expense.domain.entity import ExpenseInvoice, ExpenseStatus
-from app.shared.infrastructure.base_model import Base, SQLAlchemyTimestampMixin
+from app.expense.domain.entity import Expense, ExpenseStatus
+from app.shared.infrastructure.base_model import (
+    Base,
+    SQLAlchemyTimestampMixin,
+)
 
-if TYPE_CHECKING:
-    from app.team.infrastructure.model import TeamModel
-    from app.user.infrastructure.model import UserModel
 
-
-class ExpenseInvoiceModel(SQLAlchemyTimestampMixin, Base):
-    """ORM model — maps to 'outgoing_invoices' table."""
+class ExpenseModel(SQLAlchemyTimestampMixin, Base):
+    """ORM mapping for ``outgoing_invoices`` (keeps legacy ``is_deleted``)."""
 
     __tablename__ = "outgoing_invoices"
 
     id: Mapped[str] = mapped_column(
-        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+        String(36), primary_key=True, default=lambda: str(uuid4())
     )
     expense_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -38,22 +36,13 @@ class ExpenseInvoiceModel(SQLAlchemyTimestampMixin, Base):
         ForeignKey("teams.id"), nullable=True, default=None, index=True
     )
     status: Mapped[str] = mapped_column(
-        String(50), default=ExpenseStatus.UNPAID, index=True
+        String(50), default=ExpenseStatus.UNPAID.value, index=True
     )
     payment_date: Mapped[date | None] = mapped_column(Date, nullable=True, default=None)
     note: Mapped[str | None] = mapped_column(String(500), nullable=True, default=None)
 
-    # Relationships
-    spender: Mapped["UserModel | None"] = relationship(
-        foreign_keys=[spender_id],
-    )
-    team: Mapped["TeamModel | None"] = relationship(
-        foreign_keys=[team_id],
-    )
-
-    def to_entity(self) -> ExpenseInvoice:
-        """ORM Model → Domain Entity."""
-        return ExpenseInvoice(
+    def to_entity(self) -> Expense:
+        return Expense(
             id=self.id,
             expense_date=self.expense_date,
             amount=self.amount,
@@ -72,19 +61,16 @@ class ExpenseInvoiceModel(SQLAlchemyTimestampMixin, Base):
         )
 
     @classmethod
-    def from_entity(cls, entity: ExpenseInvoice) -> "ExpenseInvoiceModel":
-        """Domain Entity → ORM Model."""
+    def from_entity(cls, entity: Expense) -> ExpenseModel:
         return cls(
-            id=entity.id or str(uuid.uuid4()),
+            id=entity.id or str(uuid4()),
             expense_date=entity.expense_date,
             amount=entity.amount,
             description=entity.description,
             spender_id=entity.spender_id,
             fund_code=entity.fund_code,
             team_id=entity.team_id,
-            status=entity.status.value
-            if isinstance(entity.status, ExpenseStatus)
-            else entity.status,
+            status=entity.status.value,
             payment_date=entity.payment_date,
             note=entity.note,
             created_at=entity.created_at or datetime.now(UTC),
@@ -93,3 +79,6 @@ class ExpenseInvoiceModel(SQLAlchemyTimestampMixin, Base):
             updated_by=entity.updated_by,
             is_deleted=entity.is_deleted,
         )
+
+
+__all__ = ["ExpenseModel"]

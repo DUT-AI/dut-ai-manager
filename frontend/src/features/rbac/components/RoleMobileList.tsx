@@ -1,4 +1,4 @@
-import { Button, Card, List, Popconfirm, Tag, Typography } from 'antd';
+import { Button, Card, List, Popconfirm, Space, Tag, Typography } from 'antd';
 import {
     DeleteOutlined,
     EditOutlined,
@@ -72,7 +72,7 @@ export const RoleMobileList = ({
                                 key="delete"
                                 title="Delete this role?"
                                 onConfirm={() => onDelete(role.id)}
-                                disabled={!canDeleteRole}
+                                disabled={!canDeleteRole || role.is_system}
                                 okText="Delete"
                                 cancelText="Cancel"
                             >
@@ -80,20 +80,21 @@ export const RoleMobileList = ({
                                     type="text"
                                     danger
                                     icon={<DeleteOutlined />}
-                                    disabled={!canDeleteRole}
+                                    disabled={!canDeleteRole || role.is_system}
                                 >
                                     Delete
                                 </Button>
                             </Popconfirm>,
                         ]}
                     >
-                        <div className="flex items-center justify-between mb-4">
-                            <Tag
-                                color={role.name === 'admin' ? 'volcano' : role.name === 'leader' ? 'blue' : 'green'}
-                                className="uppercase font-bold m-0 text-base py-1 px-3"
-                            >
-                                {role.name}
-                            </Tag>
+                        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                            <Space size={4} wrap>
+                                <Tag className="uppercase font-bold m-0 text-base py-1 px-3">
+                                    {role.name}
+                                </Tag>
+                                {role.is_system && <Tag color="blue">Hệ thống</Tag>}
+                                {role.is_superuser && <Tag color="volcano">Toàn quyền</Tag>}
+                            </Space>
                         </div>
 
                         <div>

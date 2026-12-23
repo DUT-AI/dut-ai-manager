@@ -1,98 +1,73 @@
-from sqlalchemy import desc, func, select
-from sqlalchemy.orm import Session, joinedload
+"""Async repository for ``MeetingEvaluation`` (T004)."""
 
-from app.meeting.domain.evaluation import MeetingEvaluation as DomainEvaluation
-from app.meeting.infrastructure.model import MeetingEvaluation as ORMEvaluation
-from app.shared.infrastructure.base_repository import BaseRepository
+from __future__ import annotations
+
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.meeting.application.ports import MeetingEvaluationRepositoryPort
+from app.meeting.domain.evaluation import MeetingEvaluation
+from app.meeting.infrastructure.model import MeetingEvaluationModel
 
 
-class MeetingEvaluationRepository(BaseRepository[ORMEvaluation, DomainEvaluation]):
-    """Repository quản lý các phiếu đánh giá 2 chiều (MeetingEvaluation)"""
+class AsyncMeetingEvaluationRepository(MeetingEvaluationRepositoryPort):
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
 
-    def __init__(self, session: Session):
-        super().__init__(session, ORMEvaluation)
+    async def save(self, evaluation: MeetingEvaluation) -> MeetingEvaluation:
+        model: MeetingEvaluationModel | None = None
+        if evaluation.id is not None:
+            model = await self._session.get(MeetingEvaluationModel, evaluation.id)
 
-    def _to_domain(self, orm: ORMEvaluation) -> DomainEvaluation:
-        return orm.to_entity()
-
-    def save(self, entity: DomainEvaluation) -> DomainEvaluation:
-        """Lưu hoặc cập nhật phiếu đánh giá (MeetingEvaluation)."""
-        if entity.id:
-            orm = self.session.get(ORMEvaluation, entity.id)
-            if not orm:
-                orm = ORMEvaluation.from_entity(entity)
-            else:
-                orm.scores = [s.model_dump() for s in entity.scores]
-                orm.average_score = entity.average_score
-                orm.feedback_text = entity.feedback_text
-                orm.is_anonymous = entity.is_anonymous
+        if model is None:
+            model = MeetingEvaluationModel.from_entity(evaluation)
+            self._session.add(model)
         else:
-            orm = ORMEvaluation.from_entity(entity)
+            model.reviewer_id = evaluation.reviewer_id
+            model.target_user_id = evaluation.target_user_id
+            model.evaluation_type = evaluation.evaluation_type.value
+            model.is_anonymous = evaluation.is_anonymous
+            model.scores = [score.model_dump() for score in evaluation.scores]
+            model.average_score = evaluation.average_score
+            model.feedback_text = evaluation.feedback_text
 
-        self.session.add(orm)
-        self.session.flush()
-        return orm.to_entity()
+        await self._session.flush()
+        return model.to_entity()
 
-    def get_by_meeting_and_users(
-        self, meeting_id: int, reviewer_id: int, target_user_id: int
-    ) -> DomainEvaluation | None:
-        stmt = (
-            select(ORMEvaluation)
-            .where(
-                ORMEvaluation.meeting_id == meeting_id,
-                ORMEvaluation.reviewer_id == reviewer_id,
-                ORMEvaluation.target_user_id == target_user_id,
-            )
-            .options(
-                joinedload(ORMEvaluation.reviewer),
-                joinedload(ORMEvaluation.target_user),
-            )
-        )
-        orm = self.session.scalars(stmt).first()
-        return self._to_domain(orm) if orm else None
-
-    def get_evaluations_by_meeting(
+    async def get_by_meeting(
         self, meeting_id: int, evaluation_type: str | None = None
-    ) -> list[DomainEvaluation]:
-        stmt = (
-            select(ORMEvaluation)
-            .where(
-                ORMEvaluation.meeting_id == meeting_id,
-            )
-            .options(
-                joinedload(ORMEvaluation.reviewer),
-                joinedload(ORMEvaluation.target_user),
-            )
-            .order_by(desc(ORMEvaluation.created_at))
+    ) -> list[MeetingEvaluation]:
+        stmt = select(MeetingEvaluationModel).where(
+            MeetingEvaluationModel.meeting_id == meeting_id
         )
-        if evaluation_type:
-            stmt = stmt.where(ORMEvaluation.evaluation_type == evaluation_type)
-        orms = self.session.scalars(stmt).all()
-        return [self._to_domain(orm) for orm in orms]
+        if evaluation_type is not None:
+            stmt = stmt.where(
+                MeetingEvaluationModel.evaluation_type == evaluation_type
+            )
+        stmt = stmt.order_by(desc(MeetingEvaluationModel.created_at))
+        models = (await self._session.scalars(stmt)).all()
+        return [model.to_entity() for model in models]
 
-    def get_evaluations_for_user_in_meeting(
+    async def get_by_meeting_and_users(
+        self, meeting_id: int, reviewer_id: int, target_user_id: int
+    ) -> MeetingEvaluation | None:
+        stmt = select(MeetingEvaluationModel).where(
+            MeetingEvaluationModel.meeting_id == meeting_id,
+            MeetingEvaluationModel.reviewer_id == reviewer_id,
+            MeetingEvaluationModel.target_user_id == target_user_id,
+        )
+        model = (await self._session.scalars(stmt)).first()
+        return model.to_entity() if model is not None else None
+
+    async def get_for_user_in_meeting(
         self, meeting_id: int, target_user_id: int
-    ) -> list[DomainEvaluation]:
-        stmt = (
-            select(ORMEvaluation)
-            .where(
-                ORMEvaluation.meeting_id == meeting_id,
-                ORMEvaluation.target_user_id == target_user_id,
-            )
-            .options(
-                joinedload(ORMEvaluation.reviewer),
-                joinedload(ORMEvaluation.target_user),
-            )
+    ) -> list[MeetingEvaluation]:
+        stmt = select(MeetingEvaluationModel).where(
+            MeetingEvaluationModel.meeting_id == meeting_id,
+            MeetingEvaluationModel.target_user_id == target_user_id,
         )
-        orms = self.session.scalars(stmt).all()
-        return [self._to_domain(orm) for orm in orms]
-
-    def count_evaluations_by_reviewer(self, meeting_id: int, reviewer_id: int) -> int:
-        stmt = select(func.count(ORMEvaluation.id)).where(
-            ORMEvaluation.meeting_id == meeting_id,
-            ORMEvaluation.reviewer_id == reviewer_id,
-        )
-        return self.session.scalar(stmt) or 0
+        models = (await self._session.scalars(stmt)).all()
+        return [model.to_entity() for model in models]
 
 
-__all__ = ["MeetingEvaluationRepository"]
+__all__ = ["AsyncMeetingEvaluationRepository"]

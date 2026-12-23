@@ -1,247 +1,239 @@
-"""
-Reminder & Notification Dishka Provider.
-"""
+"""Dishka provider for the ``reminder`` module (Tier 9)."""
+
+from __future__ import annotations
 
 from dishka import Provider, Scope, provide
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.duty.infrastructure.repository import DutyRepository
-from app.homework.infrastructure.homework_assignee_repository import (
-    HomeworkAssigneeRepository,
+from app.duty.contracts import DutyQueryPort
+from app.homework.contracts import HomeworkQueryPort
+from app.meeting.contracts import MeetingQueryPort
+from app.reminder.application.commands import (
+    CleanExpiredNotificationsCommandHandler,
+    DeleteAllReadNotificationsCommandHandler,
+    DeleteNotificationCommandHandler,
+    MarkAllNotificationsReadCommandHandler,
+    MarkNotificationReadCommandHandler,
+    RegisterPushSubscriptionCommandHandler,
+    ScanAndSendRemindersCommandHandler,
+    SendWebPushCommandHandler,
+    UnregisterPushSubscriptionCommandHandler,
 )
-from app.homework.infrastructure.homework_exercise_repository import (
-    HomeworkExerciseRepository,
-)
-from app.homework.infrastructure.homework_repository import HomeworkRepository
-from app.homework.infrastructure.homework_submission_repository import (
-    HomeworkSubmissionRepository,
-)
-from app.meeting.infrastructure.repository import (
-    MeetingEvaluationRepository,
-    MeetingOverallEvaluationRepository,
-    MeetingRepository,
-)
-from app.reminder.application.clean_expired_notifications_use_case import (
-    CleanExpiredNotificationsUseCase,
-)
-from app.reminder.application.delete_all_read_notifications_use_case import (
-    DeleteAllReadNotificationsUseCase,
-)
-from app.reminder.application.delete_notification_use_case import (
-    DeleteNotificationUseCase,
-)
-from app.reminder.application.get_my_notifications_use_case import (
-    GetMyNotificationsUseCase,
-)
-from app.reminder.application.get_unread_notification_count_use_case import (
-    GetUnreadNotificationCountUseCase,
-)
-from app.reminder.application.mark_all_notifications_as_read_use_case import (
-    MarkAllNotificationsAsReadUseCase,
-)
-from app.reminder.application.mark_notification_as_read_use_case import (
-    MarkNotificationAsReadUseCase,
-)
-from app.reminder.application.register_push_subscription_use_case import (
-    RegisterPushSubscriptionUseCase,
+from app.reminder.application.ports import WebPushPort
+from app.reminder.application.queries import (
+    GetUnreadCountQueryHandler,
+    ListMyNotificationsQueryHandler,
 )
 from app.reminder.application.reminder_dispatcher import ReminderDispatcher
-from app.reminder.application.scan_and_send_reminders_use_case import (
-    ScanAndSendRemindersUseCase,
-)
-from app.reminder.application.scanners.duty_scanner import DutyTaskScanner
-from app.reminder.application.scanners.homework_scanner import HomeworkTaskScanner
-from app.reminder.application.scanners.meeting_evaluation_scanner import (
+from app.reminder.application.scanners import (
+    DutyTaskScanner,
+    HomeworkTaskScanner,
     MeetingEvaluationTaskScanner,
-)
-from app.reminder.application.scanners.upcoming_meeting_scanner import (
     UpcomingMeetingTaskScanner,
 )
-from app.reminder.application.send_web_push_notification_use_case import (
-    SendWebPushNotificationUseCase,
+from app.reminder.contracts import NotificationDispatchPort
+from app.reminder.domain.repository import (
+    NotificationRepositoryPort,
+    PushSubscriptionRepositoryPort,
 )
-from app.reminder.application.unregister_push_subscription_use_case import (
-    UnregisterPushSubscriptionUseCase,
-)
-from app.reminder.domain.repository import PushSubscriptionRepository
+from app.reminder.infrastructure.dispatch_port import SqlNotificationDispatchPort
 from app.reminder.infrastructure.repository import (
-    NotificationRepository,
-    PushSubscriptionRepositoryImpl,
+    AsyncNotificationRepository,
+    AsyncPushSubscriptionRepository,
 )
 from app.reminder.infrastructure.web_push_service import WebPushService
-from app.shared.infrastructure.notification.dispatcher import (
-    UnifiedNotificationDispatcher,
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
 )
-from app.team.infrastructure.repository import TeamRepository
-from app.user.infrastructure.repository import UserRepository
+from app.user.contracts import UserQueryPort
 
 
-class ReminderModuleProvider(Provider):
-    scope = Scope.REQUEST
+class ReminderProvider(Provider):
+    """Wires reminder repositories, dispatch port, scanners and handlers."""
 
-    # Repositories
-    @provide
-    def get_notification_repo(self, session: Session) -> NotificationRepository:
-        return NotificationRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def notification_repository(
+        self, session: AsyncSession
+    ) -> AsyncNotificationRepository:
+        return AsyncNotificationRepository(session)
 
-    @provide
-    def get_push_subscription_repo(
-        self, session: Session
-    ) -> PushSubscriptionRepository:
-        return PushSubscriptionRepositoryImpl(session)
+    @provide(scope=Scope.REQUEST)
+    def notification_repository_port(
+        self, repository: AsyncNotificationRepository
+    ) -> NotificationRepositoryPort:
+        return repository
 
-    # External Web Push Service
+    @provide(scope=Scope.REQUEST)
+    def push_subscription_repository(
+        self, session: AsyncSession
+    ) -> AsyncPushSubscriptionRepository:
+        return AsyncPushSubscriptionRepository(session)
+
+    @provide(scope=Scope.REQUEST)
+    def push_subscription_repository_port(
+        self, repository: AsyncPushSubscriptionRepository
+    ) -> PushSubscriptionRepositoryPort:
+        return repository
+
     @provide(scope=Scope.APP)
-    def get_web_push_service(self) -> WebPushService:
+    def web_push_service(self) -> WebPushService:
         return WebPushService(settings)
 
-    # Use Cases
-    @provide
-    def get_my_notifications_use_case(
-        self, repo: NotificationRepository
-    ) -> GetMyNotificationsUseCase:
-        return GetMyNotificationsUseCase(repo)
+    @provide(scope=Scope.REQUEST)
+    def web_push_port(self, service: WebPushService) -> WebPushPort:
+        return service
 
-    @provide
-    def get_unread_count_use_case(
-        self, repo: NotificationRepository
-    ) -> GetUnreadNotificationCountUseCase:
-        return GetUnreadNotificationCountUseCase(repo)
-
-    @provide
-    def mark_read_use_case(
-        self, repo: NotificationRepository
-    ) -> MarkNotificationAsReadUseCase:
-        return MarkNotificationAsReadUseCase(repo)
-
-    @provide
-    def mark_all_read_use_case(
-        self, repo: NotificationRepository
-    ) -> MarkAllNotificationsAsReadUseCase:
-        return MarkAllNotificationsAsReadUseCase(repo)
-
-    @provide
-    def register_push_sub_use_case(
-        self, repo: PushSubscriptionRepository
-    ) -> RegisterPushSubscriptionUseCase:
-        return RegisterPushSubscriptionUseCase(repo)
-
-    @provide
-    def unregister_push_sub_use_case(
-        self, repo: PushSubscriptionRepository
-    ) -> UnregisterPushSubscriptionUseCase:
-        return UnregisterPushSubscriptionUseCase(repo)
-
-    @provide
-    def send_web_push_notification_use_case(
+    @provide(scope=Scope.REQUEST)
+    def notification_dispatch_adapter(
         self,
-        repo: PushSubscriptionRepository,
-        web_push_service: WebPushService,
-    ) -> SendWebPushNotificationUseCase:
-        return SendWebPushNotificationUseCase(repo, web_push_service)
+        user_query: UserQueryPort,
+        dispatcher: AsyncNotificationDispatcher,
+    ) -> SqlNotificationDispatchPort:
+        return SqlNotificationDispatchPort(user_query, dispatcher)
 
-    # Scanners & Dispatcher
-    @provide
-    def get_homework_scanner(
+    @provide(scope=Scope.REQUEST)
+    def notification_dispatch_port(
+        self, adapter: SqlNotificationDispatchPort
+    ) -> NotificationDispatchPort:
+        return adapter
+
+    @provide(scope=Scope.REQUEST)
+    def reminder_dispatcher(
         self,
-        homework_repo: HomeworkRepository,
-        homework_assignee_repo: HomeworkAssigneeRepository,
-        homework_submission_repo: HomeworkSubmissionRepository,
-        homework_exercise_repo: HomeworkExerciseRepository,
-    ) -> HomeworkTaskScanner:
-        return HomeworkTaskScanner(
-            homework_repo=homework_repo,
-            homework_assignee_repo=homework_assignee_repo,
-            homework_submission_repo=homework_submission_repo,
-            homework_exercise_repo=homework_exercise_repo,
-        )
-
-    @provide
-    def get_duty_scanner(
-        self,
-        duty_repo: DutyRepository,
-        team_repo: TeamRepository,
-    ) -> DutyTaskScanner:
-        return DutyTaskScanner(
-            duty_repo=duty_repo,
-            team_repo=team_repo,
-        )
-
-    @provide
-    def get_meeting_evaluation_scanner(
-        self,
-        meeting_repo: MeetingRepository,
-        evaluation_repo: MeetingEvaluationRepository,
-        overall_eval_repo: MeetingOverallEvaluationRepository,
-    ) -> MeetingEvaluationTaskScanner:
-        return MeetingEvaluationTaskScanner(
-            meeting_repo=meeting_repo,
-            evaluation_repo=evaluation_repo,
-            overall_eval_repo=overall_eval_repo,
-        )
-
-    @provide
-    def get_upcoming_meeting_scanner(
-        self,
-        meeting_repo: MeetingRepository,
-    ) -> UpcomingMeetingTaskScanner:
-        return UpcomingMeetingTaskScanner(
-            meeting_repo=meeting_repo,
-        )
-
-    @provide
-    def delete_notification_use_case(
-        self, notification_repo: NotificationRepository
-    ) -> DeleteNotificationUseCase:
-        return DeleteNotificationUseCase(notification_repo=notification_repo)
-
-    @provide
-    def delete_all_read_notifications_use_case(
-        self, notification_repo: NotificationRepository
-    ) -> DeleteAllReadNotificationsUseCase:
-        return DeleteAllReadNotificationsUseCase(
-            notification_repo=notification_repo
-        )
-
-    @provide
-    def clean_expired_notifications_use_case(
-        self, notification_repo: NotificationRepository
-    ) -> CleanExpiredNotificationsUseCase:
-        return CleanExpiredNotificationsUseCase(
-            notification_repo=notification_repo
-        )
-
-    @provide
-    def get_reminder_dispatcher(
-        self,
-        notification_repo: NotificationRepository,
-        user_repo: UserRepository,
-        unified_dispatcher: UnifiedNotificationDispatcher,
+        dispatch_port: NotificationDispatchPort,
+        user_query: UserQueryPort,
     ) -> ReminderDispatcher:
-        return ReminderDispatcher(
-            notification_repo=notification_repo,
-            user_repo=user_repo,
-            unified_dispatcher=unified_dispatcher,
-        )
+        return ReminderDispatcher(dispatch_port, user_query)
 
-    @provide
-    def scan_and_send_reminders_use_case(
+    @provide(scope=Scope.REQUEST)
+    def homework_task_scanner(
+        self,
+        homework_query: HomeworkQueryPort,
+        user_query: UserQueryPort,
+    ) -> HomeworkTaskScanner:
+        return HomeworkTaskScanner(homework_query, user_query)
+
+    @provide(scope=Scope.REQUEST)
+    def duty_task_scanner(
+        self, duty_query: DutyQueryPort
+    ) -> DutyTaskScanner:
+        return DutyTaskScanner(duty_query)
+
+    @provide(scope=Scope.REQUEST)
+    def upcoming_meeting_task_scanner(
+        self,
+        meeting_query: MeetingQueryPort,
+        user_query: UserQueryPort,
+    ) -> UpcomingMeetingTaskScanner:
+        return UpcomingMeetingTaskScanner(meeting_query, user_query)
+
+    @provide(scope=Scope.REQUEST)
+    def meeting_evaluation_task_scanner(
+        self,
+        meeting_query: MeetingQueryPort,
+        user_query: UserQueryPort,
+    ) -> MeetingEvaluationTaskScanner:
+        return MeetingEvaluationTaskScanner(meeting_query, user_query)
+
+    @provide(scope=Scope.REQUEST)
+    def scan_and_send_reminders_handler(
         self,
         homework_scanner: HomeworkTaskScanner,
         duty_scanner: DutyTaskScanner,
         meeting_evaluation_scanner: MeetingEvaluationTaskScanner,
         upcoming_meeting_scanner: UpcomingMeetingTaskScanner,
         dispatcher: ReminderDispatcher,
-        notification_repo: NotificationRepository,
-    ) -> ScanAndSendRemindersUseCase:
-        return ScanAndSendRemindersUseCase(
-            scanners=[
+        notification_repo: NotificationRepositoryPort,
+    ) -> ScanAndSendRemindersCommandHandler:
+        return ScanAndSendRemindersCommandHandler(
+            [
                 homework_scanner,
                 duty_scanner,
                 meeting_evaluation_scanner,
                 upcoming_meeting_scanner,
             ],
-            dispatcher=dispatcher,
-            notification_repo=notification_repo,
+            dispatcher,
+            notification_repo,
         )
+
+    @provide(scope=Scope.REQUEST)
+    def mark_notification_read_handler(
+        self,
+        repository: NotificationRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> MarkNotificationReadCommandHandler:
+        return MarkNotificationReadCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def mark_all_notifications_read_handler(
+        self,
+        repository: NotificationRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> MarkAllNotificationsReadCommandHandler:
+        return MarkAllNotificationsReadCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def delete_notification_handler(
+        self,
+        repository: NotificationRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> DeleteNotificationCommandHandler:
+        return DeleteNotificationCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def delete_all_read_notifications_handler(
+        self,
+        repository: NotificationRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> DeleteAllReadNotificationsCommandHandler:
+        return DeleteAllReadNotificationsCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def clean_expired_notifications_handler(
+        self,
+        repository: NotificationRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> CleanExpiredNotificationsCommandHandler:
+        return CleanExpiredNotificationsCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def register_push_subscription_handler(
+        self,
+        repository: PushSubscriptionRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> RegisterPushSubscriptionCommandHandler:
+        return RegisterPushSubscriptionCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def unregister_push_subscription_handler(
+        self,
+        repository: PushSubscriptionRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> UnregisterPushSubscriptionCommandHandler:
+        return UnregisterPushSubscriptionCommandHandler(repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def send_web_push_handler(
+        self,
+        repository: PushSubscriptionRepositoryPort,
+        uow: AsyncUnitOfWork,
+        web_push: WebPushPort,
+    ) -> SendWebPushCommandHandler:
+        return SendWebPushCommandHandler(repository, uow, web_push)
+
+    @provide(scope=Scope.REQUEST)
+    def list_my_notifications_handler(
+        self, repository: NotificationRepositoryPort
+    ) -> ListMyNotificationsQueryHandler:
+        return ListMyNotificationsQueryHandler(repository)
+
+    @provide(scope=Scope.REQUEST)
+    def get_unread_count_handler(
+        self, repository: NotificationRepositoryPort
+    ) -> GetUnreadCountQueryHandler:
+        return GetUnreadCountQueryHandler(repository)
+
+
+__all__ = ["ReminderProvider"]

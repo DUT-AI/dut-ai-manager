@@ -6,16 +6,25 @@ import {
   FullscreenExitOutlined,
   CodeOutlined,
   TrophyOutlined,
+  CalendarOutlined,
 } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import { useHomeworkSubmissions, useHomework } from '@/features/homework/hooks/useHomeworks';
-import type { UserSubmissionInfo, ExerciseSummary } from '@/features/homework/types/homework.types';
+import type {
+  UserSubmissionInfo,
+  StudentHomeworkDetail,
+  ExerciseSummary,
+} from '@/features/homework/types/homework.types';
 import { UnifiedSubmissionTimeline } from './UnifiedSubmissionTimeline';
 
 const { Text } = Typography;
 
 export interface SubmissionHistoryModalProps {
   homeworkId: number | null;
-  user: UserSubmissionInfo | null;
+  user: UserSubmissionInfo | StudentHomeworkDetail | null;
+  personalDeadline?: string | null;
+  commonDeadline?: string | null;
+  isDeadlineExtended?: boolean;
   open: boolean;
   onClose: () => void;
   allExercises?: ExerciseSummary[] | null;
@@ -24,6 +33,9 @@ export interface SubmissionHistoryModalProps {
 export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
   homeworkId,
   user,
+  personalDeadline,
+  commonDeadline,
+  isDeadlineExtended = false,
   open,
   onClose,
   allExercises,
@@ -39,7 +51,14 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
   const requiresGame = homework?.requires_game ?? false;
   const hasBoth = requiresCoding && requiresGame;
 
-  // Tách biệt dứt khoát bài nộp Coding và Game
+  // Evaluate timeliness strictly against personal deadline first, falling back to common deadline
+  const effectiveDeadline =
+    personalDeadline ??
+    (user && 'deadline' in user ? user.deadline : null) ??
+    commonDeadline ??
+    homework?.deadline ??
+    null;
+
   const codingSubmissions = useMemo(
     () => (submissions || []).filter((s) => s.submission_type === 'CODING'),
     [submissions]
@@ -54,9 +73,10 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
     [gameSubmissions]
   );
 
-  const totalCodingRequired = allExercises && allExercises.length > 0
-    ? allExercises.length
-    : (user?.total_coding_required ?? 0);
+  const totalCodingRequired =
+    allExercises && allExercises.length > 0
+      ? allExercises.length
+      : (user?.total_coding_required ?? 0);
 
   const completedCodingCount = useMemo(() => {
     if (!allExercises || allExercises.length === 0) {
@@ -93,13 +113,33 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
                           : 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300'
                     }`}
                   >
-                    {completedCodingCount}/{totalCodingRequired} bài con
+                    {completedCodingCount}/{totalCodingRequired} bài con đạt
                   </span>
                 )}
+                {isDeadlineExtended && (
+                  <Tag color="purple" className="m-0 text-[11px] rounded-md font-semibold">
+                    Đã gia hạn cá nhân
+                  </Tag>
+                )}
               </div>
-              <Text type="secondary" className="text-xs font-normal">
-                Học viên: <span className="font-medium text-gray-800 dark:text-gray-200">{user?.name || `Học viên #${user?.user_id}`}</span> (ID: #{user?.user_id})
-              </Text>
+              <div className="flex items-center gap-3 flex-wrap mt-0.5">
+                <Text type="secondary" className="text-xs font-normal">
+                  Học viên:{' '}
+                  <span className="font-medium text-gray-800 dark:text-gray-200">
+                    {user?.name || `Học viên #${user?.user_id}`}
+                  </span>{' '}
+                  (ID: #{user?.user_id})
+                </Text>
+                {effectiveDeadline && (
+                  <Text type="secondary" className="text-xs font-normal flex items-center gap-1">
+                    <CalendarOutlined className="text-indigo-500" />
+                    Hạn cá nhân:{' '}
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      {dayjs(effectiveDeadline).format('DD/MM/YYYY HH:mm')}
+                    </span>
+                  </Text>
+                )}
+              </div>
             </div>
           </div>
           <Tooltip title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Phóng to toàn màn hình'}>
@@ -134,7 +174,7 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
         },
       }}
       centered={!isFullscreen}
-      destroyOnClose
+      destroyOnHidden
     >
       <div className="py-2">
         {isLoading ? (
@@ -162,7 +202,7 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
                     <UnifiedSubmissionTimeline
                       submissions={codingSubmissions}
                       type="CODING"
-                      deadline={homework?.deadline}
+                      deadline={effectiveDeadline}
                       showExerciseOverview={true}
                       allExercises={allExercises}
                     />
@@ -185,7 +225,7 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
                     <UnifiedSubmissionTimeline
                       submissions={gameSubmissions}
                       type="GAME"
-                      deadline={homework?.deadline}
+                      deadline={effectiveDeadline}
                       showExerciseOverview={false}
                     />
                   </div>
@@ -197,14 +237,14 @@ export const SubmissionHistoryModal: React.FC<SubmissionHistoryModalProps> = ({
           <UnifiedSubmissionTimeline
             submissions={gameSubmissions}
             type="GAME"
-            deadline={homework?.deadline}
+            deadline={effectiveDeadline}
             showExerciseOverview={false}
           />
         ) : (
           <UnifiedSubmissionTimeline
             submissions={codingSubmissions}
             type="CODING"
-            deadline={homework?.deadline}
+            deadline={effectiveDeadline}
             showExerciseOverview={true}
             allExercises={allExercises}
           />

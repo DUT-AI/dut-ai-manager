@@ -1,19 +1,19 @@
 import axiosInstance from '../../../services/axiosInstance';
 import type { ApiResponse } from '@/types/api.types';
-import type { TeamResponse, TeamCreate, TeamUpdate } from '@/features/teams/types/team.types';
+import type { TeamOptionDto, TeamResponse, TeamCreate, TeamUpdate } from '@/features/teams/types/team.types';
 
 export const teamService = {
   subPath: 'teams',
 
-  async getTeams(skip = 0, limit = 100) {
+  async getTeams(page = 1, pageSize = 100) {
     const response = await axiosInstance.get<ApiResponse<TeamResponse[]>>(`/${this.subPath}`, {
-      params: { skip, limit }
+      params: { page: Math.max(1, page), page_size: pageSize }
     });
     return response.data;
   },
 
   async getTeamOptions() {
-    const response = await axiosInstance.get<ApiResponse<Array<{ id: number; name: string }>>>(`/${this.subPath}/options`);
+    const response = await axiosInstance.get<ApiResponse<TeamOptionDto[]>>(`/${this.subPath}/options`);
     return response.data;
   },
 

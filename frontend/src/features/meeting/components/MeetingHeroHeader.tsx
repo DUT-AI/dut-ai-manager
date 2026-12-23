@@ -17,6 +17,7 @@ import {
 } from '../hooks/useMeetings';
 import { useMeetingPermissions } from '../hooks/useMeetingPermissions';
 import { MeetingModal } from './MeetingModal';
+import type { MeetingCreate } from '../types/meeting.types';
 
 const { Title, Paragraph } = Typography;
 
@@ -36,7 +37,7 @@ export const MeetingHeroHeader: React.FC<Props> = ({
   const deleteMeetingMutation = useDeleteMeeting();
   const updateMeetingMutation = useUpdateMeeting();
 
-  const { isTrainer } = useMeetingPermissions(meeting);
+  const { canManage } = useMeetingPermissions(meeting);
 
   if (!meeting) return null;
 
@@ -56,7 +57,7 @@ export const MeetingHeroHeader: React.FC<Props> = ({
     }
   };
 
-  const handleEditSubmit = async (data: any) => {
+  const handleEditSubmit = async (data: MeetingCreate) => {
     try {
       await updateMeetingMutation.mutateAsync({ id: meeting.id, data });
       message.success('Cập nhật buổi học thành công');
@@ -157,7 +158,7 @@ export const MeetingHeroHeader: React.FC<Props> = ({
           {/* Action buttons on header */}
           <div className="flex items-center gap-2 self-stretch md:self-center shrink-0 flex-wrap pt-2 md:pt-0">
             {/* Quick Enable Evaluation Button */}
-            {!meeting.enable_evaluation && isTrainer && (
+            {!meeting.enable_evaluation && canManage && (
               <Button
                 ghost
                 icon={<ThunderboltOutlined />}
@@ -169,8 +170,8 @@ export const MeetingHeroHeader: React.FC<Props> = ({
               </Button>
             )}
 
-            {/* Trainer Actions */}
-            {isTrainer && (
+            {/* Manager Actions */}
+            {canManage && (
               <Space size="small">
                 <Button ghost icon={<EditOutlined />} onClick={() => setIsEditModalOpen(true)}>
                   Chỉnh sửa

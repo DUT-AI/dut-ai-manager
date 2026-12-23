@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Form, Rate, Input, message, Typography, Space, Divider, Alert } from 'antd';
+import { Modal, Form, Rate, Input, message, Typography, Space, Divider, Alert, Grid } from 'antd';
 import { StarFilled, CheckCircleOutlined } from '@ant-design/icons';
 import { meetingService } from '../services/meeting.service';
 import { useQueryClient } from '@tanstack/react-query';
@@ -39,7 +39,13 @@ const MEETING_OVERALL_CRITERIA = [
     label: 'Mức độ Chuẩn bị bài trước buổi học',
     desc: 'Đọc trước tài liệu, chuẩn bị bài tập / môi trường trước khi lên lớp',
   },
-];
+] as const;
+
+type MeetingOverallCriteriaCode = (typeof MEETING_OVERALL_CRITERIA)[number]['code'];
+
+type MeetingOverallFormValues = {
+  general_feedback?: string;
+} & Record<MeetingOverallCriteriaCode, number>;
 
 export const MeetingOverallEvaluationModal: React.FC<Props> = ({
   open,
@@ -53,6 +59,7 @@ export const MeetingOverallEvaluationModal: React.FC<Props> = ({
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const queryClient = useQueryClient();
+  const screens = Grid.useBreakpoint();
 
   useEffect(() => {
     if (open) {
@@ -78,7 +85,7 @@ export const MeetingOverallEvaluationModal: React.FC<Props> = ({
     }
   }, [open, existingEvaluation, form]);
 
-  const handleFinish = async (values: any) => {
+  const handleFinish = async (values: MeetingOverallFormValues) => {
     try {
       setSubmitting(true);
       const scores = MEETING_OVERALL_CRITERIA.map((c) => ({
@@ -100,8 +107,9 @@ export const MeetingOverallEvaluationModal: React.FC<Props> = ({
       queryClient.invalidateQueries({ queryKey: ['meeting-overall-evaluation', meetingId] });
       queryClient.invalidateQueries({ queryKey: ['meeting-evaluation-summary', meetingId] });
       onSuccess();
-    } catch (err: any) {
-      message.error(err?.response?.data?.message || 'Không thể lưu đánh giá buổi học');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } }; message?: string };
+      message.error(error?.response?.data?.message || error?.message || 'Không thể lưu đánh giá buổi học');
     } finally {
       setSubmitting(false);
     }
@@ -131,7 +139,8 @@ export const MeetingOverallEvaluationModal: React.FC<Props> = ({
       confirmLoading={submitting}
       okText={existingEvaluation ? 'Cập Nhật Đánh Giá' : 'Gửi Đánh Giá Buổi Học'}
       cancelText="Đóng"
-      width={600}
+      width={screens.md ? 600 : '92%'}
+      centered={!screens.md}
       destroyOnClose
     >
       <Alert
@@ -155,7 +164,16 @@ export const MeetingOverallEvaluationModal: React.FC<Props> = ({
                 border: '1px solid #e2e8f0',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 4,
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
                 <Text strong style={{ fontSize: 14 }}>
                   {criterion.label}
                 </Text>

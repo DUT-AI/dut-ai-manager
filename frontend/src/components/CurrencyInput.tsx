@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Input, type InputProps, type InputRef } from 'antd';
 
 export interface CurrencyInputProps extends Omit<InputProps, 'value' | 'onChange'> {
@@ -23,13 +23,15 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
 }) => {
   const inputRef = useRef<InputRef>(null);
 
+  const [prevValue, setPrevValue] = useState<number | null | undefined>(value);
   const [displayValue, setDisplayValue] = useState<string>(() => {
     if (value === undefined || value === null) return '';
     return value.toLocaleString('en-US');
   });
 
   // Sync with external value changes (e.g. form.setFieldsValue or reset)
-  useEffect(() => {
+  if (value !== prevValue) {
+    setPrevValue(value);
     if (value === undefined || value === null) {
       setDisplayValue('');
     } else {
@@ -39,7 +41,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
         setDisplayValue(value.toLocaleString('en-US'));
       }
     }
-  }, [value]);
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target;

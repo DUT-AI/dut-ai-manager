@@ -64,7 +64,7 @@ const NotificationDetailModal: React.FC<NotificationDetailModalProps> = ({
                         <Tag color="blue">{notification.category}</Tag>
                     </Descriptions.Item>
                     <Descriptions.Item label="Mức độ">
-                        <Tag color={notification.level === 'CRITICAL' ? 'red' : 'orange'}>
+                        <Tag color={notification.level === 'CRITICAL' ? 'red' : notification.level === 'SUCCESS' ? 'green' : 'orange'}>
                             {notification.level}
                         </Tag>
                     </Descriptions.Item>

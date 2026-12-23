@@ -8,7 +8,7 @@ export type MessageRole = components['schemas']['MessageRole'];
 export type ToolCallRecord = components['schemas']['ToolCallRecord'];
 export type ChatMessageMetadata = components['schemas']['ChatMessageMetadata'];
 export type ChatMessage = components['schemas']['ChatMessageDto'];
-export type ChatSession = components['schemas']['ChatSessionDto'];
+export type ChatSession = components['schemas']['ChatSessionSummaryDto'];
 export type QuickPromptItem = components['schemas']['QuickPromptItem'];
 export type SendChatPayload = components['schemas']['SendChatRequest'];
 

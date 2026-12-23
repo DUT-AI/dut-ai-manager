@@ -1,142 +1,161 @@
+"""Dishka provider for the pure-CQRS ``report`` module (Tier 9)."""
+
+from __future__ import annotations
+
 from dishka import Provider, Scope, provide
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.bonus_point.infrastructure.repository import BonusPointRepository
-from app.homework.application import GetUnsubmittedHomeworksForUserUseCase
-from app.meeting.infrastructure.repository import (
-    MeetingRepository,
-    ParticipantRepository,
+from app.homework.contracts import HomeworkQueryPort
+from app.report.application.commands import (
+    FinalizePreviousMonthTitlesCommandHandler,
+    RecalculateMonthlyStatsCommandHandler,
 )
-from app.permission_request.infrastructure.repository import PermissionRequestRepository
-from app.report.application.participation_use_cases import (
-    GetParticipationAnalysisUseCase,
-    GetParticipationLeaderboardUseCase,
+from app.report.application.ports import (
+    MonthlyTitleNotificationPort,
+    ReportReadPort,
+    ReportWritePort,
 )
-from app.report.application.title_use_cases import (
-    AssignMonthlyTitlesUseCase,
-    GetCurrentTitleUseCase,
-    GetMonthlyTitlesReportUseCase,
+from app.report.application.queries import (
+    GetActivityTrendQueryHandler,
+    GetBonusPointsReportQueryHandler,
+    GetDailySummaryQueryHandler,
+    GetDashboardOverviewQueryHandler,
+    GetLeaderboardQueryHandler,
+    GetMonthlyStatsQueryHandler,
+    GetParticipationReportQueryHandler,
+    GetPermissionRequestsReportQueryHandler,
+    GetTitlesReportQueryHandler,
+    GetUserCurrentTitleQueryHandler,
+    GetViolationsReportQueryHandler,
 )
-from app.report.application.trend_use_cases import GetActivityTrendUseCase
-from app.report.application.use_cases import (
-    GetBonusPointReportUseCase,
-    GetDailySummaryUseCase,
-    GetDashboardOverviewUseCase,
-    GetMonthlyActivityDatesUseCase,
-    GetViolationReportUseCase,
+from app.report.contracts import ReportQueryPort
+from app.report.infrastructure.monthly_stats_recalculator import (
+    SqlMonthlyStatsRecalculator,
 )
-from app.user.infrastructure.monthly_stats_repository import MonthlyUserStatsRepository
-from app.user.infrastructure.repository import UserRepository
-from app.violation.infrastructure.repository import ViolationRepository
+from app.report.infrastructure.query_port import SqlReportQueryPort
+from app.report.infrastructure.title_notification_adapter import (
+    MonthlyTitleNotificationAdapter,
+)
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
+)
 
 
-class ReportModuleProvider(Provider):
-    scope = Scope.REQUEST
+class ReportProvider(Provider):
+    """Wires report read projections, write ports, notifications, and handlers."""
 
-    @provide
-    def get_daily_summary_uc(
+    @provide(scope=Scope.REQUEST)
+    def sql_report_query_port(
         self,
-        meeting_repo: MeetingRepository,
-        permission_repo: PermissionRequestRepository,
-        violation_repo: ViolationRepository,
-        bonus_point_repo: BonusPointRepository,
-    ) -> GetDailySummaryUseCase:
-        return GetDailySummaryUseCase(
-            meeting_repo, permission_repo, violation_repo, bonus_point_repo
+        session: AsyncSession,
+        homework_query: HomeworkQueryPort,
+    ) -> SqlReportQueryPort:
+        return SqlReportQueryPort(session, homework_query)
+
+    @provide(scope=Scope.REQUEST)
+    def report_query_port(
+        self, port: SqlReportQueryPort
+    ) -> ReportQueryPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def report_read_port(self, port: SqlReportQueryPort) -> ReportReadPort:
+        return port
+
+    @provide(scope=Scope.REQUEST)
+    def report_write_port(
+        self, session: AsyncSession
+    ) -> ReportWritePort:
+        return SqlMonthlyStatsRecalculator(session)
+
+    @provide(scope=Scope.REQUEST)
+    def monthly_title_notification_port(
+        self, dispatcher: AsyncNotificationDispatcher
+    ) -> MonthlyTitleNotificationPort:
+        return MonthlyTitleNotificationAdapter(dispatcher)
+
+    @provide(scope=Scope.REQUEST)
+    def recalculate_monthly_stats_handler(
+        self, write_port: ReportWritePort
+    ) -> RecalculateMonthlyStatsCommandHandler:
+        return RecalculateMonthlyStatsCommandHandler(write_port)
+
+    @provide(scope=Scope.REQUEST)
+    def finalize_previous_month_titles_handler(
+        self,
+        write_port: ReportWritePort,
+        notification_port: MonthlyTitleNotificationPort,
+    ) -> FinalizePreviousMonthTitlesCommandHandler:
+        return FinalizePreviousMonthTitlesCommandHandler(
+            write_port=write_port,
+            notification_port=notification_port,
         )
 
-    @provide
-    def get_monthly_activity_dates_uc(
-        self,
-        meeting_repo: MeetingRepository,
-        permission_repo: PermissionRequestRepository,
-        violation_repo: ViolationRepository,
-        bonus_point_repo: BonusPointRepository,
-    ) -> GetMonthlyActivityDatesUseCase:
-        return GetMonthlyActivityDatesUseCase(
-            meeting_repo, permission_repo, violation_repo, bonus_point_repo
-        )
+    @provide(scope=Scope.REQUEST)
+    def get_dashboard_overview_handler(
+        self, read_port: ReportReadPort
+    ) -> GetDashboardOverviewQueryHandler:
+        return GetDashboardOverviewQueryHandler(read_port)
 
-    @provide
-    def get_dashboard_overview_uc(
-        self,
-        user_repo: UserRepository,
-        meeting_repo: MeetingRepository,
-        permission_repo: PermissionRequestRepository,
-        violation_repo: ViolationRepository,
-        bonus_point_repo: BonusPointRepository,
-        get_unsubmitted_homeworks_uc: GetUnsubmittedHomeworksForUserUseCase,
-    ) -> GetDashboardOverviewUseCase:
-        return GetDashboardOverviewUseCase(
-            user_repo,
-            meeting_repo,
-            permission_repo,
-            violation_repo,
-            bonus_point_repo,
-            get_unsubmitted_homeworks_uc,
-        )
+    @provide(scope=Scope.REQUEST)
+    def get_daily_summary_handler(
+        self, read_port: ReportReadPort
+    ) -> GetDailySummaryQueryHandler:
+        return GetDailySummaryQueryHandler(read_port)
 
-    @provide
-    def get_bonus_point_report_uc(
-        self, bonus_point_repo: BonusPointRepository
-    ) -> GetBonusPointReportUseCase:
-        return GetBonusPointReportUseCase(bonus_point_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_monthly_stats_handler(
+        self, read_port: ReportReadPort
+    ) -> GetMonthlyStatsQueryHandler:
+        return GetMonthlyStatsQueryHandler(read_port)
 
-    @provide
-    def get_violation_report_uc(
-        self, violation_repo: ViolationRepository
-    ) -> GetViolationReportUseCase:
-        return GetViolationReportUseCase(violation_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_participation_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetParticipationReportQueryHandler:
+        return GetParticipationReportQueryHandler(read_port)
 
-    @provide
-    def get_current_title_uc(
-        self, stats_repo: MonthlyUserStatsRepository
-    ) -> GetCurrentTitleUseCase:
-        return GetCurrentTitleUseCase(stats_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_bonus_points_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetBonusPointsReportQueryHandler:
+        return GetBonusPointsReportQueryHandler(read_port)
 
-    @provide
-    def get_monthly_titles_report_uc(
-        self,
-        stats_repo: MonthlyUserStatsRepository,
-    ) -> GetMonthlyTitlesReportUseCase:
-        return GetMonthlyTitlesReportUseCase(stats_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_violations_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetViolationsReportQueryHandler:
+        return GetViolationsReportQueryHandler(read_port)
 
-    @provide
-    def get_assign_monthly_titles_uc(
-        self,
-        stats_repo: MonthlyUserStatsRepository,
-        bonus_repo: BonusPointRepository,
-        violation_repo: ViolationRepository,
-        user_repo: UserRepository,
-        analysis_uc: GetParticipationAnalysisUseCase,
-    ) -> AssignMonthlyTitlesUseCase:
-        return AssignMonthlyTitlesUseCase(
-            stats_repo, bonus_repo, violation_repo, user_repo, analysis_uc
-        )
+    @provide(scope=Scope.REQUEST)
+    def get_permission_requests_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetPermissionRequestsReportQueryHandler:
+        return GetPermissionRequestsReportQueryHandler(read_port)
 
-    @provide
-    def get_participation_analysis_uc(
-        self,
-        participant_repo: ParticipantRepository,
-        violation_repo: ViolationRepository,
-    ) -> GetParticipationAnalysisUseCase:
-        return GetParticipationAnalysisUseCase(participant_repo, violation_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_titles_report_handler(
+        self, read_port: ReportReadPort
+    ) -> GetTitlesReportQueryHandler:
+        return GetTitlesReportQueryHandler(read_port)
 
-    @provide
-    def get_participation_leaderboard_uc(
-        self,
-        user_repo: UserRepository,
-        participant_repo: ParticipantRepository,
-        violation_repo: ViolationRepository,
-    ) -> GetParticipationLeaderboardUseCase:
-        return GetParticipationLeaderboardUseCase(
-            user_repo, participant_repo, violation_repo
-        )
+    @provide(scope=Scope.REQUEST)
+    def get_user_current_title_handler(
+        self, read_port: ReportReadPort
+    ) -> GetUserCurrentTitleQueryHandler:
+        return GetUserCurrentTitleQueryHandler(read_port)
 
-    @provide
-    def get_activity_trend_uc(
-        self,
-        bonus_point_repo: BonusPointRepository,
-        violation_repo: ViolationRepository,
-        meeting_repo: MeetingRepository,
-    ) -> GetActivityTrendUseCase:
-        return GetActivityTrendUseCase(bonus_point_repo, violation_repo, meeting_repo)
+    @provide(scope=Scope.REQUEST)
+    def get_leaderboard_handler(
+        self, query_port: ReportQueryPort
+    ) -> GetLeaderboardQueryHandler:
+        return GetLeaderboardQueryHandler(query_port)
+
+    @provide(scope=Scope.REQUEST)
+    def get_activity_trend_handler(
+        self, read_port: ReportReadPort
+    ) -> GetActivityTrendQueryHandler:
+        return GetActivityTrendQueryHandler(read_port)
+
+
+__all__ = ["ReportProvider"]

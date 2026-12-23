@@ -1,99 +1,156 @@
+"""Dishka provider for the ``auth`` module (Tier 3)."""
+
+from __future__ import annotations
+
 from dishka import Provider, Scope, provide
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.account_notification_handler import AccountNotificationHandler
-from app.auth.application import (
-    AuthenticateUseCase,
-    AuthenticateZaloPhoneUseCase,
-    ChangePasswordUseCase,
-    CreateAccountUseCase,
-    ForgotPasswordUseCase,
-    GetMeUseCase,
-    RefreshTokenUseCase,
-    UserAccountHandler,
+from app.auth.application.commands import (
+    AuthenticateCommandHandler,
+    AuthenticateZaloPhoneCommandHandler,
+    ChangePasswordCommandHandler,
+    CreateAccountCommandHandler,
+    ForgotPasswordCommandHandler,
+    RefreshTokenCommandHandler,
 )
+from app.auth.application.event_handlers import (
+    OnAccountCreatedNotificationHandler,
+    OnPasswordResetNotificationHandler,
+    OnUserRegisteredHandler,
+)
+from app.auth.application.ports import AccountRepositoryPort
+from app.auth.application.queries import GetMeQueryHandler
+from app.auth.contracts import TokenVerifierPort
 from app.auth.domain.service import AuthService
-from app.auth.domain.token_service import TokenService
-from app.auth.infrastructure.repository import AccountRepository
-from app.shared.infrastructure.discord_service import DiscordService
+from app.auth.infrastructure.repository import AsyncAccountRepository
+from app.auth.infrastructure.token_verifier import JwtTokenVerifierAdapter
+from app.rbac.contracts import RbacAssignmentPort, RbacQueryPort
+from app.shared.domain.unit_of_work import AsyncUnitOfWork
 from app.shared.infrastructure.email_service import EmailService
-from app.user.infrastructure.repository import UserRepository
-from app.zalo.infrastructure.zalo_bot_client import ZaloBotClient
+from app.shared.infrastructure.notification.async_dispatcher import (
+    AsyncNotificationDispatcher,
+)
+from app.user.contracts import UserQueryPort
 
 
-class AuthModuleProvider(Provider):
-    scope = Scope.REQUEST
+class AuthProvider(Provider):
+    """Wires auth repositories, token verifier, handlers and outbox consumers."""
 
     @provide(scope=Scope.APP)
-    def get_auth_service(self) -> AuthService:
+    def auth_service(self) -> AuthService:
         return AuthService()
 
-    @provide(scope=Scope.APP)
-    def get_token_service(self) -> TokenService:
-        return TokenService()
+    @provide(scope=Scope.REQUEST)
+    def account_repository(self, session: AsyncSession) -> AsyncAccountRepository:
+        return AsyncAccountRepository(session)
 
-    @provide
-    def get_account_repo(self, session: Session) -> AccountRepository:
-        return AccountRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def account_repository_port(
+        self, repository: AsyncAccountRepository
+    ) -> AccountRepositoryPort:
+        return repository
 
-    @provide
-    def get_user_repo(self, session: Session) -> UserRepository:
-        return UserRepository(session)
+    @provide(scope=Scope.REQUEST)
+    def jwt_token_verifier(
+        self, user_query: UserQueryPort, rbac_query: RbacQueryPort
+    ) -> JwtTokenVerifierAdapter:
+        return JwtTokenVerifierAdapter(user_query, rbac_query)
 
-    @provide
-    def authenticate_uc(
-        self, account_repo: AccountRepository, user_repo: UserRepository
-    ) -> AuthenticateUseCase:
-        return AuthenticateUseCase(account_repo, user_repo)
+    @provide(scope=Scope.REQUEST)
+    def token_verifier_port(
+        self, verifier: JwtTokenVerifierAdapter
+    ) -> TokenVerifierPort:
+        return verifier
 
-    @provide
-    def authenticate_zalo_phone_uc(
-        self, account_repo: AccountRepository, user_repo: UserRepository
-    ) -> AuthenticateZaloPhoneUseCase:
-        return AuthenticateZaloPhoneUseCase(account_repo, user_repo)
-
-    @provide
-    def refresh_token_uc(self, user_repo: UserRepository) -> RefreshTokenUseCase:
-        return RefreshTokenUseCase(user_repo)
-
-    @provide
-    def change_password_uc(
-        self, account_repo: AccountRepository, user_repo: UserRepository
-    ) -> ChangePasswordUseCase:
-        return ChangePasswordUseCase(account_repo, user_repo)
-
-    @provide
-    def get_me_uc(self, user_repo: UserRepository) -> GetMeUseCase:
-        return GetMeUseCase(user_repo)
-
-    @provide
-    def create_account_uc(
-        self, account_repo: AccountRepository
-    ) -> CreateAccountUseCase:
-        return CreateAccountUseCase(account_repo)
-
-    @provide
-    def get_user_account_handler(
-        self, auth_service: AuthService, account_repo: AccountRepository
-    ) -> UserAccountHandler:
-        return UserAccountHandler(auth_service, account_repo)
-
-    @provide
-    def get_account_notif_handler(
+    @provide(scope=Scope.REQUEST)
+    def authenticate_handler(
         self,
-        email_service: EmailService,
-        discord_service: DiscordService,
-        zalo_bot: ZaloBotClient,
-        user_repo: UserRepository,
-    ) -> AccountNotificationHandler:
-        return AccountNotificationHandler(
-            email_service, discord_service, zalo_bot, user_repo
+        account_repository: AccountRepositoryPort,
+        user_query: UserQueryPort,
+        rbac_query: RbacQueryPort,
+    ) -> AuthenticateCommandHandler:
+        return AuthenticateCommandHandler(
+            account_repository, user_query, rbac_query
         )
 
-    @provide
-    def forgot_password_uc(
+    @provide(scope=Scope.REQUEST)
+    def authenticate_zalo_phone_handler(
+        self, user_query: UserQueryPort, rbac_query: RbacQueryPort
+    ) -> AuthenticateZaloPhoneCommandHandler:
+        return AuthenticateZaloPhoneCommandHandler(user_query, rbac_query)
+
+    @provide(scope=Scope.REQUEST)
+    def refresh_token_handler(
+        self, user_query: UserQueryPort, rbac_query: RbacQueryPort
+    ) -> RefreshTokenCommandHandler:
+        return RefreshTokenCommandHandler(user_query, rbac_query)
+
+    @provide(scope=Scope.REQUEST)
+    def change_password_handler(
         self,
-        account_repo: AccountRepository,
-        user_repo: UserRepository,
-    ) -> ForgotPasswordUseCase:
-        return ForgotPasswordUseCase(account_repo, user_repo)
+        account_repository: AccountRepositoryPort,
+        uow: AsyncUnitOfWork,
+    ) -> ChangePasswordCommandHandler:
+        return ChangePasswordCommandHandler(account_repository, uow)
+
+    @provide(scope=Scope.REQUEST)
+    def create_account_handler(
+        self,
+        account_repository: AccountRepositoryPort,
+        uow: AsyncUnitOfWork,
+        auth_service: AuthService,
+    ) -> CreateAccountCommandHandler:
+        return CreateAccountCommandHandler(
+            account_repository, uow, auth_service
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def forgot_password_handler(
+        self,
+        account_repository: AccountRepositoryPort,
+        user_query: UserQueryPort,
+        uow: AsyncUnitOfWork,
+        auth_service: AuthService,
+    ) -> ForgotPasswordCommandHandler:
+        return ForgotPasswordCommandHandler(
+            account_repository, user_query, uow, auth_service
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def get_me_handler(
+        self, user_query: UserQueryPort, rbac_query: RbacQueryPort
+    ) -> GetMeQueryHandler:
+        return GetMeQueryHandler(user_query, rbac_query)
+
+    @provide(scope=Scope.REQUEST)
+    def on_user_registered_handler(
+        self,
+        rbac_assignment: RbacAssignmentPort,
+        create_account: CreateAccountCommandHandler,
+    ) -> OnUserRegisteredHandler:
+        return OnUserRegisteredHandler(rbac_assignment, create_account)
+
+    @provide(scope=Scope.REQUEST)
+    def on_account_created_handler(
+        self,
+        dispatcher: AsyncNotificationDispatcher,
+        email_service: EmailService,
+        user_query: UserQueryPort,
+    ) -> OnAccountCreatedNotificationHandler:
+        return OnAccountCreatedNotificationHandler(
+            dispatcher, email_service, user_query
+        )
+
+    @provide(scope=Scope.REQUEST)
+    def on_password_reset_requested_handler(
+        self,
+        dispatcher: AsyncNotificationDispatcher,
+        email_service: EmailService,
+        user_query: UserQueryPort,
+    ) -> OnPasswordResetNotificationHandler:
+        return OnPasswordResetNotificationHandler(
+            dispatcher, email_service, user_query
+        )
+
+
+__all__ = ["AuthProvider"]

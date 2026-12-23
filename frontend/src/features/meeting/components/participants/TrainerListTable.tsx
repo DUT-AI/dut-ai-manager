@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import type { ParticipantResponse, MeetingResponse, MeetingDetailResponse, EvaluationResponse } from '../../types/meeting.types';
 import { ParticipantStatusTag } from '../ParticipantStatusTag';
+import { CheckInMethodBadge } from '../CheckInMethodBadge';
 
 const { Text } = Typography;
 
@@ -12,7 +13,7 @@ interface Props {
   meeting: MeetingResponse | MeetingDetailResponse;
   trainers: ParticipantResponse[];
   currentUserId?: number;
-  isTrainer: boolean;
+  canManage: boolean;
   isEnded: boolean;
   traineeEvalsByReviewerId?: Map<number, EvaluationResponse>;
   onEditStatus: (participant: ParticipantResponse) => void;
@@ -21,7 +22,7 @@ interface Props {
 export const TrainerListTable: React.FC<Props> = ({
   meeting,
   trainers,
-  isTrainer,
+  canManage,
   isEnded,
   onEditStatus,
 }) => {
@@ -54,11 +55,18 @@ export const TrainerListTable: React.FC<Props> = ({
     },
     {
       title: 'Trạng thái tham gia',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: any) => <ParticipantStatusTag status={status} />,
+      dataIndex: 'attendance_status',
+      key: 'attendance_status',
+      render: (_: unknown, record: ParticipantResponse) => (
+        <ParticipantStatusTag
+          attendanceStatus={record.attendance_status}
+          punctualityStatus={record.punctuality_status}
+          isManualOverride={record.is_manual_override}
+          expectedArrivalTime={record.excused_late_until}
+        />
+      ),
       sorter: (a: ParticipantResponse, b: ParticipantResponse) =>
-        (a.status || '').localeCompare(b.status || ''),
+        (a.attendance_status || '').localeCompare(b.attendance_status || ''),
     },
     {
       title: 'Check-in',
@@ -84,6 +92,19 @@ export const TrainerListTable: React.FC<Props> = ({
       },
     },
     {
+      title: 'Phương thức',
+      dataIndex: 'check_in_method',
+      key: 'check_in_method',
+      render: (method: ParticipantResponse['check_in_method']) =>
+        method ? (
+          <CheckInMethodBadge method={method} />
+        ) : (
+          <Text type="secondary" className="text-xs">
+            —
+          </Text>
+        ),
+    },
+    {
       title: 'Ảnh quẹt thẻ',
       dataIndex: 'link_image',
       key: 'link_image',
@@ -105,25 +126,27 @@ export const TrainerListTable: React.FC<Props> = ({
           </Text>
         ),
     },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_: unknown, record: ParticipantResponse) => (
-        <Space size="small">
-          {isTrainer && (
-            <Tooltip title="Chỉnh sửa trạng thái điểm danh">
-              <Button
-                size="small"
-                icon={<EditOutlined />}
-                onClick={() => onEditStatus(record)}
-              >
-                Sửa trạng thái
-              </Button>
-            </Tooltip>
-          )}
-        </Space>
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            title: 'Thao tác',
+            key: 'actions',
+            render: (_: unknown, record: ParticipantResponse) => (
+              <Space size="small">
+                <Tooltip title="Chỉnh sửa trạng thái điểm danh">
+                  <Button
+                    size="small"
+                    icon={<EditOutlined />}
+                    onClick={() => onEditStatus(record)}
+                  >
+                    Sửa trạng thái
+                  </Button>
+                </Tooltip>
+              </Space>
+            ),
+          },
+        ]
+      : []),
   ];
 
   if (trainers.length === 0) {

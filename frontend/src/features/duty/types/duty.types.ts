@@ -1,14 +1,20 @@
+import type { Schema } from '@/types/api';
+
 export type DutyStatus = 'PENDING' | 'AWAITING_APPROVAL' | 'COMPLETED' | 'REJECTED' | 'VIOLATED' | 'CANCELLED';
 
-export interface DutyChecklistItem {
-  id: string;
-  title: string;
-  checked: boolean;
-  assignee_id?: number | null;
+export type DutyChecklistItem = Schema<'DutyChecklistItem'> & {
   assignee_name?: string | null;
-  status?: 'PENDING' | 'APPROVED' | 'REJECTED';
   rejection_reason?: string | null;
-}
+};
+
+export type DutyResponse = Schema<'DutyResponse'>;
+export type DutyScheduleSummaryDto = Schema<'DutyScheduleSummaryDto'>;
+export type DutyCreate = Schema<'DutyCreate'>;
+export type DutyUpdate = Schema<'DutyUpdate'>;
+export type ToggleDutyScheduleRequest = Schema<'ToggleDutyScheduleRequest'>;
+export type RejectDutyRequest = Schema<'RejectDutyRequest'>;
+export type UpdateDutyRequest = DutyUpdate;
+export type BatchCreateDutyRequest = DutyCreate;
 
 export interface TeamCandidateMember {
   id: number;
@@ -25,30 +31,6 @@ export interface DutyCandidatesResponse {
   total_members: number;
   all_members: TeamCandidateMember[];
   available_members: TeamCandidateMember[];
-}
-
-export interface DutyResponse {
-  id: number;
-  duty_date: string;
-  start_time?: string | null;
-  end_time?: string | null;
-  team_id: number | number[];
-  team_name: string | null;
-  team_names?: string[];
-  meeting_id: number | null;
-  meeting_title: string | null;
-  status: DutyStatus;
-  checklist: DutyChecklistItem[];
-  note: string | null;
-  evidence_image_urls: string[];
-  submitted_by: number | null;
-  submitted_by_name: string | null;
-  submitted_at: string | null;
-  rejection_reason?: string | null;
-  approved_by?: number | null;
-  approved_at?: string | null;
-  rejected_by?: number | null;
-  rejected_at?: string | null;
 }
 
 export interface WeeklyDutyClassDto {
@@ -74,35 +56,4 @@ export interface WeeklyDutyClassDto {
   checklist: DutyChecklistItem[];
   submitted_by_name: string | null;
   rejection_reason?: string | null;
-}
-
-export interface ToggleDutyScheduleRequest {
-  duty_date: string;
-  team_id: number | number[];
-  enabled: boolean;
-  start_time?: string | null;
-  end_time?: string | null;
-  meeting_id?: number | null;
-  checklist?: DutyChecklistItem[];
-  note?: string | null;
-  responsible_ids?: number[];
-  random_round?: number;
-}
-
-export interface BatchCreateDutyRequest {
-  team_ids: number[];
-  duty_date: string;
-  start_time?: string | null;
-  end_time?: string | null;
-  checklist?: DutyChecklistItem[];
-  note?: string | null;
-}
-
-export interface UpdateDutyRequest {
-  checklist?: DutyChecklistItem[];
-  note?: string | null;
-  duty_date?: string;
-  start_time?: string | null;
-  end_time?: string | null;
-  team_id?: number;
 }

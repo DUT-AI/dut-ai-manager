@@ -1,11 +1,26 @@
+"""Pure value objects for the ``permission_request`` domain."""
+
 from enum import StrEnum
 
 
-class RequestCategory(StrEnum):
-    """Phân loại yêu cầu xin phép (Domain Value Object)"""
+class PermissionCategory(StrEnum):
+    """Phân loại đơn xin phép."""
 
-    ABSENCE = "ABSENCE"  # Xin vắng sinh hoạt
-    POSTPONE = "POSTPONE"  # Xin hoãn bài tập
-    LATE = "LATE"  # Xin đi trễ
-    OTHER = "OTHER"  # Khác
-    CHANGE_MEETING = "CHANGE_MEETING"  # Xin đổi buổi sinh hoạt
+    ABSENCE = "ABSENCE"
+    LATE = "LATE"
+    POSTPONE = "POSTPONE"
+    CHANGE_MEETING = "CHANGE_MEETING"
+    JOIN_MEETING = "JOIN_MEETING"
+    OTHER = "OTHER"
+
+
+class PermissionStatus(StrEnum):
+    """Trạng thái của đơn xin phép trong State Machine."""
+
+    SUBMITTED = "SUBMITTED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"
+
+
+__all__ = ["PermissionCategory", "PermissionStatus"]

@@ -1,27 +1,66 @@
-"""
-Duty ORM Models — SQLAlchemy 2.0.
-"""
+"""Isolated CleaningDuty ORM model — no cross-module relationships/imports."""
 
-from datetime import date, datetime, time
-from typing import TYPE_CHECKING
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, time
 
 from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, Time
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import TypeDecorator
 
-from app.duty.domain.entity import CleaningDuty, DutyStatus
+from app.duty.domain.entity import CleaningDuty, DutyChecklistItem, DutyStatus
 from app.shared.infrastructure.base_model import (
     Base,
     SQLAlchemyAuditTimestampMixin,
 )
 
-if TYPE_CHECKING:
-    from app.meeting.infrastructure.model import Meeting
-    from app.user.infrastructure.model import UserModel
+
+class DutyChecklistJSON(TypeDecorator[list[DutyChecklistItem]]):
+    """Strongly-typed JSONB column mapping ``list[DutyChecklistItem]``."""
+
+    impl = JSONB
+    cache_ok = True
+
+    def process_bind_param(
+        self, value: object, dialect: object
+    ) -> list[dict[str, object]] | None:
+        if value is None:
+            return None
+        if isinstance(value, list):
+            items: list[dict[str, object]] = []
+            for raw in value:
+                if isinstance(raw, DutyChecklistItem):
+                    items.append(dict(raw.model_dump()))
+            return items
+        return []
+
+    def process_result_value(
+        self, value: object, dialect: object
+    ) -> list[DutyChecklistItem] | None:
+        if value is None:
+            return None
+        if not isinstance(value, list):
+            return []
+        result: list[DutyChecklistItem] = []
+        for raw in value:
+            if isinstance(raw, DutyChecklistItem):
+                result.append(raw)
+            elif isinstance(raw, dict):
+                result.append(DutyChecklistItem.model_validate(raw))
+        return result
+
+
+def _ensure_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 class CleaningDutyModel(SQLAlchemyAuditTimestampMixin, Base):
-    """ORM mapping to 'cleaning_duties' table with responsible members support."""
+    """ORM mapping for the ``cleaning_duties`` table."""
 
     __tablename__ = "cleaning_duties"
     __table_args__ = (
@@ -40,14 +79,15 @@ class CleaningDutyModel(SQLAlchemyAuditTimestampMixin, Base):
         String(50), nullable=False, default=DutyStatus.PENDING.value
     )
 
-    # Responsible members and round tracking
-    responsible_ids: Mapped[list[int]] = mapped_column(JSONB, nullable=False, default=list)
+    responsible_ids: Mapped[list[int]] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
     random_round: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
-    # Nội dung công việc trực nhật hôm đó (mặc định + tạo thêm)
-    checklist: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
+    checklist: Mapped[list[DutyChecklistItem]] = mapped_column(
+        DutyChecklistJSON, nullable=False, default=list
+    )
 
-    # Note & Evidence
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     evidence_image_urls: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list
@@ -59,7 +99,6 @@ class CleaningDutyModel(SQLAlchemyAuditTimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
-    # Approval & Rejection fields
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -74,33 +113,14 @@ class CleaningDutyModel(SQLAlchemyAuditTimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
-    # Relationships
-    meeting: Mapped["Meeting | None"] = relationship("Meeting", lazy="joined")
-    submitter: Mapped["UserModel | None"] = relationship(
-        "UserModel", foreign_keys=[submitted_by], lazy="joined"
-    )
-
     def to_entity(self) -> CleaningDuty:
-        """Map ORM model to pure Domain Entity."""
-        raw_team_id = self.team_id
-        if isinstance(raw_team_id, list):
-            parsed_team_id = [int(x) for x in raw_team_id]
-        elif raw_team_id is not None:
-            parsed_team_id = [int(raw_team_id)]
-        else:
-            parsed_team_id = []
-
-        meeting_title = self.meeting.title if self.meeting else None
-        submitter_name = self.submitter.name if self.submitter else None
-
         return CleaningDuty(
             id=self.id,
             duty_date=self.duty_date,
             start_time=self.start_time,
             end_time=self.end_time,
-            team_id=parsed_team_id,
+            team_ids=list(self.team_id or []),
             meeting_id=self.meeting_id,
-            meeting_title=meeting_title,
             status=DutyStatus(self.status),
             responsible_ids=list(self.responsible_ids or []),
             random_round=self.random_round or 1,
@@ -108,21 +128,45 @@ class CleaningDutyModel(SQLAlchemyAuditTimestampMixin, Base):
             note=self.note,
             evidence_image_urls=list(self.evidence_image_urls or []),
             submitted_by=self.submitted_by,
-            submitted_by_name=submitter_name,
-            submitted_at=self.submitted_at.replace(tzinfo=None)
-            if self.submitted_at
-            else None,
+            submitted_at=_ensure_utc(self.submitted_at),
             rejection_reason=self.rejection_reason,
             approved_by=self.approved_by,
-            approved_at=self.approved_at.replace(tzinfo=None)
-            if self.approved_at
-            else None,
+            approved_at=_ensure_utc(self.approved_at),
             rejected_by=self.rejected_by,
-            rejected_at=self.rejected_at.replace(tzinfo=None)
-            if self.rejected_at
-            else None,
+            rejected_at=_ensure_utc(self.rejected_at),
             created_at=self.created_at,
             updated_at=self.updated_at,
             created_by=self.created_by,
             updated_by=self.updated_by,
         )
+
+    @classmethod
+    def from_entity(cls, entity: CleaningDuty) -> CleaningDutyModel:
+        return cls(
+            id=entity.id,
+            duty_date=entity.duty_date,
+            start_time=entity.start_time,
+            end_time=entity.end_time,
+            team_id=list(entity.team_ids),
+            meeting_id=entity.meeting_id,
+            status=entity.status.value,
+            responsible_ids=list(entity.responsible_ids),
+            random_round=entity.random_round or 1,
+            checklist=list(entity.checklist),
+            note=entity.note,
+            evidence_image_urls=list(entity.evidence_image_urls),
+            submitted_by=entity.submitted_by,
+            submitted_at=entity.submitted_at,
+            rejection_reason=entity.rejection_reason,
+            approved_by=entity.approved_by,
+            approved_at=entity.approved_at,
+            rejected_by=entity.rejected_by,
+            rejected_at=entity.rejected_at,
+            created_at=entity.created_at,
+            updated_at=entity.updated_at,
+            created_by=entity.created_by,
+            updated_by=entity.updated_by,
+        )
+
+
+__all__ = ["CleaningDutyModel", "DutyChecklistJSON"]

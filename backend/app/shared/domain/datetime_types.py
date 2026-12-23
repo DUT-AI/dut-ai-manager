@@ -9,37 +9,56 @@ Provides Pydantic types that auto-detect client datetime input:
 
 from datetime import UTC, date, datetime, time
 from typing import Annotated, Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
-from pydantic import BeforeValidator, PlainSerializer
+from pydantic import AfterValidator, BeforeValidator, PlainSerializer
 
-VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh"
+VN_TZ = ZoneInfo(DEFAULT_TIMEZONE)
 
 
-def parse_to_utc(val: Any) -> datetime | None:
-    """Normalize any client datetime representation into a timezone-aware UTC datetime."""
+def validate_iana_timezone(value: str) -> str:
+    """Validate that a string is a valid IANA time zone identifier."""
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Timezone must not be empty")
+    if cleaned not in available_timezones():
+        raise ValueError(f"Invalid IANA timezone: {value}")
+    try:
+        ZoneInfo(cleaned)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Invalid IANA timezone: {value}") from exc
+    return cleaned
+
+
+IanaTimezone = Annotated[str, AfterValidator(validate_iana_timezone)]
+
+
+def parse_to_utc_for_timezone(val: Any, user_timezone: str) -> datetime | None:
+    """Normalize client datetime input into UTC using the specified IANA timezone for naive values."""
     if val is None:
         return None
+
+    target_tz = ZoneInfo(validate_iana_timezone(user_timezone))
 
     if isinstance(val, str):
         val = val.strip()
         if not val:
             return None
 
-        # Standardize 'Z' for fromisoformat compatibility
         clean_val = val.replace("Z", "+00:00")
         try:
             dt = datetime.fromisoformat(clean_val)
         except ValueError:
-            for fmt in (
-                "%Y-%m-%d %H:%M:%S",
-                "%Y-%m-%d %H:%M:%S.%f",
-                "%Y/%m/%d %H:%M:%S",
-                "%Y-%m-%d %H:%M",
-                "%Y-%m-%d",
-            ):
+            candidates = (
+                val,
+                val.replace("/", "-"),
+                val.replace(" ", "T"),
+                val.replace("/", "-").replace(" ", "T"),
+            )
+            for candidate in candidates:
                 try:
-                    dt = datetime.strptime(val, fmt)  # noqa: DTZ007
+                    dt = datetime.fromisoformat(candidate)
                     break
                 except ValueError:
                     continue
@@ -49,17 +68,19 @@ def parse_to_utc(val: Any) -> datetime | None:
     elif isinstance(val, datetime):
         dt = val
     elif isinstance(val, date):
-        # Interpret pure date as start of day in Vietnam timezone
         dt = datetime.combine(val, time.min)
     else:
         raise ValueError(f"Cannot parse value of type {type(val)} to datetime")
 
-    # If datetime is naive (no tzinfo), treat as Vietnam local time (UTC+7)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=VN_TZ)
+        dt = dt.replace(tzinfo=target_tz)
 
-    # Convert to standard UTC
     return dt.astimezone(UTC)
+
+
+def parse_to_utc(val: Any) -> datetime | None:
+    """Normalize any client datetime representation into a timezone-aware UTC datetime."""
+    return parse_to_utc_for_timezone(val, DEFAULT_TIMEZONE)
 
 
 def serialize_to_iso(val: datetime | None) -> str | None:
@@ -72,6 +93,37 @@ def serialize_to_iso(val: datetime | None) -> str | None:
 # Alias for explicit use in use cases
 parse_datetime_to_utc = parse_to_utc
 VIETNAM_TZ = VN_TZ
+
+
+def to_user_time(dt: datetime, user_timezone: str) -> datetime:
+    """Convert UTC-aware (or naive treated as UTC) datetime to the user's IANA timezone."""
+    target_tz = ZoneInfo(validate_iana_timezone(user_timezone))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(target_tz)
+
+
+def format_user_time_with_offset(
+    dt: datetime,
+    user_timezone: str,
+    time_fmt: str = "%H:%M",
+) -> str:
+    """Format a datetime in the user's IANA timezone with an explicit UTC offset label."""
+    local_dt = to_user_time(dt, user_timezone)
+    offset = local_dt.utcoffset()
+    if offset is None:
+        return f"{local_dt.strftime(time_fmt)} UTC"
+
+    total_seconds = int(offset.total_seconds())
+    sign = "+" if total_seconds >= 0 else "-"
+    abs_seconds = abs(total_seconds)
+    hours, remainder = divmod(abs_seconds, 3600)
+    minutes = remainder // 60
+
+    offset_label = (
+        f"UTC{sign}{hours}" if minutes == 0 else f"UTC{sign}{hours}:{minutes:02d}"
+    )
+    return f"{local_dt.strftime(time_fmt)} {offset_label}"
 
 
 def to_vietnam_time(dt: datetime) -> datetime:

@@ -1,90 +1,79 @@
-from typing import Any
+"""Thin async FastAPI router for the ``zalo`` module."""
+
+from __future__ import annotations
+
+from typing import cast
 
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Request
 
 from app.core.deps import CurrentUser
 from app.shared.application.response import ApiResponse
-from app.zalo.application.use_cases import (
-    BindZaloAccountUseCase,
-    GenerateBotBindCodeUseCase,
-    GetZaloLoginUrlUseCase,
-    HandleBotWebhookUseCase,
-    HandleMiniAppWebhookUseCase,
+from app.zalo.application.commands import (
+    BindZaloAccountCommandHandler,
+    GenerateBotBindCodeCommandHandler,
+    HandleBotWebhookCommandHandler,
+    HandleMiniAppWebhookCommandHandler,
 )
-from app.zalo.schemas import ZaloBindCodeResponse, ZaloBindRequest, ZaloLoginUrlResponse
+from app.zalo.application.queries import GetZaloLoginUrlQueryHandler
+from app.zalo.schemas import (
+    ZaloBindCodeResponse,
+    ZaloBindRequest,
+    ZaloBotWebhookPayload,
+    ZaloLoginUrlResponse,
+    ZaloProfileDto,
+)
 
 router = APIRouter(prefix="/zalo", tags=["Zalo"])
-bot_router = APIRouter(prefix="/zalo-bot", tags=["Zalo Bot"])
 
 
 @router.get("/login-url", response_model=ApiResponse[ZaloLoginUrlResponse])
 @inject
 async def get_zalo_login_url(
-    uc: FromDishka[GetZaloLoginUrlUseCase],
+    handler: FromDishka[GetZaloLoginUrlQueryHandler],
     _current_user: CurrentUser,
 ):
-    """
-    Tạo Zalo Login URL sử dụng PKCE.
-    Trả về URL và code_verifier để frontend lưu trữ.
-    """
-    state = uc.execute()
+    data = await handler.execute()
     return ApiResponse.success(
-        data=ZaloLoginUrlResponse(
-            login_url=state.login_url, code_verifier=state.code_verifier
-        )
+        data=data, message="Tạo Zalo Login URL thành công"
     )
 
 
-@router.post("/bind", response_model=ApiResponse[dict[str, Any]])
+@router.post("/bind", response_model=ApiResponse[ZaloProfileDto])
 @inject
 async def bind_zalo(
     data: ZaloBindRequest,
-    uc: FromDishka[BindZaloAccountUseCase],
+    handler: FromDishka[BindZaloAccountCommandHandler],
     current_user: CurrentUser,
 ):
-    """
-    Liên kết tài khoản Zalo bằng oauth_code.
-    """
-    profile = await uc.execute(
-        user_id=current_user.id or 0,
-        oauth_code=data.oauth_code,
-        code_verifier=data.code_verifier,
-    )
+    profile = await handler.execute(data, current_user)
     return ApiResponse.success(
-        data=profile.model_dump(), message="Liên kết tài khoản Zalo thành công"
+        data=profile, message="Liên kết tài khoản Zalo thành công"
     )
 
 
 @router.get("/bot/generate-bind-code", response_model=ApiResponse[ZaloBindCodeResponse])
-@bot_router.get("/generate-bind-code", response_model=ApiResponse[ZaloBindCodeResponse])
 @inject
 async def generate_zalo_bot_bind_code(
-    uc: FromDishka[GenerateBotBindCodeUseCase],
+    handler: FromDishka[GenerateBotBindCodeCommandHandler],
     current_user: CurrentUser,
 ):
-    """Tạo mã 6 ký tự để người dùng chat với bot để liên kết."""
-    bind_code = uc.execute(current_user.id or 0)
-    return ApiResponse.success(data=ZaloBindCodeResponse(bind_code=bind_code))
+    bind_code = await handler.execute(current_user)
+    return ApiResponse.success(data=bind_code)
 
 
 @router.post("/bot/webhook")
-@bot_router.post("/webhook")
 @inject
 async def zalo_bot_webhook(
-    request: Request,
-    uc: FromDishka[HandleBotWebhookUseCase],
+    body: ZaloBotWebhookPayload,
+    handler: FromDishka[HandleBotWebhookCommandHandler],
 ):
-    """Xử lý webhook từ Zalo Bot Platform."""
-    body = await request.json()
-    result = await uc.execute(body)
-    return result
+    return await handler.execute(body)
 
 
 @router.get("/webhook")
 @router.get("/miniapp/webhook")
 async def zalo_miniapp_webhook_health():
-    """Endpoint xác thực webhook URL từ Zalo Platform (GET check)."""
     return {"error": 0, "message": "Zalo Mini App Webhook is active"}
 
 
@@ -93,19 +82,14 @@ async def zalo_miniapp_webhook_health():
 @inject
 async def zalo_miniapp_webhook(
     request: Request,
-    uc: FromDishka[HandleMiniAppWebhookUseCase],
+    handler: FromDishka[HandleMiniAppWebhookCommandHandler],
 ):
-    """
-    Xử lý Webhook từ Zalo Mini App Open APIs Platform.
-    Tự động xác thực chữ ký X-ZEvent-Signature và xử lý các sự kiện:
-    - versions.review.done: Xét duyệt phiên bản hoàn tất
-    - user_follow_oa, user_unfollow_oa, user_submit_info, v.v.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
+    raw_body = await request.json()
+    body: dict[str, object] = (
+        cast(dict[str, object], raw_body) if isinstance(raw_body, dict) else {}
+    )
+    headers: dict[str, str] = dict(request.headers)
+    return await handler.execute(headers, body)
 
-    headers = dict(request.headers)
-    result = await uc.execute(headers=headers, body=body)
-    return result
+
+__all__ = ["router"]

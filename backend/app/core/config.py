@@ -1,3 +1,4 @@
+import os
 import secrets
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -8,7 +9,37 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # .env ở thư mục gốc repo, không phụ thuộc cwd.
 # .../backend/app/core/config.py -> .parent x4 = <repo_root> (core → app → backend → repo)
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-_ENV_FILE = _REPO_ROOT / ".env"
+
+
+def resolve_env_file(repo_root: Path = _REPO_ROOT) -> Path | None:
+    """Resolve active env file from ENV_FILE / APP_ENV, falling back to .env or .env.dev."""
+    explicit_env_file = os.getenv("ENV_FILE", "").strip()
+    if explicit_env_file:
+        candidate = Path(explicit_env_file)
+        if not candidate.is_absolute():
+            candidate = repo_root / candidate
+        return candidate if candidate.is_file() else None
+
+    app_env = (os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "").strip().lower()
+    if app_env in ("prod", "production"):
+        prod_file = repo_root / ".env.prod"
+        if prod_file.is_file():
+            return prod_file
+    elif app_env in ("dev", "development", "local"):
+        dev_file = repo_root / ".env.dev"
+        if dev_file.is_file():
+            return dev_file
+
+    default_env = repo_root / ".env"
+    if default_env.is_file():
+        return default_env
+    dev_fallback = repo_root / ".env.dev"
+    if dev_fallback.is_file():
+        return dev_fallback
+    return None
+
+
+_ENV_FILE = resolve_env_file()
 
 
 def parse_cors(v: Any) -> list[str] | str:
@@ -22,7 +53,7 @@ def parse_cors(v: Any) -> list[str] | str:
 class Settings(BaseSettings):
     # Biến môi trường của process (shell, IDE, Docker) ghi đè giá trị trong .env.
     model_config = SettingsConfigDict(
-        env_file=str(_ENV_FILE) if _ENV_FILE.is_file() else None,
+        env_file=str(_ENV_FILE) if _ENV_FILE else None,
         env_ignore_empty=True,
         extra="ignore",
     )
@@ -43,23 +74,62 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT == "production"
 
     @property
+    def effective_cookie_domain(self) -> str | None:
+        """Apply parent-domain cookie scoping only in staging/production."""
+        if self.ENVIRONMENT not in ("staging", "production"):
+            return None
+        domain = (self.COOKIE_DOMAIN or "").strip()
+        return domain or None
+
+    @property
     def FRONTEND_URL(self) -> str:
         """Alias cho FRONTEND_HOST để thống nhất quy ước đặt tên."""
         return self.FRONTEND_HOST
 
-    # MinIO Configuration
-    MINIO_ENDPOINT: str = "localhost:9000"
-    MINIO_ACCESS_KEY: str = ""
-    MINIO_SECRET_KEY: str = ""
-    MINIO_BUCKET_NAME: str = "homework-submissions"
-    MINIO_SECURE: bool = False
+    # S3 Object Storage Configuration (Primary)
+    S3_ENDPOINT_URL: str = ""
+    S3_REGION: str = "us-east-1"
+    S3_BUCKET_NAME: str = ""
+    S3_ACCESS_KEY: str = ""
+    S3_SECRET_KEY: str = ""
+    S3_ADDRESSING_STYLE: Literal["path", "virtual", "auto"] = "path"
+    S3_SIGNATURE_VERSION: str = "s3v4"
+    S3_PUBLIC_READ: bool = True
+    S3_PRESIGNED_EXPIRES_SECONDS: int = 3600
+
+    @property
+    def effective_s3_endpoint_url(self) -> str:
+        """Resolve normalized S3 endpoint URL with protocol."""
+        raw_s3 = self.S3_ENDPOINT_URL.strip()
+        if not raw_s3:
+            return ""
+        if raw_s3.startswith(("http://", "https://")):
+            return raw_s3.rstrip("/")
+        return f"https://{raw_s3.rstrip('/')}"
+
+    # Async Database connection pool configuration
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_POOL_RECYCLE: int = 1800
+
+    # Transactional Outbox Worker configuration
+    OUTBOX_POLL_INTERVAL_SECONDS: float = 1.0
+    OUTBOX_BATCH_SIZE: int = 20
+    OUTBOX_BASE_RETRY_SECONDS: int = 15
+    OUTBOX_MAX_RETRIES: int = 5
+    OUTBOX_MAX_BACKOFF_SECONDS: int = 3600
 
     # Meeting Configuration
-    MAX_SEATS: int = 31
+    MAX_SEATS: int = 100
+
+    # Violation configuration (shared so meeting/homework never import violation)
+    VIOLATION_CHECK_DELAY_DAYS: int = 1
 
     # Discord Bot Configuration
     DISCORD_BOT_TOKEN: str = ""
+    DISCORD_GUILD_ID: str = ""
     DISCORD_PERMISSION_ROOM_ID: str = ""
+    DISCORD_TITLE_ROOM_ID: str = ""
 
     # Zalo Bot & Mini App Configuration
     ZALO_APP_ID: str = ""
@@ -96,12 +166,16 @@ class Settings(BaseSettings):
     @computed_field
     @property
     def all_cors_origins(self) -> list[str]:
-        origins = [str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS] + [
-            self.FRONTEND_HOST,
+        origins = [
+            str(origin).rstrip("/") for origin in self.BACKEND_CORS_ORIGINS
+        ] + [
+            self.FRONTEND_HOST.rstrip("/"),
             "https://workspace.dutai.io.vn",
             "https://manage.dutai.io.vn",
+            "zalo://miniapp",
+            "https://h5.zdn.vn",
         ]
-        return list(dict.fromkeys(origins))
+        return list(dict.fromkeys(origin for origin in origins if origin))
 
     # Base PostgreSQL config
     POSTGRES_SERVER: str = "localhost"
@@ -138,7 +212,7 @@ class Settings(BaseSettings):
     HOMEWORK_CHECKER_API_URL: str = ""
     SUBMISSION_CHECKER_API_URL: str = ""
     MANAGE_API_KEY: str = ""
-    QUIZ_API_URL: str = "https://quiz.dutai.site"
+    QUIZ_API_URL: str = "https://lms.dutai.io.vn"
     QUIZ_WEBHOOK_SECRET: str = ""
     TTS_API_URL: str = ""
 

@@ -39,6 +39,10 @@ const NotificationFilter: React.FC<NotificationFilterProps> = ({
                             { label: '📚 Bài tập (Homework)', value: 'HOMEWORK' },
                             { label: '🧹 Trực nhật (Duty)', value: 'DUTY' },
                             { label: '📹 Cuộc họp (Meeting)', value: 'MEETING' },
+                            { label: '⚠️ Vi phạm (Violation)', value: 'VIOLATION' },
+                            { label: '🏆 Điểm cộng (Bonus Point)', value: 'BONUS_POINT' },
+                            { label: '💳 Hóa đơn (Billing)', value: 'BILLING' },
+                            { label: '📄 Đơn phép (Permission Request)', value: 'PERMISSION_REQUEST' },
                             { label: '⚙️ Hệ thống (System)', value: 'SYSTEM' },
                         ]}
                     />

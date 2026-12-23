@@ -1,62 +1,93 @@
+"""Immutable discriminated-union payloads for ``permission_request``."""
+
+from __future__ import annotations
+
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.permission_request.domain.value_objects import RequestCategory
+from app.permission_request.domain.value_objects import PermissionCategory
+from app.shared.domain.datetime_types import ensure_utc
 
 
 class BasePermissionPayload(BaseModel):
-    """Base Value Object cho dữ liệu chuyên biệt của từng loại đơn."""
+    """Base frozen Value Object for category-specific request payloads."""
 
     model_config = ConfigDict(frozen=True, from_attributes=True)
-    category: RequestCategory
+
+    category: PermissionCategory
 
 
 class AbsencePayload(BasePermissionPayload):
-    """Payload cho đơn xin vắng sinh hoạt (ABSENCE)."""
-
-    category: Literal[RequestCategory.ABSENCE] = RequestCategory.ABSENCE
-    meeting_id: int
+    category: Literal[PermissionCategory.ABSENCE] = PermissionCategory.ABSENCE
+    meeting_id: int = Field(gt=0)
 
 
 class LatePayload(BasePermissionPayload):
-    """Payload cho đơn xin đi trễ sinh hoạt (LATE)."""
-
-    category: Literal[RequestCategory.LATE] = RequestCategory.LATE
-    meeting_id: int
+    category: Literal[PermissionCategory.LATE] = PermissionCategory.LATE
+    meeting_id: int = Field(gt=0)
     start_time: datetime
+
+    @field_validator("start_time", mode="after")
+    @classmethod
+    def _normalize_start_time(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
 
 
 class PostponePayload(BasePermissionPayload):
-    """Payload cho đơn xin hoãn nộp bài tập (POSTPONE)."""
-
-    category: Literal[RequestCategory.POSTPONE] = RequestCategory.POSTPONE
-    homework_id: int
+    category: Literal[PermissionCategory.POSTPONE] = PermissionCategory.POSTPONE
+    homework_id: int = Field(gt=0)
     start_time: datetime
     old_deadline: datetime | None = None
 
+    @field_validator("start_time", mode="after")
+    @classmethod
+    def _normalize_start_time(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+    @field_validator("old_deadline", mode="after")
+    @classmethod
+    def _normalize_old_deadline(cls, value: datetime | None) -> datetime | None:
+        return ensure_utc(value) if value is not None else None
+
 
 class ChangeMeetingPayload(BasePermissionPayload):
-    """Payload cho đơn xin đổi buổi sinh hoạt (CHANGE_MEETING)."""
+    category: Literal[PermissionCategory.CHANGE_MEETING] = (
+        PermissionCategory.CHANGE_MEETING
+    )
+    meeting_id: int = Field(gt=0)
+    old_meeting_id: int = Field(gt=0)
 
-    category: Literal[RequestCategory.CHANGE_MEETING] = RequestCategory.CHANGE_MEETING
-    meeting_id: int
-    old_meeting_id: int
+
+class JoinMeetingPayload(BasePermissionPayload):
+    category: Literal[PermissionCategory.JOIN_MEETING] = (
+        PermissionCategory.JOIN_MEETING
+    )
+    meeting_id: int = Field(gt=0)
 
 
 class OtherPayload(BasePermissionPayload):
-    """Payload cho đơn loại khác (OTHER)."""
-
-    category: Literal[RequestCategory.OTHER] = RequestCategory.OTHER
+    category: Literal[PermissionCategory.OTHER] = PermissionCategory.OTHER
 
 
-# Discriminated Union cho việc parse tự động từ dict/JSON
 PermissionPayloadUnion = Annotated[
     AbsencePayload
     | LatePayload
     | PostponePayload
     | ChangeMeetingPayload
+    | JoinMeetingPayload
     | OtherPayload,
     Field(discriminator="category"),
+]
+
+__all__ = [
+    "AbsencePayload",
+    "BasePermissionPayload",
+    "ChangeMeetingPayload",
+    "JoinMeetingPayload",
+    "LatePayload",
+    "OtherPayload",
+    "PermissionPayloadUnion",
+    "PostponePayload",
 ]

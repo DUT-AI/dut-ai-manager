@@ -1,41 +1,47 @@
 """Auth application layer exports."""
 
-from app.auth.application.authenticate_use_case import AuthenticateUseCase
-from app.auth.application.authenticate_zalo_phone_use_case import (
-    AuthenticateZaloPhoneUseCase,
+from app.auth.application.commands import (
+    AuthenticateCommandHandler,
+    AuthenticateZaloPhoneCommandHandler,
+    ChangePasswordCommandHandler,
+    CreateAccountCommandHandler,
+    ForgotPasswordCommandHandler,
+    RefreshTokenCommandHandler,
 )
-from app.auth.application.change_password_use_case import ChangePasswordUseCase
-from app.auth.application.create_account_use_case import CreateAccountUseCase
 from app.auth.application.dtos import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RefreshTokenRequest,
-    TokenPayloadResponse,
     TokenResponse,
     UserReponseMe,
+    UserResponseMe,
     ZaloPhoneLoginRequest,
 )
-from app.auth.application.forgot_password_use_case import ForgotPasswordUseCase
-from app.auth.application.get_me_use_case import GetMeUseCase
-from app.auth.application.refresh_token_use_case import RefreshTokenUseCase
-from app.auth.application.user_event_handler import UserAccountHandler
+from app.auth.application.event_handlers import (
+    OnAccountCreatedNotificationHandler,
+    OnPasswordResetNotificationHandler,
+    OnUserRegisteredHandler,
+)
+from app.auth.application.queries import GetMeQueryHandler
 
 __all__ = [
-    "AuthenticateUseCase",
-    "AuthenticateZaloPhoneUseCase",
-    "RefreshTokenUseCase",
-    "GetMeUseCase",
-    "ChangePasswordUseCase",
-    "CreateAccountUseCase",
-    "ForgotPasswordUseCase",
-    "UserAccountHandler",
-    "LoginRequest",
-    "ZaloPhoneLoginRequest",
-    "TokenResponse",
-    "RefreshTokenRequest",
+    "AuthenticateCommandHandler",
+    "AuthenticateZaloPhoneCommandHandler",
+    "ChangePasswordCommandHandler",
+    "CreateAccountCommandHandler",
+    "ForgotPasswordCommandHandler",
+    "GetMeQueryHandler",
+    "OnAccountCreatedNotificationHandler",
+    "OnPasswordResetNotificationHandler",
+    "OnUserRegisteredHandler",
+    "RefreshTokenCommandHandler",
     "ChangePasswordRequest",
     "ForgotPasswordRequest",
-    "TokenPayloadResponse",
+    "LoginRequest",
+    "RefreshTokenRequest",
+    "TokenResponse",
     "UserReponseMe",
+    "UserResponseMe",
+    "ZaloPhoneLoginRequest",
 ]

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { reportService } from '@/features/academic-report/services/report.service';
 
 export interface AcademicReportFilter {
-  type: 'bonus' | 'violation';
+  type: 'bonus' | 'violation' | 'permission';
   month?: number;
   year?: number;
   startDate?: string;

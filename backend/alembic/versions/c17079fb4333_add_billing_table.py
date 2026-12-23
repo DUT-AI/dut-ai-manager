@@ -9,7 +9,6 @@ Create Date: 2026-04-04 05:13:04.729742
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-import sqlmodel
 
 from alembic import op
 
@@ -33,13 +32,13 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column("amount", sa.Integer(), nullable=False),
-        sa.Column("status", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
+        sa.Column("status", sa.String(), nullable=False),
         sa.Column(
-            "description", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=True
+            "description", sa.String(length=500), nullable=True
         ),
-        sa.Column("reference_code", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
-        sa.Column("payment_method", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
-        sa.Column("transaction_id", sqlmodel.sql.sqltypes.AutoString(), nullable=True),
+        sa.Column("reference_code", sa.String(), nullable=False),
+        sa.Column("payment_method", sa.String(), nullable=False),
+        sa.Column("transaction_id", sa.String(), nullable=True),
         sa.ForeignKeyConstraint(
             ["created_by"],
             ["users.id"],
@@ -74,10 +73,10 @@ def upgrade() -> None:
         sa.Column("updated_by", sa.Integer(), nullable=True),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("invoice_id", sa.Integer(), nullable=False),
-        sa.Column("item_type", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
+        sa.Column("item_type", sa.String(), nullable=False),
         sa.Column("reference_id", sa.Integer(), nullable=True),
         sa.Column("amount", sa.Integer(), nullable=False),
-        sa.Column("note", sqlmodel.sql.sqltypes.AutoString(length=500), nullable=True),
+        sa.Column("note", sa.String(length=500), nullable=True),
         sa.ForeignKeyConstraint(
             ["created_by"],
             ["users.id"],

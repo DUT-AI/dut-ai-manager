@@ -6,6 +6,17 @@ import type {
   ExpenseStatusType,
 } from '../types/expense.types';
 import { message } from 'antd';
+import type { PaginationMeta } from '@/types/api.types';
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const res = (error as { response?: { data?: { message?: unknown } } }).response;
+    if (typeof res?.data?.message === 'string' && res.data.message) {
+      return res.data.message;
+    }
+  }
+  return fallback;
+};
 
 export const EXPENSES_QUERY_KEY = ['expenses'];
 export const EXPENSE_SUMMARY_QUERY_KEY = ['expense-summary'];
@@ -26,10 +37,13 @@ export const useExpenses = (params?: {
     queryFn: async () => {
       const res = await expenseService.getExpenses(params);
       const items = res.data ?? [];
+      const result = [...items] as typeof items & {
+        pagination?: PaginationMeta | null;
+      };
       if (res.pagination) {
-        (items as any).pagination = res.pagination;
+        result.pagination = res.pagination;
       }
-      return items;
+      return result;
     },
   });
 };
@@ -59,8 +73,8 @@ export const useCreateExpense = () => {
       queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: EXPENSE_SUMMARY_QUERY_KEY });
     },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || 'Có lỗi xảy ra khi tạo hóa đơn');
+    onError: (err: unknown) => {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi tạo hóa đơn'));
     },
   });
 };
@@ -75,8 +89,8 @@ export const useUpdateExpense = () => {
       queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: EXPENSE_SUMMARY_QUERY_KEY });
     },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật hóa đơn');
+    onError: (err: unknown) => {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi cập nhật hóa đơn'));
     },
   });
 };
@@ -98,8 +112,8 @@ export const useUpdateExpenseStatus = () => {
       queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: EXPENSE_SUMMARY_QUERY_KEY });
     },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || 'Có lỗi xảy ra khi cập nhật trạng thái');
+    onError: (err: unknown) => {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi cập nhật trạng thái'));
     },
   });
 };
@@ -113,8 +127,8 @@ export const useDeleteExpense = () => {
       queryClient.invalidateQueries({ queryKey: EXPENSES_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: EXPENSE_SUMMARY_QUERY_KEY });
     },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || 'Có lỗi xảy ra khi xóa hóa đơn');
+    onError: (err: unknown) => {
+      message.error(getErrorMessage(err, 'Có lỗi xảy ra khi xóa hóa đơn'));
     },
   });
 };

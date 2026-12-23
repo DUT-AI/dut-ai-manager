@@ -1,35 +1,51 @@
+"""Base strategy contract for ``permission_request`` categories."""
+
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
+from datetime import datetime
 
+from app.core.principal import AuthPrincipal
 from app.permission_request.domain.entity import PermissionRequest
-from app.permission_request.domain.payloads import BasePermissionPayload
-from app.permission_request.domain.value_objects import RequestCategory
+from app.permission_request.domain.value_objects import PermissionCategory
 
 
-class PermissionStrategy[TPayload: BasePermissionPayload](ABC):
-    """
-    Base Strategy Interface cho từng loại đơn xin phép.
-    Mỗi Strategy phụ trách validation và side-effects riêng biệt.
-    """
+class PermissionStrategy(ABC):
+    """Per-category validation and Phase-4 facade side effects."""
 
     @property
     @abstractmethod
-    def category(self) -> RequestCategory:
-        """Loại đơn mà Strategy này phục vụ."""
+    def category(self) -> PermissionCategory:
+        """Category served by this strategy."""
         ...
 
     @abstractmethod
-    def validate(self, request: PermissionRequest[TPayload]) -> None:
-        """Kiểm tra tính hợp lệ của đơn trước khi lưu trữ."""
+    async def validate(
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
+        now: datetime,
+    ) -> None:
+        """Validate business rules before persisting the request."""
         ...
 
     @abstractmethod
     async def on_created(
-        self, request: PermissionRequest[TPayload], user_id: int
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
     ) -> None:
-        """Thực thi các tác động trạng thái (side-effects) sau khi tạo đơn."""
+        """Apply side effects after the request is approved."""
         ...
 
     @abstractmethod
-    def on_deleted(self, request: PermissionRequest[TPayload], user_id: int) -> None:
-        """Khôi phục trạng thái (revert) khi đơn bị xóa hoặc hủy."""
+    async def on_deleted(
+        self,
+        request: PermissionRequest,
+        actor: AuthPrincipal,
+    ) -> None:
+        """Revert side effects when an approved request is cancelled."""
         ...
+
+
+__all__ = ["PermissionStrategy"]

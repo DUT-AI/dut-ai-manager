@@ -19,7 +19,7 @@ from app.homework.infrastructure.in_memory import (
     InMemoryHomeworkRepository,
     InMemoryHomeworkSubmissionRepository,
 )
-from app.shared.domain.event_bus import DomainEvent
+from app.shared.domain.events import DomainEvent
 
 T = TypeVar("T", bound=DomainEvent)
 
@@ -118,18 +118,14 @@ class FakeQuizApiClient:
 
     async def get_lesson_exercises(self, slug: str) -> list[dict[str, Any]] | None:
         if self.should_fail:
-            raise ConnectionError(
-                f"Simulated network error for quiz api slug='{slug}'"
-            )
+            raise ConnectionError(f"Simulated network error for quiz api slug='{slug}'")
         if slug in self._exercises_by_slug:
             return self._exercises_by_slug[slug]
         return self.default_exercises if self.default_exercises else None
 
     async def get_lesson_metadata(self, slug: str) -> dict[str, Any] | None:
         if self.should_fail:
-            raise ConnectionError(
-                f"Simulated network error for metadata slug='{slug}'"
-            )
+            raise ConnectionError(f"Simulated network error for metadata slug='{slug}'")
         if slug in self._metadata_by_slug:
             return self._metadata_by_slug[slug]
         meta = dict(self.default_metadata)

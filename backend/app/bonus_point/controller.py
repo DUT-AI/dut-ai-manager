@@ -1,28 +1,32 @@
-"""
-Bonus Point API Controller.
+"""Thin FastAPI router for the ``bonus_point`` module (API v2)."""
 
-Handles HTTP routes and mapping requests to Use Cases.
-"""
+from __future__ import annotations
 
-from datetime import date
 from typing import Annotated
 
 from dishka.integrations.fastapi import FromDishka, inject
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
-from app.bonus_point.application import (
-    CreateBonusPointsUseCase,
-    DeleteBonusPointUseCase,
-    GetBonusPointsUseCase,
-    RestoreBonusPointUseCase,
-    UpdateBonusPointUseCase,
+from app.bonus_point.application.commands import (
+    AwardBonusPointsCommandHandler,
+    CalculateActivityPointsCommandHandler,
+    ReverseBonusPointCommandHandler,
 )
 from app.bonus_point.application.dtos import (
-    BonusPointCreate,
-    BonusPointResponse,
-    BonusPointUpdate,
+    BonusAwardCreate,
+    BonusReverseRequest,
+    CalculateActivityRequest,
 )
-from app.bonus_point.domain.value_objects import BonusPointType
+from app.bonus_point.application.queries import (
+    GetUserBonusBalanceQueryHandler,
+    ListBonusPointsQueryHandler,
+)
+from app.bonus_point.contracts import (
+    BonusAwardStatusLiteral,
+    BonusLedgerEntryDto,
+    UserBonusBalanceDto,
+)
+from app.bonus_point.domain.value_objects import BonusEntryType
 from app.core.deps import CurrentUser, hasPermission
 from app.core.permissions import BonusPointPermission
 from app.shared.application.pagination import PaginationParams
@@ -31,103 +35,121 @@ from app.shared.application.response import ApiResponse, PaginationMeta
 router = APIRouter(prefix="/bonus-points", tags=["bonus-points"])
 
 
-@router.get(
-    "",
-    response_model=ApiResponse[list[BonusPointResponse]],
-    dependencies=[hasPermission(BonusPointPermission.READ)],
-)
+@router.get("", response_model=ApiResponse[list[BonusLedgerEntryDto]])
 @inject
-async def get_bonus_points(
-    uc: FromDishka[GetBonusPointsUseCase],
+async def list_bonus_points(
+    handler: FromDishka[ListBonusPointsQueryHandler],
+    _current_user: Annotated[
+        CurrentUser, hasPermission(BonusPointPermission.READ)
+    ],
     pagination: Annotated[PaginationParams, Depends()],
     user_id: int | None = None,
-    type: BonusPointType | None = None,
+    entry_type: BonusEntryType | None = None,
+    status: BonusAwardStatusLiteral | None = None,
     month: int | None = None,
     year: int | None = None,
-    start_date: date | None = None,
-    end_date: date | None = None,
-    deleted: bool = False,
 ):
-    """Retrieve bonus points based on filters."""
-    items, total = uc.execute(
+    """Lấy danh sách bút toán sổ cái điểm thưởng phân trang."""
+    items, total = await handler.execute(
         user_id=user_id,
-        type=type,
+        entry_type=entry_type,
+        status=status,
         month=month,
         year=year,
-        start_date=start_date,
-        end_date=end_date,
         page=pagination.page,
         page_size=pagination.page_size,
-        deleted=deleted,
     )
-    pagination_meta = PaginationMeta.create(
+    meta = PaginationMeta.create(
         page=pagination.page, page_size=pagination.page_size, total=total
     )
-    return ApiResponse.success(data=items, pagination=pagination_meta)
+    return ApiResponse.success(
+        data=items,
+        message="Lấy danh sách sổ cái điểm thưởng thành công",
+        pagination=meta,
+    )
+
+
+@router.get(
+    "/balance/{user_id}", response_model=ApiResponse[UserBonusBalanceDto]
+)
+@inject
+async def get_user_bonus_balance(
+    user_id: int,
+    handler: FromDishka[GetUserBonusBalanceQueryHandler],
+    current_user: Annotated[
+        CurrentUser, hasPermission(BonusPointPermission.READ)
+    ],
+    month: int | None = None,
+    year: int | None = None,
+):
+    """Lấy tổng điểm thưởng ròng của một người dùng."""
+    balance = await handler.execute(
+        current_user, user_id, month=month, year=year
+    )
+    return ApiResponse.success(
+        data=balance, message="Lấy số dư điểm thưởng thành công"
+    )
 
 
 @router.post(
     "",
-    response_model=ApiResponse[list[BonusPointResponse]],
-    dependencies=[hasPermission(BonusPointPermission.CREATE)],
+    response_model=ApiResponse[list[BonusLedgerEntryDto]],
+    status_code=201,
 )
 @inject
-async def create_bonus_point(
-    data: BonusPointCreate,
-    uc: FromDishka[CreateBonusPointsUseCase],
-    current_user: CurrentUser,
+async def award_bonus_points(
+    body: BonusAwardCreate,
+    handler: FromDishka[AwardBonusPointsCommandHandler],
+    current_user: Annotated[
+        CurrentUser, hasPermission(BonusPointPermission.CREATE)
+    ],
 ):
-    """Create new bonus point items."""
-    result = await uc.execute(data, current_user_name=current_user.name)
-    return ApiResponse.success(data=result)
+    """Ghi bút toán AWARD (+points) cho danh sách người dùng."""
+    result = await handler.execute(body, current_user)
+    return ApiResponse.success(
+        data=result,
+        message="Cộng điểm thưởng thành công",
+        status_code=201,
+    )
 
 
-@router.put(
-    "/{item_id}",
-    response_model=ApiResponse[BonusPointResponse],
-    dependencies=[hasPermission(BonusPointPermission.UPDATE)],
+@router.post(
+    "/calculate-activity",
+    response_model=ApiResponse[list[BonusLedgerEntryDto]],
 )
 @inject
-async def update_bonus_point(
-    item_id: int,
-    data: BonusPointUpdate,
-    uc: FromDishka[UpdateBonusPointUseCase],
-    current_user: CurrentUser,
+async def calculate_activity_points(
+    body: CalculateActivityRequest,
+    handler: FromDishka[CalculateActivityPointsCommandHandler],
+    current_user: Annotated[
+        CurrentUser, hasPermission(BonusPointPermission.CREATE)
+    ],
 ):
-    """Update a bonus point item."""
-    result = await uc.execute(item_id, data, current_user_name=current_user.name)
-    if not result:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return ApiResponse.success(data=result)
+    """Tính và cộng điểm hoạt động định kỳ bằng bút toán AWARD."""
+    result = await handler.execute(body, current_user)
+    return ApiResponse.success(
+        data=result, message="Tính điểm hoạt động thành công"
+    )
 
 
-@router.delete(
-    "/{item_id}",
-    response_model=ApiResponse[bool],
-    dependencies=[hasPermission(BonusPointPermission.DELETE)],
+@router.post(
+    "/{entry_id}/reverse",
+    response_model=ApiResponse[BonusLedgerEntryDto],
 )
 @inject
-async def delete_bonus_point(
-    item_id: int,
-    uc: FromDishka[DeleteBonusPointUseCase],
+async def reverse_bonus_point(
+    entry_id: int,
+    body: BonusReverseRequest,
+    handler: FromDishka[ReverseBonusPointCommandHandler],
+    current_user: Annotated[
+        CurrentUser, hasPermission(BonusPointPermission.UPDATE)
+    ],
 ):
-    """Delete a bonus point item."""
-    result = await uc.execute(item_id)
-    return ApiResponse.success(data=result)
+    """Ghi bút toán đối ứng REVERSAL (-points) cho một AWARD."""
+    result = await handler.execute(entry_id, body, current_user)
+    return ApiResponse.success(
+        data=result, message="Hoàn tác điểm thưởng thành công"
+    )
 
 
-@router.put(
-    "/{item_id}/restore",
-    response_model=ApiResponse[BonusPointResponse],
-    dependencies=[hasPermission(BonusPointPermission.DELETE)],
-)
-@inject
-async def restore_bonus_point(
-    item_id: int,
-    uc: FromDishka[RestoreBonusPointUseCase],
-):
-    """Restore a deleted bonus point item."""
-    result = uc.execute(item_id)
-    if not result:
-        raise HTTPException(status_code=404, detail="Item not found or not deleted")
-    return ApiResponse.success(data=result)
+__all__ = ["router"]

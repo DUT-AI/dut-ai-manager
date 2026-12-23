@@ -1,7 +1,6 @@
-"""
-In-App Notification Channel Adapter.
-Persists notifications to the database 'notifications' table via NotificationRepository.
-"""
+"""In-App notification channel adapter using Phase 6 async reminder APIs."""
+
+from __future__ import annotations
 
 from datetime import UTC, datetime
 
@@ -9,29 +8,28 @@ from loguru import logger
 
 from app.reminder.domain.entity import (
     Notification,
+    NotificationCategory,
+    NotificationLevel,
     ReminderStage,
     TaskType,
 )
-from app.reminder.domain.entity import (
-    NotificationCategory as DomainNotificationCategory,
-)
-from app.reminder.domain.entity import (
-    NotificationLevel as DomainNotificationLevel,
-)
-from app.reminder.infrastructure.repository import NotificationRepository
+from app.reminder.domain.repository import NotificationRepositoryPort
+from app.shared.domain.exceptions import ValidationDomainError
 from app.shared.infrastructure.notification.channel import (
     ChannelDeliveryResult,
     ChannelType,
     NotificationChannel,
 )
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification_payload import NotificationPayload
-from app.user.domain.entity import UserEntity as User
 
 
 class InAppNotificationChannel(NotificationChannel):
-    """Channel adapter lưu trữ thông báo vào cơ sở dữ liệu In-App."""
+    """Persist notifications in the ``notifications`` table."""
 
-    def __init__(self, notification_repo: NotificationRepository):
+    def __init__(self, notification_repo: NotificationRepositoryPort) -> None:
         self.notification_repo = notification_repo
 
     @property
@@ -39,41 +37,25 @@ class InAppNotificationChannel(NotificationChannel):
         return ChannelType.IN_APP
 
     async def send(
-        self, user: User, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
         try:
-            assert user.id is not None
+            if user.id is None:
+                raise ValidationDomainError(
+                    "Không thể lưu thông báo cho người dùng chưa có ID"
+                )
             now = datetime.now(UTC)
-
-            cat_str = (
-                payload.category.value
-                if hasattr(payload.category, "value")
-                else str(payload.category)
+            category = NotificationCategory(payload.category.value.upper())
+            level = NotificationLevel(payload.level.value.upper())
+            task_type = (
+                TaskType(payload.task_type) if payload.task_type else None
             )
-            category = DomainNotificationCategory(cat_str)
-
-            lvl_str = (
-                payload.level.value
-                if hasattr(payload.level, "value")
-                else str(payload.level)
+            reminder_stage = (
+                ReminderStage(payload.reminder_stage)
+                if payload.reminder_stage
+                else None
             )
-            level = DomainNotificationLevel(lvl_str)
-
-            task_type = None
-            if payload.task_type:
-                try:
-                    task_type = TaskType(payload.task_type)
-                except Exception:
-                    task_type = None
-
-            reminder_stage = None
-            if payload.reminder_stage:
-                try:
-                    reminder_stage = ReminderStage(payload.reminder_stage)
-                except Exception:
-                    reminder_stage = None
-
-            notif_entity = Notification(
+            notification = Notification(
                 user_id=user.id,
                 title=payload.title,
                 content=payload.content,
@@ -84,21 +66,24 @@ class InAppNotificationChannel(NotificationChannel):
                 task_type=task_type,
                 task_id=payload.task_id,
                 reminder_stage=reminder_stage,
-                metadata_json=payload.metadata,
                 created_at=now,
             )
-
-            self.notification_repo.add(notif_entity)
+            await self.notification_repo.add(notification)
             return ChannelDeliveryResult(
                 channel=ChannelType.IN_APP,
                 success=True,
                 status="SAVED",
             )
-        except Exception as e:
-            logger.error(f"InAppNotificationChannel failed for user {user.id}: {e}")
+        except (ValidationDomainError, ValueError, KeyError, TypeError) as exc:
+            logger.error(
+                f"InAppNotificationChannel failed for user {user.id}: {exc}"
+            )
             return ChannelDeliveryResult(
                 channel=ChannelType.IN_APP,
                 success=False,
                 status="FAILED",
-                error_message=str(e),
+                error_message=str(exc),
             )
+
+
+__all__ = ["InAppNotificationChannel"]

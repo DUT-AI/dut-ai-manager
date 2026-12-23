@@ -20,7 +20,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { motion, type Variants } from 'motion/react';
 import { TitleBadge } from '@/features/users/components/UserTitleBadge';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
 const containerVariants: Variants = {
@@ -49,7 +49,17 @@ const RankBadge = ({ rank }: { rank: number }) => {
     return <span className="text-gray-500 font-semibold text-lg">#{rank}</span>;
 };
 
-const ActivityTitlesPage = () => {
+interface ActivityTitlesPageProps {
+    month?: number;
+    year?: number;
+    refreshKey?: number;
+}
+
+const ActivityTitlesPage = ({
+    month,
+    year,
+    refreshKey = 0,
+}: ActivityTitlesPageProps) => {
     const screens = useBreakpoint();
     const [loading, setLoading] = useState(false);
     const [titleData, setTitleData] = useState<TitleReportItem[]>([]);
@@ -59,23 +69,30 @@ const ActivityTitlesPage = () => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
 
-    const fetchData = async () => {
-        setLoading(true);
-        try {
-            const targetMonth = dayjs().month() + 1;
-            const targetYear = dayjs().year();
-            const titles = await reportService.getTitlesReport(targetMonth, targetYear);
-            setTitleData(titles || []);
-        } catch (error) {
-            console.error('Failed to fetch titles data', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const targetMonth = month ?? dayjs().month() + 1;
+    const targetYear = year ?? dayjs().year();
 
     useEffect(() => {
+        let cancelled = false;
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const titles = await reportService.getTitlesReport(targetMonth, targetYear);
+                if (!cancelled) {
+                    setTitleData(titles || []);
+                    setPage(1);
+                }
+            } catch (error) {
+                console.error('Failed to fetch titles data', error);
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
         fetchData();
-    }, []);
+        return () => {
+            cancelled = true;
+        };
+    }, [targetMonth, targetYear, refreshKey]);
 
     const filteredData = titleData.filter((item) => {
         if (!debouncedSearchText) return true;
@@ -164,23 +181,49 @@ const ActivityTitlesPage = () => {
                                         ),
                                 },
                                 {
+                                    title: 'Giờ hoạt động',
+                                    key: 'hours',
+                                    render: (item: TitleReportItem) => (
+                                        <Tag color={item.hours > 0 ? 'blue' : 'default'}>
+                                            {item.hours}h
+                                        </Tag>
+                                    ),
+                                },
+                                {
                                     title: 'Tổng điểm',
                                     key: 'points',
                                     render: (item: TitleReportItem) => (
-                                        <Tag color="green">+{item.total_points}</Tag>
+                                        <Tag
+                                            color={
+                                                item.total_points > 0
+                                                    ? 'green'
+                                                    : item.total_points < 0
+                                                    ? 'red'
+                                                    : 'default'
+                                            }
+                                        >
+                                            {item.total_points > 0
+                                                ? `+${item.total_points}`
+                                                : item.total_points}
+                                        </Tag>
                                     ),
                                 },
                                 {
                                     title: 'Vi phạm',
                                     key: 'violations',
                                     render: (item: TitleReportItem) => (
-                                        <Tag color="red">{item.violation_count}</Tag>
+                                        <Tag color={item.violation_count > 0 ? 'red' : 'default'}>
+                                            {item.violation_count}
+                                        </Tag>
                                     ),
                                 },
                             ]}
                             dataSource={filteredData}
                             rowKey={(record) => record.user?.id ?? Math.random()}
                             loading={loading}
+                            locale={{
+                                emptyText: `Chưa có dữ liệu danh hiệu tháng ${String(targetMonth).padStart(2, '0')}/${targetYear}. Nhấn "Thống kê & Tính lại danh hiệu" để tổng hợp.`,
+                            }}
                             pagination={{
                                 pageSize,
                                 current: page,

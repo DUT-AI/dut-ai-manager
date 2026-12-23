@@ -31,7 +31,7 @@ const UpdateInvoiceModal = ({
       form.setFieldsValue({
         status: invoice.status,
         description: invoice.description,
-        items: invoice.items.map(item => ({
+        items: (invoice.items ?? []).map(item => ({
           item_type: item.item_type,
           note: item.note,
           amount: item.amount,

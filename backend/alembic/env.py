@@ -95,6 +95,11 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,  # Detect column type changes
+            # Mỗi revision chạy trong transaction riêng. Bắt buộc với chuỗi
+            # migration hiện tại vì có revision dùng giá trị enum vừa được
+            # ``ALTER TYPE ... ADD VALUE`` ở revision trước đó (Postgres cấm dùng
+            # giá trị enum mới trong cùng một transaction).
+            transaction_per_migration=True,
         )
 
         with context.begin_transaction():

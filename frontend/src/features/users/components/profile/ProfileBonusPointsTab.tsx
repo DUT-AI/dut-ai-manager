@@ -4,8 +4,8 @@ import { TrophyOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import { useBonusPoints } from '@/features/activity';
-import { BonusPointType, type BonusPointResponse } from '@/features/activity/types/activity.types';
+import { useBonusPoints, useBonusBalance } from '@/features/activity';
+import type { BonusPointResponse } from '@/features/activity/types/activity.types';
 import MonthFilterBar from './MonthFilterBar';
 
 interface ProfileBonusPointsTabProps {
@@ -17,7 +17,6 @@ export const ProfileBonusPointsTab: React.FC<ProfileBonusPointsTabProps> = ({
     userId,
     isActive
 }) => {
-    // Default to null (no filter by month, showing all)
     const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
     const [selectedBonus, setSelectedBonus] = useState<BonusPointResponse | null>(null);
 
@@ -28,28 +27,31 @@ export const ProfileBonusPointsTab: React.FC<ProfileBonusPointsTabProps> = ({
         enabled: isActive && !!userId,
     });
 
+    const { data: balance } = useBonusBalance(userId, isActive && !!userId);
+
     const sortedBonusPoints = useMemo(
-        () => [...bonusPoints].sort((a, b) => dayjs(b.created_at).valueOf() - dayjs(a.created_at).valueOf()),
+        () => [...bonusPoints].sort((a, b) => dayjs(b.occurred_at).valueOf() - dayjs(a.occurred_at).valueOf()),
         [bonusPoints]
     );
 
     const columns: ColumnsType<BonusPointResponse> = [
         {
-            title: 'Phân loại',
-            dataIndex: 'type',
-            key: 'type',
+            title: 'Loại',
+            dataIndex: 'entry_type',
+            key: 'entry_type',
+            width: 100,
+            render: (type: string) => (
+                <Tag color={type === 'REVERSAL' ? 'red' : 'green'}>{type}</Tag>
+            ),
+        },
+        {
+            title: 'Hoạt động',
+            dataIndex: 'activity_type',
+            key: 'activity_type',
             width: 140,
-            render: (type, record) => {
-                const isClub =
-                    type === BonusPointType.CLUB_ACTIVITY ||
-                    (!type &&
-                        (record.reason?.toLowerCase().includes('hoạt động tại clb') ||
-                            record.reason?.toLowerCase().includes('lab')));
-                if (isClub) {
-                    return <Tag color="blue">Hoạt động CLB</Tag>;
-                }
-                return <Tag color="purple">Điểm cộng khác</Tag>;
-            }
+            render: (activityType: string) => (
+                <Tag color="blue">{activityType || 'OTHER'}</Tag>
+            ),
         },
         { title: 'Lý do', dataIndex: 'reason', key: 'reason', ellipsis: true },
         {
@@ -57,14 +59,29 @@ export const ProfileBonusPointsTab: React.FC<ProfileBonusPointsTabProps> = ({
             dataIndex: 'points',
             key: 'points',
             width: 80,
-            render: (val) => <Tag color="green">+{val}</Tag>
+            render: (val: number, record: BonusPointResponse) => (
+                <Tag color={record.entry_type === 'REVERSAL' ? 'red' : 'green'}>
+                    {record.entry_type === 'REVERSAL' ? `-${val}` : `+${val}`}
+                </Tag>
+            ),
         },
-        { title: 'Ngày', dataIndex: 'date', key: 'date', width: 120, render: (d) => dayjs(d).format('DD/MM/YYYY') }
+        {
+            title: 'Thời gian',
+            dataIndex: 'occurred_at',
+            key: 'occurred_at',
+            width: 140,
+            render: (d: string) => dayjs(d).format('DD/MM/YYYY HH:mm'),
+        },
     ];
 
     return (
         <>
             <MonthFilterBar selectedDate={selectedDate} onChange={setSelectedDate} />
+            {balance && (
+                <div className="mb-4 flex flex-wrap gap-3">
+                    <Tag color="green">Điểm cộng hiệu lực: {balance.net_points}</Tag>
+                </div>
+            )}
             <Table
                 dataSource={sortedBonusPoints}
                 columns={columns}
@@ -86,25 +103,23 @@ export const ProfileBonusPointsTab: React.FC<ProfileBonusPointsTabProps> = ({
             >
                 {selectedBonus && (
                     <Descriptions column={1} bordered size="small">
-                        <Descriptions.Item label="Phân loại">
-                            {selectedBonus.type === BonusPointType.CLUB_ACTIVITY ||
-                            (!selectedBonus.type &&
-                                (selectedBonus.reason?.toLowerCase().includes('hoạt động tại clb') ||
-                                    selectedBonus.reason?.toLowerCase().includes('lab'))) ? (
-                                <Tag color="blue">Hoạt động CLB</Tag>
-                            ) : (
-                                <Tag color="purple">Điểm cộng khác</Tag>
-                            )}
+                        <Descriptions.Item label="Loại">
+                            <Tag color={selectedBonus.entry_type === 'REVERSAL' ? 'red' : 'green'}>
+                                {selectedBonus.entry_type}
+                            </Tag>
                         </Descriptions.Item>
+                        <Descriptions.Item label="Hoạt động">{selectedBonus.activity_type}</Descriptions.Item>
                         <Descriptions.Item label="Lý do">{selectedBonus.reason}</Descriptions.Item>
                         <Descriptions.Item label="Điểm cộng">
-                            <Tag color="green">+{selectedBonus.points}</Tag>
+                            <Tag color={selectedBonus.entry_type === 'REVERSAL' ? 'red' : 'green'}>
+                                {selectedBonus.entry_type === 'REVERSAL' ? `-${selectedBonus.points}` : `+${selectedBonus.points}`}
+                            </Tag>
                         </Descriptions.Item>
-                        <Descriptions.Item label="Ngày">
-                            {dayjs(selectedBonus.date).format('DD/MM/YYYY')}
+                        <Descriptions.Item label="Thời gian">
+                            {dayjs(selectedBonus.occurred_at).format('DD/MM/YYYY HH:mm')}
                         </Descriptions.Item>
-                        <Descriptions.Item label="Ngày tạo">
-                            {dayjs(selectedBonus.created_at).format('DD/MM/YYYY HH:mm')}
+                        <Descriptions.Item label="Tham chiếu">
+                            {selectedBonus.reference_entry_id ?? '--'}
                         </Descriptions.Item>
                     </Descriptions>
                 )}

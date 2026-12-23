@@ -7,8 +7,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
+from app.shared.infrastructure.notification.recipient import (
+    NotificationRecipient,
+)
 from app.shared.infrastructure.notification_payload import NotificationPayload
-from app.user.domain.entity import UserEntity as User
 
 
 class ChannelType(StrEnum):
@@ -46,7 +48,7 @@ class NotificationChannel(Protocol):
         ...
 
     async def send(
-        self, user: User, payload: NotificationPayload
+        self, user: NotificationRecipient, payload: NotificationPayload
     ) -> ChannelDeliveryResult:
         """
         Thực hiện gửi thông báo đến người dùng qua kênh này.

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Form, Input, Button, Card, Typography, message, Flex, Modal } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth.service';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/authContextState';
 import type { LoginRequest } from '../types/auth.types';
 import logo from '@/assets/logo.jpg';
 import background from '@/assets/background.png';
@@ -16,22 +17,25 @@ import {
 const { Title, Text } = Typography;
 
 function getApiErrorMessage(error: unknown, fallback: string): string {
-    if (typeof error === 'object' && error !== null && 'response' in error) {
-        const response = (error as { response?: { data?: { message?: unknown } } }).response;
-        if (typeof response?.data?.message === 'string' && response.data.message) {
-            return response.data.message;
+    if (typeof error === 'object' && error !== null) {
+        const axiosError = error as {
+            response?: { data?: { message?: unknown } };
+            message?: unknown;
+        };
+        if (typeof axiosError.response?.data?.message === 'string' && axiosError.response.data.message) {
+            return axiosError.response.data.message;
+        }
+        if (typeof axiosError.message === 'string' && axiosError.message) {
+            return axiosError.message;
         }
     }
     return fallback;
 }
 
-interface LoginPageProps {
-    onLoginSuccess: () => void;
-}
-
-const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+const LoginPage: React.FC = () => {
     const { login } = useAuth();
     const { isChristmasActive } = useSeasonalTheme();
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
     const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
@@ -45,10 +49,10 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
             if (response.is_success && response.data) {
                 await login();
-                messageApi.success('Login successful!');
-                onLoginSuccess();
+                message.success('Login successful!');
+                navigate('/dashboard', { replace: true });
             } else {
-                messageApi.error(response.message);
+                messageApi.error(response.message || 'Login failed. Please try again.');
             }
         } catch (error: unknown) {
             messageApi.error(getApiErrorMessage(error, 'Login failed. Please try again.'));

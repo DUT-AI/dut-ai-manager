@@ -6,9 +6,18 @@ from email.mime.text import MIMEText
 from loguru import logger
 
 from app.core.config import settings
+from app.shared.infrastructure.minio_service import MinioService, StorageTier
 
 
 class EmailService:
+    EMAIL_BANNER_KEY = "assets/email-banner.png"
+
+    def _get_banner_url(self) -> str:
+        """Resolve banner image URL stored on the SSD tier in S3."""
+        return MinioService().get_public_url(
+            self.EMAIL_BANNER_KEY, tier=StorageTier.SSD
+        )
+
     def __init__(self):
         self.server = settings.SMTP_SERVER
         self.port = settings.SMTP_PORT
@@ -66,6 +75,7 @@ class EmailService:
     def send_new_account_email(self, to_email: str, name: str, password: str):
         subject = "Chào mừng đến với DUT AI Manager"
         frontend_host = settings.FRONTEND_HOST.rstrip("/")
+        banner_url = self._get_banner_url()
 
         # Prepare content with CIDs
         html_content = f"""
@@ -86,7 +96,7 @@ class EmailService:
                             <!-- Header Image -->
                             <tr>
                                 <td align="center" style="padding: 0;">
-                                    <img src="https://minio.dutai.site/dut-ai-manager-prod/540975150_122103163550994716_7679218897607609211_n%20(1).png" alt="Welcome to DUT AI" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                                    <img src="{banner_url}" alt="Welcome to DUT AI" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;">
                                 </td>
                             </tr>
 
@@ -142,6 +152,7 @@ class EmailService:
     def send_forgot_password_email(self, to_email: str, name: str, password: str):
         subject = "Khôi phục mật khẩu tài khoản DUT AI Manager"
         frontend_host = settings.FRONTEND_HOST.rstrip("/")
+        banner_url = self._get_banner_url()
 
         html_content = f"""
         <!DOCTYPE html>
@@ -161,7 +172,7 @@ class EmailService:
                             <!-- Header Image -->
                             <tr>
                                 <td align="center" style="padding: 0;">
-                                    <img src="https://minio.dutai.site/dut-ai-manager-prod/540975150_122103163550994716_7679218897607609211_n%20(1).png" alt="Reset Password" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+                                    <img src="{banner_url}" alt="Reset Password" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border-top-left-radius: 16px; border-top-right-radius: 16px;">
                                 </td>
                             </tr>
 

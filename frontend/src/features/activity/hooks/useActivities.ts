@@ -12,7 +12,7 @@ export const useMonthlyActivities = (month: number, year: number) => {
     queryKey: activityKeys.monthly(month, year),
     queryFn: async () => {
       const response = await activityService.getMonthlyStats(month, year);
-      return response.data || [];
+      return response.data?.activity_dates ?? [];
     },
   });
 };

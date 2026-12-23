@@ -8,11 +8,13 @@ root_dir = Path(__file__).resolve().parent.parent
 if str(root_dir) not in sys.path:
     sys.path.append(str(root_dir))
 
-from sqlalchemy import text
-from sqlmodel import Session
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
-from app.core.database import engine
+from app.core.config import settings
 from app.utils.password import get_password_hash
+
+engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
 
 
 def generate_strong_password() -> str:

@@ -1,13 +1,23 @@
+"""Frozen homework DTOs for the homework application layer."""
+
+from __future__ import annotations
+
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-from app.homework.application.dtos.common import ExerciseSummaryDTO, HomeworkBase
+from app.core.config import settings
+from app.homework.application.dtos.common import (
+    ExerciseSummaryDTO,
+    HomeworkBase,
+    _FrozenModel,
+)
 from app.homework.application.dtos.submission_dtos import (
     HomeworkSubmissionDetailResponse,
     MyHomeworkExerciseStatusDTO,
 )
-from app.homework.domain.entity import Homework
+from app.homework.domain.homework import Homework
 from app.homework.domain.value_objects import (
     CompletionStatus,
     SubmissionEvaluation,
@@ -16,31 +26,74 @@ from app.homework.domain.value_objects import (
 from app.shared.domain.datetime_types import UtcDateTime
 
 
+class QuizLessonDto(_FrozenModel):
+    slug: str
+    name: str
+    url: str | None = None
+    has_coding: bool = False
+    coding_count: int = 0
+    has_game: bool = False
+    game_question_count: int = 0
+
+
+class QuizLessonListResponse(_FrozenModel):
+    data: list[QuizLessonDto] = Field(default_factory=list)
+    total: int = 0
+
+
+class QuizExerciseItemDto(_FrozenModel):
+    id: str
+    title: str
+    order_index: int = 0
+
+
+class QuizLessonCatalogDto(_FrozenModel):
+    slug: str
+    name: str
+    url: str | None = None
+    has_coding: bool = False
+    coding_count: int = 0
+    has_game: bool = False
+    game_question_count: int = 0
+    is_ready: bool = True
+    exercises: list[QuizExerciseItemDto] = Field(default_factory=list)
+
+
 class HomeworkCreate(HomeworkBase):
     deadline: UtcDateTime
+    selection_mode: Literal["SELECTED", "ALL"] = "SELECTED"
+    selected_exercise_ids: list[str] | None = None
     assignee_ids: list[int] = Field(default_factory=list)
 
 
-class HomeworkUpdate(BaseModel):
+def _build_lesson_link(slug: str | None) -> str | None:
+    cleaned = (slug or "").strip()
+    if not cleaned:
+        return None
+    return f"{settings.QUIZ_API_URL.rstrip('/')}/lessons/{cleaned}"
+
+
+class HomeworkUpdate(_FrozenModel):
     title: str | None = None
     deadline: UtcDateTime | None = None
-    link: str | None = None
     slug: str | None = None
     requires_coding: bool | None = None
     requires_game: bool | None = None
+    selection_mode: Literal["SELECTED", "ALL"] | None = None
+    selected_exercise_ids: list[str] | None = None
     assignee_ids: list[int] | None = None
     force_override_deadlines: bool = False
 
 
 class HomeworkResponse(HomeworkBase):
     id: int
+    link: str | None = None
     deadline: datetime | None = None
+    selection_mode: str = "SELECTED"
     last_synced_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     created_by: int | None = None
-
-    # Computed SSOT 2-dimensional evaluation fields
     submission_count: int = 0
     completion_status: CompletionStatus = CompletionStatus.NOT_STARTED
     timeliness_status: TimelinessStatus = TimelinessStatus.UPCOMING
@@ -48,31 +101,28 @@ class HomeworkResponse(HomeworkBase):
     is_submitted: bool | None = None
     is_late: bool = False
     is_overdue: bool | None = None
-
     has_coding: bool = False
     coding_submitted: bool = False
     coding_is_late: bool = False
     coding_status: str = "NOT_SUBMITTED"
     total_coding_required: int = 0
     total_coding_completed: int = 0
-
     has_game: bool = False
     game_submitted: bool = False
     game_is_late: bool = False
     uncompleted_items: list[str] = Field(default_factory=list)
 
-    model_config = ConfigDict(from_attributes=True)
-
     @classmethod
     def from_domain(
         cls, hw: Homework, deadline: datetime | None = None
-    ) -> "HomeworkResponse":
+    ) -> HomeworkResponse:
         assert hw.id is not None
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
-            link=hw.link,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
@@ -90,13 +140,14 @@ class HomeworkResponse(HomeworkBase):
         hw: Homework,
         evaluation: SubmissionEvaluation,
         deadline: datetime | None = None,
-    ) -> "HomeworkResponse":
+    ) -> HomeworkResponse:
         assert hw.id is not None
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
-            link=hw.link,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
@@ -124,25 +175,24 @@ class HomeworkResponse(HomeworkBase):
 
 
 class HomeworkResponseDetail(HomeworkResponse):
-    """DTO chi tiết bài tập phục vụ màn hình quản trị chỉnh sửa/chi tiết."""
-
     assignee_ids: list[int] = Field(default_factory=list)
     coding_exercises: list[ExerciseSummaryDTO] = Field(default_factory=list)
 
     @classmethod
-    def from_domain(
+    def from_domain_detail(
         cls,
         hw: Homework,
         assignee_ids: list[int] | None = None,
         deadline: datetime | None = None,
         coding_exercises: list[ExerciseSummaryDTO] | None = None,
-    ) -> "HomeworkResponseDetail":
+    ) -> HomeworkResponseDetail:
         assert hw.id is not None
         return cls(
             id=hw.id,
             title=hw.title,
-            deadline=deadline,
-            link=hw.link,
+            deadline=deadline if deadline is not None else hw.deadline,
+            selection_mode=hw.selection_mode,
+            link=_build_lesson_link(hw.slug),
             slug=hw.slug,
             requires_coding=hw.requires_coding,
             requires_game=hw.requires_game,
@@ -157,9 +207,7 @@ class HomeworkResponseDetail(HomeworkResponse):
         )
 
 
-class MyHomeworksStats(BaseModel):
-    """Thống kê tổng quan trên 100% bài tập được giao của học viên."""
-
+class MyHomeworksStats(_FrozenModel):
     total: int = 0
     completed: int = 0
     completed_on_time: int = 0
@@ -168,24 +216,18 @@ class MyHomeworksStats(BaseModel):
     overdue: int = 0
 
 
-class MyHomeworksPageResponse(BaseModel):
-    """Phản hồi chuẩn cho trang Bài tập của tôi (Server-driven filter/search/pagination + tổng stats)."""
-
+class MyHomeworksPageResponse(_FrozenModel):
     items: list[HomeworkResponse] = Field(default_factory=list)
     stats: MyHomeworksStats = Field(default_factory=MyHomeworksStats)
 
 
-class MyHomeworkDetailResponse(BaseModel):
-    """Phản hồi chi tiết bài tập cá nhân của học viên kèm hạn nộp cá nhân và tiến độ từng bài con."""
-
+class MyHomeworkDetailResponse(_FrozenModel):
     homework: HomeworkResponse
     coding_exercises: list[MyHomeworkExerciseStatusDTO] = Field(default_factory=list)
     submissions: list[HomeworkSubmissionDetailResponse] = Field(default_factory=list)
 
 
-class SyncHomeworkResult(BaseModel):
-    """Kết quả phản hồi chi tiết sau khi đồng bộ bài tập từ Quiz API."""
-
+class SyncHomeworkResult(_FrozenModel):
     homework_id: int
     title: str
     requires_coding: bool
@@ -199,12 +241,8 @@ class SyncHomeworkResult(BaseModel):
     last_synced_at: datetime | None = None
     message: str
 
-    model_config = ConfigDict(from_attributes=True)
 
-
-class SyncMyHomeworksResult(BaseModel):
-    """Kết quả đồng bộ nhanh các bài chưa hoàn thành của học viên hiện tại."""
-
+class SyncMyHomeworksResult(_FrozenModel):
     total_checked: int = 0
     synced_count: int = 0
     failed_count: int = 0
@@ -212,19 +250,34 @@ class SyncMyHomeworksResult(BaseModel):
     failed_homework_ids: list[int] = Field(default_factory=list)
 
 
-class BackfillFailedItem(BaseModel):
-    """Thông tin một bài tập thất bại trong quá trình backfill danh mục bài con."""
-
+class BackfillFailedItem(_FrozenModel):
     homework_id: int
     title: str
     error: str
 
 
-class BackfillHomeworkExercisesResult(BaseModel):
-    """Kết quả chuẩn hóa dữ liệu danh mục bài con cho toàn bộ bài tập hiện có."""
-
+class BackfillHomeworkExercisesResult(_FrozenModel):
     total_homeworks: int = 0
     succeeded: int = 0
     skipped_no_slug: int = 0
     failed: int = 0
     failed_details: list[BackfillFailedItem] = Field(default_factory=list)
+
+
+__all__ = [
+    "BackfillFailedItem",
+    "BackfillHomeworkExercisesResult",
+    "HomeworkCreate",
+    "HomeworkResponse",
+    "HomeworkResponseDetail",
+    "HomeworkUpdate",
+    "MyHomeworkDetailResponse",
+    "MyHomeworksPageResponse",
+    "MyHomeworksStats",
+    "QuizExerciseItemDto",
+    "QuizLessonCatalogDto",
+    "QuizLessonDto",
+    "QuizLessonListResponse",
+    "SyncHomeworkResult",
+    "SyncMyHomeworksResult",
+]

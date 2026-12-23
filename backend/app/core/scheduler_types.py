@@ -7,7 +7,7 @@ from typing import Any
 
 
 class LeaderRole(StrEnum):
-    """Role of the worker in the distributed scheduler coordination."""
+    """Role of the worker in the distributed cron leader election."""
 
     LEADER = "LEADER"
     STANDBY = "STANDBY"
@@ -43,4 +43,3 @@ class SchedulerCoordinatorState:
     is_running: bool = False
     heartbeat_task: Any = field(default=None)
     standby_task: Any = field(default=None)
-    scheduler_instance: Any = field(default=None)

@@ -1,0 +1,44 @@
+[project]
+name = "worker"
+version = "0.1.0"
+description = "Standalone arq Worker for DUT AI Manager"
+requires-python = ">=3.12"
+dependencies = [
+    "arq>=0.26.1",
+    "backend",
+]
+
+[tool.uv.sources]
+backend = { path = "../backend" }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["worker_app*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "C",
+    "B",
+    "UP",
+    "DTZ",
+    "ASYNC",
+]
+ignore = [
+    "B008",
+    "E501",
+    "E712",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

@@ -1,17 +1,43 @@
-from app.user.application.create_user_use_case import CreateUserUseCase
-from app.user.application.delete_user_use_case import DeleteUserUseCase
-from app.user.application.get_user_use_case import GetUserUseCase
-from app.user.application.import_users_use_case import ImportUsersUseCase
-from app.user.application.update_avatar_use_case import UpdateAvatarUseCase
-from app.user.application.update_user_use_case import UpdateUserUseCase
-from app.user.application.user_import_parser import UserImportParser
+"""Application layer exports for the ``user`` module."""
+
+from app.user.application.commands import (
+    CreateUserCommandHandler,
+    DeactivateUserCommandHandler,
+    ImportUsersCommandHandler,
+    UpdateAvatarCommandHandler,
+    UpdateMeCommandHandler,
+    UpdateUserCommandHandler,
+)
+from app.user.application.dtos import (
+    UserCreate,
+    UserImportResult,
+    UserOptionDto,
+    UserResponseDto,
+    UserSettingsUpdate,
+    UserStatus,
+    UserUpdate,
+)
+from app.user.application.queries import (
+    GetUserByIdQueryHandler,
+    ListUserOptionsQueryHandler,
+    ListUsersQueryHandler,
+)
 
 __all__ = [
-    "CreateUserUseCase",
-    "DeleteUserUseCase",
-    "GetUserUseCase",
-    "ImportUsersUseCase",
-    "UpdateAvatarUseCase",
-    "UpdateUserUseCase",
-    "UserImportParser",
+    "CreateUserCommandHandler",
+    "DeactivateUserCommandHandler",
+    "GetUserByIdQueryHandler",
+    "ImportUsersCommandHandler",
+    "ListUserOptionsQueryHandler",
+    "ListUsersQueryHandler",
+    "UpdateAvatarCommandHandler",
+    "UpdateMeCommandHandler",
+    "UpdateUserCommandHandler",
+    "UserCreate",
+    "UserImportResult",
+    "UserOptionDto",
+    "UserResponseDto",
+    "UserSettingsUpdate",
+    "UserStatus",
+    "UserUpdate",
 ]

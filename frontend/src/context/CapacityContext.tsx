@@ -1,38 +1,18 @@
-import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import axiosInstance from '@/services/axiosInstance';
-
-export interface CapacityStatus {
-  current_count: number;
-  incoming_count: number;
-  outgoing_count: number;
-  future_count: number;
-  status: 'safe' | 'warning' | 'overload';
-  max_capacity: number;
-}
-
-interface CapacityContextType {
-  capacity: CapacityStatus | null;
-  capacityStatus: 'safe' | 'warning' | 'overload' | null;
-  loading: boolean;
-}
-
-const CapacityContext = createContext<CapacityContextType>({
-  capacity: null,
-  capacityStatus: null,
-  loading: false,
-});
-
-export const useCapacity = () => useContext(CapacityContext);
+import { useAuth } from '@/features/auth/context/authContextState';
+import { CapacityContext, type CapacityStatus } from './capacityContextState';
 
 const REFRESH_INTERVAL = 30 * 1000; // 30 seconds
 
 export const CapacityProvider = ({ children }: { children: ReactNode }) => {
+  const { isAuthenticated } = useAuth();
   const [capacity, setCapacity] = useState<CapacityStatus | null>(null);
   const [loading, setLoading] = useState(false);
   const fetchRef = useRef(false);
 
   const fetchCapacity = useCallback(async () => {
-    if (fetchRef.current) return; // prevent concurrent fetches
+    if (!isAuthenticated || fetchRef.current) return; // skip when unauthenticated or concurrent
     fetchRef.current = true;
     setLoading(true);
     try {
@@ -60,14 +40,19 @@ export const CapacityProvider = ({ children }: { children: ReactNode }) => {
       setLoading(false);
       fetchRef.current = false;
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setCapacity(null);
+      return;
+    }
+
     fetchCapacity();
     const timer = setInterval(fetchCapacity, REFRESH_INTERVAL);
 
     return () => clearInterval(timer);
-  }, [fetchCapacity]);
+  }, [isAuthenticated, fetchCapacity]);
 
   const capacityStatus = (capacity?.status?.toLowerCase() as 'safe' | 'warning' | 'overload') ?? null;
 
