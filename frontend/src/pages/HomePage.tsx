@@ -15,9 +15,8 @@ import type { DashboardOverviewResponse } from "../features/academic-report/type
 import { useAuth } from "../features/auth/context/authContextState";
 import { CATEGORY_LABELS } from "../features/rbac/components/permissions/constants";
 import {
-    FestiveGreetingBadge,
-    PeekingReindeerOverlay,
-    useSeasonalTheme,
+    SeasonalCardDecorator,
+    SeasonalGreetingBadge,
 } from "../features/seasonal-theme";
 
 const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] => {
@@ -74,7 +73,6 @@ const buildAttentionItems = (data: DashboardOverviewResponse): AttentionItem[] =
 
 const HomePage = () => {
     const { user } = useAuth();
-    const { isChristmasActive } = useSeasonalTheme();
     const [month, setMonth] = useState(() => dayjs().startOf("month"));
 
     const overviewQuery = useQuery({
@@ -120,7 +118,7 @@ const HomePage = () => {
                         <span>
                             Xin chào, <span className="text-indigo-700">{user?.name}</span>
                         </span>
-                        {isChristmasActive && <FestiveGreetingBadge />}
+                        <SeasonalGreetingBadge />
                     </h1>
                     <p className="m-0 text-sm text-gray-500">{subtitle}</p>
                 </div>
@@ -157,11 +155,7 @@ const HomePage = () => {
                         activeDates={activeDates}
                     />
                 </div>
-                {isChristmasActive ? (
-                    <PeekingReindeerOverlay>{monthSummaryCard}</PeekingReindeerOverlay>
-                ) : (
-                    monthSummaryCard
-                )}
+                <SeasonalCardDecorator>{monthSummaryCard}</SeasonalCardDecorator>
             </div>
         </div>
     );

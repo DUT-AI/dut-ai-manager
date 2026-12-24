@@ -1,5 +1,6 @@
 import { Tag } from 'antd';
-import { useSeasonalTheme } from '../context/SeasonalThemeContext';
+import { useSeasonalTheme } from '../../../context/seasonalThemeContextState';
+import { getChristmasCountdown } from '../calendar';
 import { ChristmasRobotLogo } from './ChristmasRobotLogo';
 
 /**
@@ -8,7 +9,8 @@ import { ChristmasRobotLogo } from './ChristmasRobotLogo';
  * ONLINE status indicator alongside the Vietnam-calendar Christmas countdown.
  */
 export function WinterCabinDioramaCard() {
-  const { countdown } = useSeasonalTheme();
+  const { calendarDate } = useSeasonalTheme();
+  const countdown = getChristmasCountdown(calendarDate);
 
   return (
     <div

@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { SNOWMAN_WISHES } from '../constants/seasonal.constants';
-
-interface WavingSnowmanWidgetProps {
-  chatOpen: boolean;
-}
+import type { SeasonalFabCompanionProps } from '../../../types/seasonal.types';
+import { SNOWMAN_WISHES } from '../constants';
 
 /**
  * Interactive waving snowman positioned beside the FloatingChatButton.
  * Clicking cycles through festive DUT AI wishes in a speech bubble and
  * triggers a subtle hop; opening the chat popover automatically hides the bubble.
  */
-export function WavingSnowmanWidget({ chatOpen }: WavingSnowmanWidgetProps) {
+export function WavingSnowmanWidget({ chatOpen }: SeasonalFabCompanionProps) {
   const [wishIndex, setWishIndex] = useState<number | null>(null);
   const [isHopping, setIsHopping] = useState(false);
   const [prevChatOpen, setPrevChatOpen] = useState(chatOpen);

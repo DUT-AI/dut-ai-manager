@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
-
-interface SnowfallCanvasProps {
-  variant: 'full' | 'header';
-}
+import type { SeasonalBackdropProps } from '../../../types/seasonal.types';
 
 interface Particle {
   kind: 'snow' | 'gift';
@@ -125,7 +122,7 @@ function drawSnowflake(
  * Lightweight HTML5 2D canvas rendering gentle snowfall and festive mini gifts.
  * Automatically pauses animation frames when the browser tab is hidden.
  */
-export function SnowfallCanvas({ variant }: SnowfallCanvasProps) {
+export function SnowfallCanvas({ variant }: SeasonalBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {

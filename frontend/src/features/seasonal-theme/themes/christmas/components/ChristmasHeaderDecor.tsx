@@ -1,4 +1,4 @@
-import { useSeasonalTheme } from '../context/SeasonalThemeContext';
+import { useSeasonalTheme } from '../../../context/seasonalThemeContextState';
 import { SnowfallCanvas } from './SnowfallCanvas';
 
 const FAIRY_BULB_COUNT = 20;
@@ -33,12 +33,12 @@ const FAIRY_WIRE_PATH = [
  * and a bottom-edge fairy-light garland.
  */
 export function ChristmasHeaderDecor() {
-  const { snowMode } = useSeasonalTheme();
+  const { effectMode } = useSeasonalTheme();
 
   return (
     <>
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-        {snowMode === 'header' && <SnowfallCanvas variant="header" />}
+        {effectMode === 'header' && <SnowfallCanvas variant="header" />}
 
         <div className="hidden sm:block absolute top-2 left-0 w-36 h-10 pointer-events-none seasonal-sleigh-fly">
           <svg
