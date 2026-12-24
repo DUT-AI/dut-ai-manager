@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSeasonalTheme } from '../context/seasonalThemeContextState';
 
-interface SeasonalBrandLogoProps {
+interface SeasonalBrandLogoSlotProps {
   variant: 'header' | 'login';
   fallback: ReactNode;
 }
@@ -10,7 +10,7 @@ interface SeasonalBrandLogoProps {
 export function SeasonalBrandLogo({
   variant,
   fallback,
-}: SeasonalBrandLogoProps) {
+}: SeasonalBrandLogoSlotProps) {
   const { activeSlots } = useSeasonalTheme();
   const BrandLogo = activeSlots?.BrandLogo;
 

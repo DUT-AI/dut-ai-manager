@@ -1,21 +1,5 @@
 import type { VietnamCalendarDate } from '../../types/seasonal.types';
-import {
-  CHRISTMAS_WINDOW_END_DAY,
-  CHRISTMAS_WINDOW_END_MONTH,
-  CHRISTMAS_WINDOW_START_MONTH,
-  type CountdownDisplay,
-} from './constants';
-
-/**
- * Returns true when the given Vietnam calendar date falls within 01/12 - 02/01.
- */
-export function isInChristmasWindow(date: VietnamCalendarDate): boolean {
-  return (
-    date.month === CHRISTMAS_WINDOW_START_MONTH ||
-    (date.month === CHRISTMAS_WINDOW_END_MONTH &&
-      date.day <= CHRISTMAS_WINDOW_END_DAY)
-  );
-}
+import type { CountdownDisplay } from './constants';
 
 /**
  * Computes the non-negative Vietnamese Christmas countdown display for a given date.

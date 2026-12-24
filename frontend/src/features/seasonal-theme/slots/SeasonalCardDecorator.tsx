@@ -15,8 +15,8 @@ export function SeasonalCardDecorator({
   const { activeSlots } = useSeasonalTheme();
   const Overlay = activeSlots?.CardDecoratorOverlay;
   const wrapperClassName = Overlay
-    ? (activeSlots?.cardDecoratorWrapperClassName ?? 'relative')
-    : 'relative';
+    ? (activeSlots?.cardDecoratorWrapperClassName ?? 'relative min-w-0')
+    : 'relative min-w-0';
 
   return (
     <div className={wrapperClassName}>

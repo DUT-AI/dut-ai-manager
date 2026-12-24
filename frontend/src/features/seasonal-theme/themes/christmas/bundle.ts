@@ -23,7 +23,7 @@ const christmasThemeBundle: SeasonalThemeBundle = {
     SidebarCard: WinterCabinDioramaCard,
     GreetingBadge: FestiveGreetingBadge,
     CardDecoratorOverlay: PeekingReindeerOverlay,
-    cardDecoratorWrapperClassName: 'relative mt-6 lg:mt-0',
+    cardDecoratorWrapperClassName: 'relative mt-6 lg:mt-0 min-w-0',
     LoginScene: LoginWinterCornerScene,
     LoginCardOverlay: LoginWreathOverlay,
     LoginBadge: LoginChristmasBadge,

@@ -388,11 +388,9 @@ test.describe('Christmas UI theme (074-christmas-ui-theme)', () => {
         const forbiddenChristmasRequests: string[] = [];
         page.on('request', (request) => {
             const { pathname } = new URL(request.url());
-            // In Vite dev mode, the eager-safe descriptor metadata modules are served individually.
+            // In Vite dev mode, only the eager-safe descriptor module is served individually.
             const isEagerDescriptorFile =
-                /^\/src\/features\/seasonal-theme\/themes\/christmas\/(descriptor|calendar|constants)\.ts$/.test(
-                    pathname,
-                );
+                pathname === '/src/features/seasonal-theme/themes/christmas/descriptor.ts';
             const isLazyChristmasAsset =
                 (/\/themes\/christmas\//.test(pathname) && !isEagerDescriptorFile) ||
                 /christmas\.css$/.test(pathname) ||

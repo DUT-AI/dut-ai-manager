@@ -18,26 +18,6 @@ export interface SnowmanWishItem {
   text: string;
 }
 
-/** Unique identifier for the Christmas seasonal theme plugin. */
-export const CHRISTMAS_THEME_ID = 'christmas';
-
-/** Display name for the Christmas seasonal theme plugin. */
-export const CHRISTMAS_THEME_NAME = 'Giáng sinh';
-
-/** Priority used when multiple seasonal themes overlap in 'auto' mode. */
-export const CHRISTMAS_THEME_PRIORITY = 100;
-
-/** Runtime favicon path when the Christmas theme is active. */
-export const CHRISTMAS_FAVICON_HREF = '/logo-christmas.svg';
-
-/** Runtime favicon MIME type when the Christmas theme is active. */
-export const CHRISTMAS_FAVICON_TYPE = 'image/svg+xml';
-
-/** Active seasonal window bounds in Vietnam timezone (01/12 through 02/01). */
-export const CHRISTMAS_WINDOW_START_MONTH = 12;
-export const CHRISTMAS_WINDOW_END_MONTH = 1;
-export const CHRISTMAS_WINDOW_END_DAY = 2;
-
 /** Plain-text festive wishes tailored to DUT AI Club members. */
 export const SNOWMAN_WISHES: readonly SnowmanWishItem[] = [
   {

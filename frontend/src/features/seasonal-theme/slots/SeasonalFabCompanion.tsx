@@ -1,8 +1,5 @@
 import { useSeasonalTheme } from '../context/seasonalThemeContextState';
-
-interface SeasonalFabCompanionProps {
-  chatOpen: boolean;
-}
+import type { SeasonalFabCompanionProps } from '../types/seasonal.types';
 
 /** Renders the active theme's floating chat companion slot when available. */
 export function SeasonalFabCompanion({ chatOpen }: SeasonalFabCompanionProps) {
